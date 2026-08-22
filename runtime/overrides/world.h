@@ -191,10 +191,9 @@ enum { BG_REGISTRY = 0x00458b00 + 2004,
  * WHAT THAT DOES NOT MEAN, because this comment used to say it did: "so there is no exit
  * sequence to drive". There is. These two words are the OUTER layer -- which program the
  * process is running -- and the game never leaves the game proper once it is in it. Leaving a
- * MATCH is a different layer entirely, SCREEN_WORD below, and the game drives it itself: the
- * post-match overlay's Exit item takes it to screen 10, the post-load mode menu. The port's exit
- * uses exactly that (runtime/overrides/screens.c), and issue #22 is what happens when the two
- * layers are confused for each other. */
+ * MATCH is a different layer entirely, SCREEN_WORD below. Leave Match deliberately sends F4
+ * through the existing guest input path and stops there; the game owns the post-match overlay
+ * and every transition after it (issue #22). */
 enum { GAME_TOP_MODE = 0x00458b00, GAME_MODE_WORD = 0x0044d070 };
 
 /* SCREEN_WORD is the game's own screen selector, read from the decompilation of fn_0041bc90
@@ -238,8 +237,8 @@ enum { SCREEN_MATCH = 0, SCREEN_CHARSELECT = 1, SCREEN_MODEMENU = 10 };
  * to the byte. One name did not survive -- see BG_LAYER_TRANSPARENCY.
  *
  * THE STRINGS ARE THE POINT OF THIS PASS. The record carries the stage's own NAME and each
- * layer's own bitmap PATH, so the port can say "[quote removed]"
-without decrypting bg.dat, without data.txt, and without assuming the
+ * layer's own bitmap PATH, so the port can say "this stage is The Great Wall and its second
+ * layer is hill1.bmp" without decrypting bg.dat, without data.txt, and without assuming the
  * load order matches the registry index. That is what lets hand-woven geometry be keyed on
  * the stage's own name and take its depth from a named layer (issue #62). They are BYTES,
  * not dwords, and the layer array's stride is 30 BYTES rather than the 4 the numeric fields
@@ -248,8 +247,8 @@ without decrypting bg.dat, without data.txt, and without assuming the
 enum { BG_STRIDE_DW = 612, BG_MAX_LAYERS = 30 };
 enum { BG_NAME_LEN = 30 };              /* the fscanf destinations are 30 bytes apart */
 enum { BG_LAYER_TRANSPARENCY = 81027484, /* -120 bg.dat's `transparency:`. This was called
-                                          * BG_LAYER_PIC and described as "[quote removed]"
--- located by dump, named by
+                                          * BG_LAYER_PIC and described as "the picture handed
+                                          * to the draw call" -- located by dump, named by
                                           * guess. fn_0040c160 scans `transparency:` into it.
                                           * The DRAW is unaffected: fn_0041a250 passes this
                                           * field as its fourth argument either way, and
@@ -290,7 +289,7 @@ enum { BG_STAGE_WIDTH  = 81026480,      /* -1124, per background, not per layer 
        BG_SHADOW_PATH  = 81027412,      /* bg.dat's `shadow:` -- the ellipse bitmap's path */
        BG_STAGE_NAME   = 81027452 };    /* bg.dat's `name:`, with every '_' ALREADY TURNED
                                          * INTO A SPACE by fn_0040c160. So the record says
-                                         * "[quote removed]" where the file says
+                                         * "The Great Wall" where the file says
                                          * "The_Great_Wall", and anything matching a file
                                          * name against this has to put the underscores
                                          * back. */
