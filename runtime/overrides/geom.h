@@ -22,6 +22,8 @@
 #ifndef LF2_GEOM_H
 #define LF2_GEOM_H
 
+#include <stdint.h>
+
 /* The game's own screen. Every constant below is expressed against it, because that is how
  * the game expressed them. */
 enum {
@@ -159,7 +161,7 @@ static inline void geom_window_to_compose(int win_w, int win_h, int comp_w, int 
  *                        observable and no depth can be derived. Returns 0, meaning "unknown".
  *   span <= 794          a layer that never moves: infinitely far. Returns 0 as well, and the
  *                        caller must place it at its own far plane rather than at 1/0.
- * A caller that treats 0 as "[quote removed]" would put every stage's sky in the fight.
+ * A caller that treats 0 as "at the fighters' plane" would put every stage's sky in the fight.
  */
 static inline float geom_layer_depth(int span, int stage_width)
 {
@@ -200,7 +202,7 @@ static inline float geom_layer_depth(int span, int stage_width)
  *
  * A depth of 0 means UNKNOWN (geom_layer_depth's answer for a stage that cannot pan, and for a
  * layer that never moves). It is treated as infinitely far -- no camera shift at all -- which
- * is what a layer that never moves does. Reading it as "[quote removed]" would make
+ * is what a layer that never moves does. Reading it as "at the fighters' plane" would make
  * every stage's sky pan with the fight.
  */
 static inline void geom_stage_project(int camera, float x, float jump, float row, float depth,
@@ -296,10 +298,26 @@ static inline int geom_item_offset_x(int comp_w, int item_left, int item_w)
  * Rearranging changes the rounding -- x86 IDIV and C both truncate toward zero -- and that is
  * a different picture, one pixel at a time. A layer with less picture than the view is wide
  * cannot be scrolled to cover it, and the formula run past that point inverts. */
+static inline int64_t geom_layer_scroll_product(int span, int camera, int view)
+{
+    return (int64_t)(span - view) * (int64_t)camera;
+}
+
 static inline int geom_layer_offset(int span, int stage_width, int camera, int view)
 {
     if (stage_width <= view || span <= view) return 0;
-    return -(((span - view) * camera) / (stage_width - view));
+    const int64_t divisor = (int64_t)stage_width - (int64_t)view;
+    return (int)(-(geom_layer_scroll_product(span, camera, view) / divisor));
+}
+
+/* LF2's IDIV answer above is the correct native 1x coordinate, but it discards a rational
+ * remainder that a magnified per-draw raster can represent. Return that signed fraction so
+ * both native renderers can retain the spatial precision without changing the guest value. */
+static inline float geom_layer_offset_phase(int span, int stage_width, int camera, int view)
+{
+    if (stage_width <= view || span <= view) return 0.0f;
+    const int64_t divisor = (int64_t)stage_width - (int64_t)view;
+    return -(float)(geom_layer_scroll_product(span, camera, view) % divisor) / (float)divisor;
 }
 
 /* ---- where the camera may stop (runtime/overrides/background.c) ----
