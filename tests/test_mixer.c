@@ -9,6 +9,7 @@
  * The legacy code lives here rather than behind a flag in the shipping mixer -- a
  * bug-compatible mode in production is a liability, in a test it is the control. */
 #include "mixer.h"
+#include "music_decode.h"
 
 #include <math.h>
 #include <stdint.h>
@@ -166,6 +167,11 @@ int main(void)
 {
     printf("mixer tests\n");
 
+    check(music_decode_frame_limit(48000) == 48000u * 600u, "music decode is bounded to ten minutes",
+          "complete-track decoder limit drifted");
+    check(music_decode_frame_limit(0) == 0, "invalid music sample rate has no allocation budget",
+          "invalid sample rate produced an allocation budget");
+
     /* The rates the game actually uses, from LF2_AUDIO_DEBUG over a real run. 22050 is
      * included deliberately: it is the one that always worked, so it must pass on the
      * legacy control too, and it is the reason the bug looked like "some sounds". */
@@ -221,7 +227,7 @@ int main(void)
                  "cannot detect the bug it exists for");
         check(legacy_caught > 0, "legacy mixer is caught by the slicing check", det);
 
-        /* And 22050 must be identical under both, or the diagnosis "[quote removed]"
+        /* And 22050 must be identical under both, or the diagnosis "only 22050 worked"
          * was wrong. */
         check(legacy_slicing_is_transparent(OUT_RATE),
               "legacy mixer is correct at 22050 Hz (matching the symptom)",
