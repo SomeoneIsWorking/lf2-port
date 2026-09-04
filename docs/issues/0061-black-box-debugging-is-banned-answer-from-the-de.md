@@ -39,8 +39,8 @@ it does not substitute for one.
 
 ## Why this is right
 
-The bandaid rule says name the cause before fixing. On a static-recompilation port the cause is
-always a specific branch in translated code, so \"[quote removed]" means \"[quote removed]",
+The bandaid rule says name the cause before fixing. In this binary-grounded port the cause is
+still a specific branch or host boundary, so \"[quote removed]" means \"[quote removed]",
 not \"[quote removed]". Probing also produces confidently-wrong notes: #22's \"REFUTED\" note
 was written from a sampled sequence and is wrong.
 

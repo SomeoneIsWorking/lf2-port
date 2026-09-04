@@ -22,7 +22,7 @@
  * THE SOFTWARE PATH IS NOT REMOVED. It still composes every frame, and LF2_RENDERER=soft
  * presents it exactly as before. That is deliberate: a renderer that cannot be diffed against
  * the thing it replaces is a rewrite, and every other piece of this port was landed by
- * running the two side by side (tools/routes/render_test.sh).
+ * running the two side by side (the recorded render runtime scenario).
  */
 #ifndef LF2_RENDER_H
 #define LF2_RENDER_H
@@ -87,7 +87,7 @@ void render_fill(uint32_t dst_pixels, int dl, int dt, int dr, int db, uint32_t a
  */
 /* x,y,w,h place the tile in the GAME's coordinates; tw,th are how many pixels the caller
  * rasterised. Pass tw/th larger to draw text at the window's real resolution (issue #45);
- * pass 0 for both to mean "[quote removed]", which is what every non-text caller wants. */
+ * pass 0 for both to mean "the same as w,h", which is what every non-text caller wants. */
 uint32_t *render_tile_begin(uint32_t dst_pixels, int x, int y, int w, int h, int tw, int th);
 void render_tile_end(void);
 

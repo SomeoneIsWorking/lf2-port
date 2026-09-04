@@ -6,7 +6,7 @@
  * file over its line budget. What it does NOT own is the target set it draws into -- the
  * masks' textures are created by engine.c's targets_make and bound here -- and it does not
  * own the quad pipeline that draws the picture in the first place. The split is "what draws
- * the frame" (engine.c) versus "[quote removed]" (this file).
+ * the frame" (engine.c) versus "what re-lights the finished frame" (this file).
  *
  * The shaders were written for SDL_Render's varying convention (colour at location 0, uv at
  * location 1) and speak a different vertex format from the sprite pipeline's -- hd2d_quad.vert
@@ -26,7 +26,7 @@
 
 #include "engine.h"
 
-/* Build the chain's shaders, pipelines and sampler. Returns 0 and says why on stderr when the
+/* Build the chain's shaders, pipelines and sampler. Returns 0 and says why through the logger when the
  * chain cannot run here -- frames are then presented unlit, which is a picture without
  * shading rather than a broken one. */
 int engine_lighting_init(SDL_GPUDevice *dev, SDL_GPUShaderFormat formats, SDL_GPUTextureFormat depth_format);

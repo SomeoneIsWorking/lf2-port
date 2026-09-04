@@ -1,10 +1,10 @@
 /* The native overrides, as one subsystem: what its files share with each other.
  *
- * Each .c here provides the fn_<addr> symbols the lifter would otherwise have generated,
- * for the addresses listed in re/overrides.txt. They run in the guest ABI: the caller's
- * arguments are on the guest stack, and a stdcall callee pops them.
+ * Each .c here provides native behavior registered by guest address in native_override.c.
+ * They run in the guest ABI: the caller's arguments are on the guest stack, and a stdcall
+ * callee pops them.
  *
- * The split is by what the code is ABOUT, not by which recompiled function it happens to
+ * The split is by what the code is ABOUT, not by which guest function it happens to
  * replace -- one screen's behaviour is usually spread over several overrides, and one
  * override (fn_0043f010 draws everything) serves several screens:
  *
@@ -32,7 +32,7 @@
  * been in coop.c.
  */
 
-/* Which recompiled function each file provides, so a reader looking for one address does
+/* Which guest function each file provides, so a reader looking for one address does
  * not have to open seven files:
  *
  *   fn_00419e40  boot_guest.c  world construction
@@ -63,7 +63,7 @@
  *
  * A note from the first attempt at the ads, so it is not repeated: fn_004242e0 looked like
  * the ad strip -- it references http://www.littlefighter.com/advertise and ShellExecute's
- * "open"[quote removed]"To advertise on
+ * "open" verb, and its hit-test constants (x 145..775, y 535) match the "To advertise on
  * LF2" link exactly. It is not. It is a general drawing helper, called seven times from the
  * menu draw path, and stubbing it garbled the character artwork along with the ad.
  *
@@ -76,7 +76,7 @@
 #include <stdint.h>
 
 /* The game's top-level mode, as the front-end menu sets it every frame. 2 covers BOTH
- * character selection and the match, which is why "[quote removed]" has to be asked of
+ * character selection and the match, which is why "is a match on screen" has to be asked of
  * panel_hud_up() rather than of this. */
 enum { MODE_ENTER = 1, MODE_IN_GAME = 2 };
 uint32_t game_top_mode(void); /* menu.c owns the storage */
