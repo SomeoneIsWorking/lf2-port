@@ -272,7 +272,7 @@ static void upload(Tex *t, const uint8_t *base, int w, int h, int pitch)
 static Tex *tex_for(uint32_t pixels, int w, int h, int pitch, int keyed, uint32_t key_lo, uint32_t key_hi)
 {
     if (w <= 0 || h <= 0) return NULL;
-    const uint8_t *base = g_mem + pixels;
+    const uint8_t *base = guest_pointer(pixels, (size_t)pitch * (size_t)h);
     const uint32_t content = sample_hash(base, w, h, pitch);
 
     for (int i = 0; i < ntexes; i++) {
@@ -495,14 +495,14 @@ void render_tile_end(void)
  * corner. That is what bounds the pool.
  *
  * Keying on the EXACT size, which is what this did first, rests on the premise in the comment
- * above -- "[quote removed]". That is true of a glyph, which is one 8x16 cell
+ * above -- "a tile's size repeats constantly". That is true of a glyph, which is one 8x16 cell
  * scaled, and FALSE of the other caller: h_TextOutA rasterises a whole string as one tile, so
  * its width is the width of that string, and a run meets as many sizes as it meets distinct
  * strings. The pool grew one entry per string width until it hit its 128 cap and then dropped
  * tiles -- text silently missing from the frame, on a run long enough to get there.
  *
  * Rounding the ALLOCATION up to a 32-pixel grid, and reusing any free texture at least as
- * large, replaces "[quote removed]" with "[quote removed]". The
+ * large, replaces "one entry per distinct size" with "one entry per distinct bucket". The
  * upload writes tw x th into the corner and the draw takes that corner as its source rect, so
  * nothing outside it is ever sampled and no tile is stretched. */
 static SDL_Texture *tile_texture(Entry *e)
@@ -825,7 +825,7 @@ static int engine_colour_pass(List *l, int li, int ov, float world, float ox, fl
     const int skip = render_skip();
     int n = 0, ng = 0;
     /* Ground ellipses remain counted evidence, but caster/character ownership comes from the
-     * hand-ported world-object pass. The old "[quote removed]" rule could identify
+     * hand-ported world-object pass. The old "next sprite after a marker" rule could identify
      * only one texture and therefore dropped separately painted held objects (#98). */
     for (int i = 0; i < ov; i++) {
         if (skip > 0 && (i % skip) == 0) continue; /* the negative arm, honoured identically */
@@ -834,8 +834,8 @@ static int engine_colour_pass(List *l, int li, int ov, float world, float ox, fl
             /* COUNTED HERE TOO, and that is not bookkeeping. This function REPLACES the
              * PASS_COLOUR walk, which is where draw_list counts markers -- so with the engine
              * selected the counters stayed at zero while shadows were being drawn, and
-             * render_report then printed "[quote removed]"
-. That is a diagnostic asserting a negative its own method could not
+             * render_report then printed "NO ground markers were seen, so no shadow was
+             * replaced". That is a diagnostic asserting a negative its own method could not
              * have contradicted, on the path this port is moving to. */
             stat_ground++;
             /* THE FLOOR, AS THE GAME ITSELF DRAWS IT, measured here too so render_report's
@@ -1127,8 +1127,8 @@ void render_overlay_mark(uint32_t dst_pixels)
         if (lists[i].dst_pixels == dst_pixels) fl_overlay_mark(&FL, i);
 }
 
-/* Prints the zeros too, and says what a zero means. "0 quads" and "[quote removed]"
-are different faults with the same look. */
+/* Prints the zeros too, and says what a zero means. "0 quads" and "the renderer was never
+ * called" are different faults with the same look. */
 void render_report(void)
 {
     if (!lf2_environment_get(LF2_ENV_RENDER_DEBUG)) return;
@@ -1162,7 +1162,7 @@ void render_report(void)
                        "where the game put its shadows (issue #32)\n",
                        (double)ground_y_lo, (double)ground_y_hi);
     /* The airborne term is invisible in a run where nobody leaves the floor, and "the shadow
-     * never moved" and "[quote removed]" look identical on a screenshot. So the highest
+     * never moved" and "nothing ever jumped" look identical on a screenshot. So the highest
      * lift seen is reported: a zero here means the offset was NEVER EXERCISED, not that it
      * does not work. */
     if (stat_shadow)

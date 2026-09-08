@@ -56,7 +56,7 @@ void coop_watch_latch(int dst, uint32_t obj)
  * equals one of the eight player-record pointers, with the dwords around it -- an array
  * shows up as several hits one stride apart, and a single field in a struct does not.
  *
- * The negative is designed first, because "[quote removed]" is the result that would
+ * The negative is designed first, because "no references found" is the result that would
  * be believed without evidence. The report always states the regions and their byte
  * counts, the number of dwords compared, a per-target hit count, and the blind spots the
  * method has (unaligned or tagged pointers; the VRAM and PCM arenas, which are ours and
@@ -243,7 +243,7 @@ int coop_entry_live(uint32_t p)
  * differs from an idle one both by being a fighter in the world AND by being a player. This
  * takes any two indices, so a live NON-player entry (the computer fighter the game itself
  * put in the table) can be compared against an untouched neighbour of the same kind, which
- * isolates "[quote removed]" from "[quote removed]". */
+ * isolates "is in the world" from "is a player". */
 void coop_pair_diff(uint32_t self, int i, int j)
 {
     const uint32_t a = LD32(self + PLAYER_PTRS + 4u * (uint32_t)i);
@@ -366,7 +366,7 @@ void coop_spawn_watch(uint32_t self)
  *
  * so the registry is an array of pointers to per-object data blocks, and every field named
  * here is one the game itself indexes by. It is dumped raw because the one thing that must
- * NOT happen is field 1780 being written down as "[quote removed]" on the strength of one
+ * NOT happen is field 1780 being written down as "the character id" on the strength of one
  * comparison: fn_0041bc90 compares it against 999 and fn_004064d0 compares it against 7 and
  * 8, which are not the same kind of value. Printing the blocks side by side against entries
  * whose character is already known from the table is what settles it.
@@ -442,7 +442,7 @@ void coop_registry_dump(uint32_t self)
                         fwrite(zero, 1, HEAD, f);
                         continue;
                     }
-                    fwrite(g_mem + d, 1, HEAD, f);
+                    fwrite(guest_pointer(d, HEAD), 1, HEAD, f);
                     written++;
                 }
                 fclose(f);
@@ -565,8 +565,8 @@ void coop_table_dump(uint32_t self)
 
 /* Counters, not a hit log: the interesting failure is that this never merges anything, and
  * a diagnostic that only printed when it did would be silent in exactly that case. The
- * three together distinguish "[quote removed]", "[quote removed]"
- * and "[quote removed]" -- which are three different bugs. */
+ * three together distinguish "no player slot was live", "no controller was bound to one"
+ * and "a pad was there and nothing was pressed" -- which are three different bugs. */
 
 /* ---- coop_debug_tick: every LF2_COOP_* probe, once per gather ----
  *
@@ -688,7 +688,7 @@ void coop_debug_tick(uint32_t self)
 
     /* LF2_COOP_TRACK=<index> -- that table entry's position, every 30 frames while it is in
      * the world. The spawn watch only follows a fighter this port created; this follows any
-     * of them, which is what a test of "[quote removed]" needs,
+     * of them, which is what a test of "does the pad drive PLAYER TWO's fighter" needs,
      * since that fighter is placed by the game's own character selection.
      *
      * It prints a line saying the entry is NOT in the world too, rather than going quiet:
@@ -730,7 +730,7 @@ void coop_debug_tick(uint32_t self)
 
     /* LF2_COOP_DEBUG=1 -- the player slot table as the game maintains it, printed whenever
      * it changes: the device selector per slot and the object pointer per slot. This is the
-     * ground truth for "[quote removed]" -- a slot going live
+     * ground truth for "can a player join after the stage started" -- a slot going live
      * mid-match would show up here as a selector and a pointer appearing together. Printing
      * on CHANGE only, with the frame, so the log is the transitions rather than a wall. */
     if (lf2_environment_get(LF2_ENV_COOP_DEBUG)) {
