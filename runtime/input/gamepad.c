@@ -135,6 +135,8 @@ static void ensure_init(void)
 {
     if (initialised) return;
     initialised = 1;
+    /* A scripted pad is no one at the keyboard: a hidden tool window never has focus. */
+    if (scripted_run()) SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
         lf2_log_writef(LF2_LOG_INFO, "gamepad", "gamepad subsystem unavailable: %s\n", SDL_GetError());
         return;
@@ -150,7 +152,7 @@ static SDL_Gamepad *pad_for(uint32_t id)
 
 /* Player input, in the game's own terms: the seven buttons a fighter has, in the order the
  * game stores them (up, down, left, right, attack, jump, defend). Returns 0 when nothing is
- * plugged into that slot, so a caller can tell "no pad" from "[quote removed]" --
+ * plugged into that slot, so a caller can tell "no pad" from "pad with nothing pressed" --
  * the two are not the same and conflating them would silently disable the feature. */
 int gamepad_player_buttons(int index, unsigned char out[7])
 {
@@ -223,11 +225,11 @@ int gamepad_start_index(void)
  * since there is no physical pad to plug in -- auto-detect and hotswap would otherwise be
  * untested code.
  *
- * The script is button:frame pairs, e.g. "[quote removed]", where the names are
+ * The script is button:frame pairs, e.g. "down:60,down:90,south:120", where the names are
  * SDL_GamepadButton short names and the frame is when to press (released 8 frames later).
  *
- * LF2_VIRTUAL_PAD2 attaches a second one. That exists because "[quote removed]"
-was a claim with nothing behind it -- the slot-assignment code looked right,
+ * LF2_VIRTUAL_PAD2 attaches a second one. That exists because "a second controller is
+ * player two" was a claim with nothing behind it -- the slot-assignment code looked right,
  * but only one pad had ever been attached.
  */
 static SDL_Joystick *virtual_pad[GAMEPAD_MAX_DEVICES];
