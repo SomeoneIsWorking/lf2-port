@@ -63,7 +63,7 @@
  *
  * A note from the first attempt at the ads, so it is not repeated: fn_004242e0 looked like
  * the ad strip -- it references http://www.littlefighter.com/advertise and ShellExecute's
- * "open" verb, and its hit-test constants (x 145..775, y 535) match the "To advertise on
+ * "open"[quote removed]"To advertise on
  * LF2" link exactly. It is not. It is a general drawing helper, called seven times from the
  * menu draw path, and stubbing it garbled the character artwork along with the ad.
  *
@@ -76,7 +76,7 @@
 #include <stdint.h>
 
 /* The game's top-level mode, as the front-end menu sets it every frame. 2 covers BOTH
- * character selection and the match, which is why "is a match on screen" has to be asked of
+ * character selection and the match, which is why "[quote removed]" has to be asked of
  * panel_hud_up() rather than of this. */
 enum { MODE_ENTER = 1, MODE_IN_GAME = 2 };
 uint32_t game_top_mode(void); /* menu.c owns the storage */
@@ -120,6 +120,9 @@ enum { NOTICE_X = 725, NOTICE_Y = 5 }; /* the game's own constants for the notic
 /* input.c: which player the keyboard claimed, or -1. The mouse drives the same one, so the
  * two never disagree about who they are. */
 int keyboard_player(void);
+/* This machine's keyboard player at the last gather: bit b is button b (up, down, left, right, attack,
+ * jump, defend). */
+uint8_t input_local_buttons(void);
 
 /* runtime/win32/win32.c */
 int hostwin_pointer(int *x, int *y);
