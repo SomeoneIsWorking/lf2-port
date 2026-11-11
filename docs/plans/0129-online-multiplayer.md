@@ -12,7 +12,9 @@ updated: 2026-11-11
 The user, 2026-11-11, asked how ZeroTier support could reach their multiplayer games (OpenSU, Little
 Fighter, X-Men and any other multiplayer-capable title); a manual ZeroTier setup had failed before,
 so setup should be handled automatically. LF2 is expected to need new rollback
-netcode.
+netcode. Firebase is the proposed fixed discovery
+point online. The framework supports several solutions in case Firebase does not work out, and
+none of them may require an extra install such as a VPN client like Tailscale.
 
 ## Decided
 
@@ -25,8 +27,9 @@ netcode.
   libzt (Apache 2.0 since its BSL change date, 2026-01-01). The rollback engine's traffic goes over it.
   LAN play (S014) uses the same engine over plain UDP on every interface.
 - **Discovery:** Lucent discovery, built by the lucent-online session behind one `Directory` interface
-  (`publish`, `list`, `withdraw`): Nostr first (expiring signed events on public relays), a self-hosted
-  lobby on `lucent::http::Server` later. Firebase was considered and dropped. Play by a shared code
+  (`publish`, `list`, `withdraw`), several backends queried at once and merged, an unreachable one
+  degrading to the others: Nostr (expiring signed events on public relays), a self-hosted lobby on
+  `lucent::http::Server`, and Firebase Realtime Database. None needs an install. Play by a shared code
   (invite and reply) needs no discovery and always works. Anyone can read a listing, so security stays
   in the session layer.
 - **Players** install nothing: no ZeroTier app, account, root or VPN permission, on desktop or Android.
