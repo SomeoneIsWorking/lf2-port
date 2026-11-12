@@ -27,6 +27,7 @@ void hostwin_pump(void);
  * the boundary, and no local key or mouse input reaches the guest, as a session's peer cannot see it. */
 typedef enum { HOST_INPUT_LIVE, HOST_INPUT_AT_BOUNDARY, HOST_INPUT_WITHHELD } HostInputMode;
 void hostwin_set_input_mode(HostInputMode mode);
+HostInputMode hostwin_input_mode(void);
 /* The messages queued for the guest, as a snapshot section. */
 size_t hostwin_messages_size(void);
 void hostwin_messages_save(void *out);
@@ -67,7 +68,7 @@ int lf2_wide_width(void);    /* the composition's width when it is wider than 79
  * scale, leftover width is field of view. Both present paths use the rectangle; the renderer
  * also needs the scale on its own, to apply per quad. lf2_window_to_compose is the exact
  * inverse, and every hit test goes through it. This is what replaced SDL's logical
- * presentation, which cannot express "[quote removed]". */
+ * presentation, which cannot express "scale the geometry, not the finished frame". */
 void lf2_compose_rect(int comp_w, int comp_h, SDL_FRect *r);
 float lf2_world_scale(void);
 void lf2_window_to_compose(float wx, float wy, float *cx, float *cy);

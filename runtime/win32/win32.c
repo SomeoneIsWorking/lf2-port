@@ -300,6 +300,11 @@ void hostwin_set_input_mode(HostInputMode mode)
     input_mode = mode;
 }
 
+HostInputMode hostwin_input_mode(void)
+{
+    return input_mode;
+}
+
 static int is_input_message(uint32_t msg)
 {
     return msg == WM_KEYDOWN_FWD || msg == WM_KEYUP_FWD || msg == WM_MOUSEMOVE || msg == WM_LBUTTONDOWN ||
@@ -785,7 +790,7 @@ static void h_DispatchMessageA(void)
  *
  * An earlier version counted pumps, which was wrong: hostwin_pump runs on every
  * PeekMessage as well as every GetMessage, and the game peeks thousands of times a
- * second, so "[quote removed]" lasted well under a millisecond and cycled the key roughly a
+ * second, so "hold 8 pumps" lasted well under a millisecond and cycled the key roughly a
  * hundred times a second. No menu can read that as discrete presses.
  *
  *   LF2_AUTOKEY=<vk>[,<vk>...]  cycle through these keys

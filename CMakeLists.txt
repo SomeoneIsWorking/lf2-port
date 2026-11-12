@@ -254,7 +254,7 @@ add_custom_target(stages ALL
     COMMAND ${CMAKE_COMMAND} -E remove_directory ${CMAKE_CURRENT_BINARY_DIR}/stages
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${CMAKE_SOURCE_DIR}/stages ${CMAKE_CURRENT_BINARY_DIR}/stages
-    COMMENT "[quote removed]")
+    COMMENT "stages/ -> beside the binary")
 add_dependencies(lf2 stages)
 
 # Warnings on every hand-written product source. Keep the source list authoritative above.
@@ -274,7 +274,8 @@ target_link_libraries(lf2 PRIVATE SDL3::SDL3 lf2_environment lf2_diagnostics luc
 if(TARGET lucent::online)
     target_sources(lf2 PRIVATE runtime/netplay/online_session.cpp runtime/netplay/packet.c
                                runtime/netplay/rollback_state.cpp runtime/netplay/rollback_check.cpp
-                               runtime/netplay/game_runtime.cpp)
+                               runtime/netplay/game_runtime.cpp runtime/netplay/lobby_list.cpp
+                               runtime/ui/online_ui.cpp)
     target_link_libraries(lf2 PRIVATE lucent::online lucent::zerotier)
     target_compile_definitions(lf2 PRIVATE LF2_ONLINE=1)
 endif()
@@ -468,11 +469,11 @@ endif()
 # RmlUi::RmlUi and SDL3 targets this build already selected rather than
 # configuring a second copy of either.
 if(EXISTS "${CMAKE_SOURCE_DIR}/third_party/setup-ui/CMakeLists.txt")
-    set(SETUP_UI_TITLE "[quote removed]" CACHE STRING "" FORCE)
+    set(SETUP_UI_TITLE "Little Fighter 2 setup" CACHE STRING "" FORCE)
     add_subdirectory(third_party/setup-ui EXCLUDE_FROM_ALL)
     target_link_libraries(lf2 PRIVATE setup_ui::setup_ui)
 else()
-    message(FATAL_ERROR "[quote removed]")
+    message(FATAL_ERROR "third_party/setup-ui is missing -- run `git submodule update --init --recursive`")
 endif()
 
 if(TARGET SDL3_image::SDL3_image)
@@ -552,12 +553,12 @@ endif()
 if(SDL3_ttf_FOUND)
     target_link_libraries(lf2 PRIVATE SDL3_ttf::SDL3_ttf)
     target_compile_definitions(lf2 PRIVATE LF2_HAVE_TTF)
-    message(STATUS "[quote removed]")
+    message(STATUS "SDL3_ttf found: text is drawn from the committed outline faces")
 else()
     message(FATAL_ERROR
-            "[quote removed]"
-            "[quote removed]"
-            "[quote removed]"
+            "SDL3_ttf not found. It is required: the port draws all of its text from the "
+            "outline fonts committed in assets/fonts/, and the debug-font fallback that used "
+            "to cover this case was removed because it silently changed what the player saw "
             "(issue #45). Install SDL3_ttf (Fedora: sdl3-ttf-devel).")
 endif()
 
