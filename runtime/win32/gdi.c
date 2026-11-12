@@ -13,6 +13,7 @@
 #include "engine.h"
 #include "com.h"
 #include "guest.h"
+#include "gdi.h"
 #include "gdi_bitmap.h"
 #include "hostwin.h"
 #include "loadprof.h"
@@ -98,7 +99,7 @@ static void h_LoadImageA(void)
      * width and height, read back with GetSurfaceDesc) -> ReleaseDC. So a surface it creates
      * is a PICTURE HOLDER sized by its content, and the StretchBlt is 1:1 by construction --
      * unless something between the two changes the surface's size, which is exactly what the
-     * port's "[quote removed]" rule did to MENU_WAIT,
+     * port's "every surface asked for at 794x550 follows the window" rule did to MENU_WAIT,
      * the 794x550 loading picture. This latch is how dd_CreateSurface tells the two apart:
      * a request whose size is the size of the bitmap that was just loaded came from that
      * loader and must keep it. It is content-derived rather than an address, and it is
@@ -109,8 +110,8 @@ static void h_LoadImageA(void)
     ret_stdcall(6, bitmap_handle(b));
 }
 
-/* Reported to ddraw.c. The counter is part of the answer: "[quote removed]"
-and "no bitmap was ever loaded" are different failures and a caller that could
+/* Reported to ddraw.c. The counter is part of the answer: "no surface matched a loaded
+ * bitmap" and "no bitmap was ever loaded" are different failures and a caller that could
  * not distinguish them would be reading a lie. */
 int gdi_last_bitmap(int *w, int *h, long *loaded_total)
 {
@@ -124,6 +125,45 @@ int gdi_last_bitmap(int *w, int *h, long *loaded_total)
 void gdi_last_bitmap_consume(void)
 {
     gdi_loaded_w = gdi_loaded_h = 0;
+}
+
+typedef struct {
+    int nbitmaps, ndcs;
+    uint32_t dc_bitmap[MAX_GDI];
+    int loaded_w, loaded_h;
+    long loaded_n;
+} GdiState;
+
+size_t gdi_state_size(void)
+{
+    return sizeof(GdiState);
+}
+
+void gdi_state_save(void *out)
+{
+    GdiState state = {.nbitmaps = nbitmaps,
+                      .ndcs = ndcs,
+                      .loaded_w = gdi_loaded_w,
+                      .loaded_h = gdi_loaded_h,
+                      .loaded_n = gdi_loaded_n};
+    memcpy(state.dc_bitmap, dc_bitmap, sizeof dc_bitmap);
+    memcpy(out, &state, sizeof state);
+}
+
+void gdi_state_load(const void *in)
+{
+    GdiState state;
+    memcpy(&state, in, sizeof state);
+    for (int i = state.nbitmaps; i < nbitmaps; i++) {
+        bitmap_free(bitmaps[i]);
+        bitmaps[i] = NULL;
+    }
+    nbitmaps = state.nbitmaps;
+    ndcs = state.ndcs;
+    memcpy(dc_bitmap, state.dc_bitmap, sizeof dc_bitmap);
+    gdi_loaded_w = state.loaded_w;
+    gdi_loaded_h = state.loaded_h;
+    gdi_loaded_n = state.loaded_n;
 }
 
 static void h_CreateCompatibleDC(void)
@@ -272,7 +312,7 @@ static void h_StretchBlt(void)
     }
     ddraw_surface_present(hdst);
     /* The caller is part of the line because a scaling StretchBlt is a BUG SIGNAL in this port
-     * (issue #50) and "[quote removed]" is the first thing wanted next. */
+     * (issue #50) and "which guest call site asked for it" is the first thing wanted next. */
     {
         static long n;
         if (lf2_environment_get(LF2_ENV_RSRC_DEBUG))
@@ -324,7 +364,7 @@ static void h_SetTextColor(void)
  * search and no fallback, and the removal of those is the point rather than a simplification:
  * this used to walk nine candidate system paths and, when none matched, quietly drop to SDL's
  * 8x8 debug font. A build on one machine and a build on another then drew different text, and
- * nothing said so -- which makes two screenshots incomparable and a "[quote removed]"
+ * nothing said so -- which makes two screenshots incomparable and a "the text looks wrong"
  * report unanswerable. If the face cannot be opened now, the port says so and draws nothing.
  *
  * Liberation Sans is metrically compatible with Arial, which is what makes it the honest
@@ -621,7 +661,7 @@ static void glyph_hi_reset(int scale_x100)
 }
 
 /* The coverage for `ch` at the current world scale, or NULL when there is nothing finer to
- * draw (scale 1, no face, or the raster failed). NULL means "[quote removed]", which is
+ * draw (scale 1, no face, or the raster failed). NULL means "use the 8x16 mask", which is
  * always correct -- it is the old behaviour, not a blank. */
 static const GlyphHi *glyph_hi_of(int ch, float scale)
 {

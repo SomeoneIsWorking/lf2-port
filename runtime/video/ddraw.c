@@ -3,6 +3,7 @@
  * Surface pixels are allocated inside guest memory, so Lock() hands back a plain guest
  * address and the GDI text path can scribble into the same buffer. Everything is 8-bit
  * indexed, which is what the game's BMPs are. */
+#include "gdi.h"
 #include "lf2_log.h"
 #include "environment.h"
 #include "com.h"
@@ -26,8 +27,6 @@
 
 /* runtime/win32/gdi.c -- the picture the game just loaded, so a surface created to hold it can be
  * told from the composition surface (issue #50). */
-int gdi_last_bitmap(int *w, int *h, long *loaded_total);
-void gdi_last_bitmap_consume(void);
 
 #include "loadprof.h"
 
@@ -499,7 +498,7 @@ static uint32_t surface_hash(const Surface *s)
 }
 
 /* Prints every counter including the zeros, and says what it could not see. "BltFast: 0" and
- * "[quote removed]" must not look alike -- that distinction is the entire reason
+ * "I never instrumented BltFast" must not look alike -- that distinction is the entire reason
  * this exists rather than a grep of the blit log. */
 void draw_paths_report(void)
 {
@@ -800,7 +799,7 @@ static void dump_surface(uint32_t obj, const char *tag)
 
 /* LF2_CURSOR_FIND=1 -- which blit is the game's own mouse cursor?
  *
- * "[quote removed]" is NOT the test: the full-screen background blits at (0,0) and
+ * "Lands near the pointer" is NOT the test: the full-screen background blits at (0,0) and
  * scores 96% whenever the pointer happens to rest near the origin, which is exactly the
  * false positive the first version of this hook produced.
  *
@@ -810,8 +809,8 @@ static void dump_surface(uint32_t obj, const char *tag)
  * pointer's travel. The pointer's own travel is reported alongside, because a spread of
  * zero proves nothing if the pointer never moved.
  *
- * Called from BOTH surf_Blt and surf_BltFast. Hooking only Blt reported "[quote removed]"
-while the cursor was plainly in the framebuffer -- a clean-looking negative
+ * Called from BOTH surf_Blt and surf_BltFast. Hooking only Blt reported "no blit tracks
+ * the pointer" while the cursor was plainly in the framebuffer -- a clean-looking negative
  * produced by not looking at the other half of the drawing paths. */
 void cursor_find_note(int dl, int dt, const char *via)
 {
@@ -900,8 +899,8 @@ static void panel_note(int l, int t, int r, int b)
     if (l == 40 && t == 33 && r == 745 && b == 520) panel_charselect_frame = frame;
     else if (l == 3 && t == 3 && r == 307 && b == 159) panel_overlay_frame = frame;
     /* The in-match HUD strip: eight player slots as two rows of four 198x54 panels. It is
-     * drawn only while a match is on screen, which makes it the signal for "[quote removed]"
--- the one screen that should be WIDE rather than centred. */
+     * drawn only while a match is on screen, which makes it the signal for "the world view
+     * is up" -- the one screen that should be WIDE rather than centred. */
     else if (r - l == 198 && b - t == 54 && (t == 0 || t == 54)) panel_hud_frame = frame;
 }
 
@@ -957,8 +956,8 @@ static void framing_note(const char *what, uint32_t key, int off, int left)
 void framing_report(void)
 {
     if (!lf2_environment_get(LF2_ENV_FRAMING_DEBUG)) return;
-    /* The backdrop count is part of the answer and not decoration: "[quote removed]"
-and "their left-anchored picture was actually drawn without the centring" are
+    /* The backdrop count is part of the answer and not decoration: "the menu screens were
+     * seen" and "their left-anchored picture was actually drawn without the centring" are
      * different facts, and a report giving only the first would read as a pass on a build
      * where the picture never matched and quietly got centred with everything else. */
     lf2_log_writef(LF2_LOG_INFO, "ddraw",
@@ -979,7 +978,7 @@ static void screen_fill_note(uint32_t colour, int l, int t, int r, int b)
     const int left = (c == FILL_FRONT_END || c == FILL_MODE_MENU);
     screen_align_left = left;
     /* The mode menu's own colour, for the same reason: it is the only honest way to
-     * say "[quote removed]". The word screens.c used to gate on is the game
+     * say "the mode menu is on screen". The word screens.c used to gate on is the game
      * MODE, which reads 1/4/5 during a match (issue #51). */
     if (c == FILL_MODE_MENU) panel_modemenu_frame = hostwin_frames();
     if (!lf2_wide_width() || panel_hud_up()) return;
@@ -1080,7 +1079,7 @@ enum { HUD_W = 792, HUD_BAND_H = 118 }; /* the in-match HUD strip and the band i
  * the HUD and shift the world sideways.
  *
  * The game's own status line does not respect that boundary. In stage mode it draws
- * "[quote removed]" and "STAGE 1-1"[quote removed]"Difficult" at y 115, so their bottoms are 126
+ * "Man: n  HP: n" and "STAGE 1-1" at y 110 and "Difficult" at y 115, so their bottoms are 126
  * and 131 -- below the blit band, above the world. Text is not a blit, and the same 128 does
  * not apply to it: what matters is whether any WORLD text lands in the strip, and none does.
  *
@@ -1126,8 +1125,8 @@ int screen_offset_x(void)
  *     blt 13  dst=(256,0)-(1562,550)  src=[1306x550]      into a 1306-wide primary
  *
  * So the copy hangs 256 px off the right and never writes the leftmost 256 px at all. The
- * comment above screen_offset_x() claimed "[quote removed]"
--- and that clear does exist, but it goes
+ * comment above screen_offset_x() claimed "the band either side is the game's own full-screen
+ * clear, which already covers the whole viewport" -- and that clear does exist, but it goes
  * to the COMPOSE surface (blt 1, dst 0..1306), and the shift is what moves it off the
  * primary's left band. The band is therefore never written by anything.
  *
@@ -1205,8 +1204,8 @@ static void surf_Blt(uint32_t self)
      * says what it means: a draw that fits inside the game's screen is centred; a draw that
      * already spans the composition is the background, and stays where it is.
      *
-     * The old comment warned that offsetting during composition "[quote removed]"
-. That was true while BOTH were done; the copy no longer
+     * The old comment warned that offsetting during composition "moved everything twice -- a
+     * 132 px margin came out at 264". That was true while BOTH were done; the copy no longer
      * shifts, so there is one offset and it is applied once.
      *
      * Not applied here, but AFTER panel_note below: the screen detector recognises screens by
@@ -1289,12 +1288,12 @@ static void surf_Blt(uint32_t self)
              * backdrop would have stopped the moment the screen moved to the left edge, and
              * the front end would have gone back to 794 columns of blue with black beside it --
              * issue #42's symptom, reintroduced by the fix for #44. What the test means is
-             * "[quote removed]", so that is what it now
+             * "this is a fixed-794 screen rather than the world view", so that is what it now
              * says.
              *
              * AND THEN IT HAD `!panel_hud_up()` ADDED, and the stage-mode swipe is why that is
-             * gone again (issue #73). A stage-intro transition is the same "[quote removed]"
-shape as a menu backdrop -- FUN_00437860 wipes the screen with 794-wide
+             * gone again (issue #73). A stage-intro transition is the same "full screen, flat
+             * colour" shape as a menu backdrop -- FUN_00437860 wipes the screen with 794-wide
              * horizontal bands -- and it runs DURING the match, where the gate above declined.
              * A wide view left the wipe 184 px short of the composition edge at 978, showing
              * the stage it was supposed to cover. On the frames the gate was written for the
@@ -1338,7 +1337,7 @@ shape as a menu backdrop -- FUN_00437860 wipes the screen with 794-wide
     if (lf2_environment_get(LF2_ENV_BLT_RECTS)) {
         /* Capped by NOVELTY, not by count. The cap used to be the first 4000 blits, which
          * is a few seconds of the menu -- so a search for something drawn during a match
-         * found nothing and read as "[quote removed]". Distinct rectangles are what the
+         * found nothing and read as "that is never drawn". Distinct rectangles are what the
          * hook is for, and there are only a few hundred of them across a whole run. */
         enum { MAX_RECTS = 4096 };
         static struct {
@@ -1462,7 +1461,7 @@ shape as a menu backdrop -- FUN_00437860 wipes the screen with 794-wide
 
     cursor_find_note(dl, dt, "Blt");
     /* LF2_SMALL_BLT=1 -- a cursor is a SMALL sprite, so list the small destinations
-     * distinctly. The correlation hook asks "[quote removed]" and answers no
+     * distinctly. The correlation hook asks "does this track the pointer" and answers no
      * for every site; this asks the simpler question of what tiny things get drawn at all,
      * which is what a cursor would be hiding among. Distinct rects only, so a per-frame
      * redraw does not bury the list. */
@@ -1622,7 +1621,7 @@ shape as a menu backdrop -- FUN_00437860 wipes the screen with 794-wide
             }
         }
     }
-    /* There used to be a widescreen "[quote removed]" hook
+    /* There used to be a widescreen "finish a tiling series the game stopped at 794" hook
      * here: it recognised a run of edge-to-edge copies by CONTIGUITY and kept repeating the
      * last one to the edge of the surface. It is gone, and the reason is worth keeping.
      *
@@ -1699,7 +1698,7 @@ static void surf_BltFast(uint32_t self)
 
 long ck_set, ck_blt_keyed, ck_blt_plain;
 
-/* Reports both halves and both zeros: "[quote removed]" and "[quote removed]"
+/* Reports both halves and both zeros: "no keyed blits" and "no colour key was ever set"
  * are different faults with the same symptom, and a counter that only prints when it
  * fires cannot tell them apart. */
 void colorkey_report(void)
@@ -2052,7 +2051,7 @@ static void dd_CreateSurface(uint32_t self)
     /* ISSUE #50: A SURFACE ASKED FOR AT THE SIZE OF THE PICTURE ABOUT TO BE PUT IN IT IS NOT
      * THE COMPOSITION.
      *
-     * "[quote removed]" was the whole of the test, and it is not a discriminator:
+     * "Created at exactly 794x550" was the whole of the test, and it is not a discriminator:
      * the game's picture loader (FUN_0043ed10) creates every sprite surface at its bitmap's
      * own size, and one of those bitmaps -- MENU_WAIT, the loading screen -- happens to be
      * exactly screen-sized. Widening it broke the loader's own invariant, because the loader
@@ -2062,7 +2061,7 @@ static void dd_CreateSurface(uint32_t self)
      * because the draw that puts it on screen takes the authored 794-wide source rect.
      *
      * So the test is now what the game just did: LoadImage handed back a bitmap of exactly
-     * this size, which is the loader saying "[quote removed]". The
+     * this size, which is the loader saying "this surface is a holder for that picture". The
      * composition surface is created at startup from the game's own screen constants, before
      * any bitmap exists, so it is unaffected. The latch is consumed on the first match.
      *
@@ -2089,8 +2088,8 @@ static void dd_CreateSurface(uint32_t self)
     /* LF2_SURF_DEBUG=1 -- every CreateSurface, not only the ones that follow, and the guest
      * call site of each. The interesting question is always which of the screen-sized
      * surfaces got widened and which did not, and a log that printed only the widened ones
-     * could not answer it. Every line carries the verdict, so "[quote removed]" and "[quote removed]"
-are different outputs. */
+     * could not answer it. Every line carries the verdict, so "no surface followed" and "no
+     * surface was created" are different outputs. */
     if (lf2_environment_get(LF2_ENV_SURF_DEBUG)) {
         static int n;
         lf2_log_writef(LF2_LOG_INFO, "ddraw", "createsurface #%d asked %dx%d caps=%08x from guest %08x -> %dx%d %s\n",
