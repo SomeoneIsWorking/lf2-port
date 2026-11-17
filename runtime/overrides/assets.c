@@ -241,7 +241,7 @@ const char *bg_stage_name(void)
     static char name[BG_NAME_LEN + 1];
     bg_string(registry + LD32(BG_INDEX) * BG_STRIDE_DW * 4u + BG_STAGE_NAME, name, sizeof name);
     /* fn_0040c160 turns every '_' into ' ' as it reads the file, so the record says "The Great
-     * Wall"[quote removed]"The_Great_Wall". Put them back, because the FILE's spelling is
+     * Wall" where bg.dat says "The_Great_Wall". Put them back, because the FILE's spelling is
      * what a hand-woven stage is named after and a name with spaces in it is a poor file name. */
     for (char *p = name; *p; p++)
         if (*p == ' ') *p = '_';
@@ -321,8 +321,8 @@ int bg_z_bounds(int *zmin, int *zmax)
  * nonsense everywhere else; a field that were something other than the z boundary would not
  * be an ordered pair inside 550 rows on every stage the game ships.
  *
- * It prints the REFUSALS too, and counts them: "[quote removed]" and
- * "[quote removed]" must not look alike. */
+ * It prints the REFUSALS too, and counts them: "20 of 20 stages have a sane floor band" and
+ * "1 of 20, and the walk stopped early" must not look alike. */
 static void bg_z_report(void)
 {
     const uint32_t registry = LD32(BG_REGISTRY);
@@ -361,7 +361,7 @@ int bg_layer_count(void)
     return n < BG_MAX_LAYERS ? (int)n : BG_MAX_LAYERS;
 }
 
-/* One background's record, printed in the form tools/re/decrypt_dat.py --layers prints so the
+/* One background's record, printed in the form lf2-decomp tools/re/decrypt_dat.py --layers prints so the
  * two can be diffed line for line. `which` indexes the registry directly; the loaded stage is
  * LD32(BG_INDEX). */
 static void bg_record_report(uint32_t which)
@@ -373,9 +373,9 @@ static void bg_record_report(uint32_t which)
     /* The NAME, and it is the check on the whole string half of the record: `decrypt_dat.py`
      * prints bg.dat's own `name:` and its own layer paths, and this prints what the game
      * parsed them into. Two files' worth of strings agreeing to the character is what turns
-     * "[quote removed]" into an identification. A record whose name is empty
+     * "0x4d4617c looked like a name" into an identification. A record whose name is empty
      * prints as (empty) rather than as nothing, because a blank in this column would read as
-     * "[quote removed]". */
+     * "the report did not get that far". */
     char nm[BG_NAME_LEN + 1];
     bg_string(base + BG_STAGE_NAME, nm, sizeof nm);
     lf2_log_writef(LF2_LOG_INFO, "assets", "bg table: background %u  \"%s\"  stage width %u  %d layer(s)%s\n", which,
@@ -403,22 +403,22 @@ static void bg_record_report(uint32_t which)
 
 /* LF2_BG_TABLE=1 prints the loaded stage's layers once; LF2_BG_TABLE=all prints EVERY
  * background the registry holds. It exists to be CHECKED against the files:
- * `tools/re/decrypt_dat.py --layers` over every bg.dat under game/bg prints the same spans,
+ * `lf2-decomp tools/re/decrypt_dat.py --layers` over every bg.dat under game/bg prints the same spans,
  * offsets and loops, and the two agreeing is what makes the address computation an
  * identification rather than arithmetic that happened to land somewhere.
  *
  * `all` is the stronger check and the reason it exists: VS mode picked the same stage on six
- * consecutive headless runs, so "[quote removed]" is not a
+ * consecutive headless runs, so "run it again and hope for a different background" is not a
  * way to test a second stage. The registry holds all of them at once, and the loaded index
  * only selects which one is drawn -- so one run can be checked against twelve files.
  *
  * A stage with no layers is reported as such rather than printing a header and nothing --
- * "[quote removed]" and "[quote removed]" must not look alike. */
+ * "the table was empty" and "the table was never reached" must not look alike. */
 /* LF2_BG_RECORD=1 dumps the loaded background's whole record as dwords, with each offset
  * given relative to BG_LAYER_SPAN so it can be read against the field constants in world.h.
  * It exists to LOCATE a field rather than to guess one: the stage's shadow bitmap is drawn
  * from a surface whose handle LF2_BLT_FRAME shows, and finding that handle in this dump is
- * what turns "[quote removed]" into an identification. */
+ * what turns "the shadow is probably that small sprite" into an identification. */
 static void bg_record_dump(void)
 {
     if (!lf2_environment_get(LF2_ENV_BG_RECORD)) return;

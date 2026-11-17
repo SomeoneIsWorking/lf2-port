@@ -29,7 +29,7 @@
  * return address and four bytes of argument, and the decompiler agrees by calling it as
  * FUN_004246b0(DAT_00455608).
  *
- * This said "[quote removed]" and was wrong. It cost real work:
+ * This said "no arguments, RET c3, so nothing to pop" and was wrong. It cost real work:
  * an experiment that re-invoked the original body in a loop pushed back only the return
  * address, leaked four bytes an iteration, and aborted the game a long way from the
  * cause. The contract must be read from the recovered instructions, not recalled. Measured for every
@@ -99,7 +99,7 @@ static void mode_force_tick(void)
     mode_force_frames++;
 }
 
-/* Said at exit, because "[quote removed]" and "[quote removed]" look identical in a
+/* Said at exit, because "the mode was never held" and "the mode was held" look identical in a
  * frame dump, and a route that silently entered VS when it asked for stage would be a green
  * test for a mode it never visited. */
 void mode_force_report(void)
@@ -230,7 +230,7 @@ void fn_004246b0(void)
             lf2_log_writef(LF2_LOG_INFO, "menu", "menu mode=%u screen=%u updater=%u\n", mode, screen, LD32(0x00458424));
         }
         /* The pre-fight overlay's selection index, located by diffing .data across one
-         * d-pad press (tools/re/diff_data.py) and confirmed against the frame it drew. */
+         * d-pad press (lf2-decomp tools/re/diff_data.py) and confirmed against the frame it drew. */
         static uint32_t last_overlay = 0xfffffffdu;
         const uint32_t overlay = LD32(OVERLAY_SEL);
         if (overlay != last_overlay) {

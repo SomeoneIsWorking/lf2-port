@@ -9,7 +9,7 @@ compares the two independent sources:
   runtime   LF2_BG_TABLE=all, which walks the registry and prints EVERY background record,
             not only the loaded one -- VS mode picked the same stage on six consecutive
             headless runs, so re-running and hoping for a different one is not a test.
-  file      tools/re/decrypt_dat.py over every bg.dat under game/bg, decrypted offline with the
+  file      lf2-decomp tools/re/decrypt_dat.py over every bg.dat under game/bg, decrypted offline with the
             game's own cipher.
 
 Each runtime record is matched to a file by its FULL geometry with no assumed ordering, and
@@ -216,7 +216,7 @@ def selftest():
     # checker that reported this as a match would be blind to exactly what it was added for.
     wrongname = {"x/bc/bg.dat": dict(good["x/bc/bg.dat"], name="The_Great_Wall")}
     # The record's spaces against the file's underscores: the SAME stage, and it must pass.
-    # Without this, "[quote removed]" could be satisfied by a check that rejects every
+    # Without this, "compare the names" could be satisfied by a check that rejects every
     # stage the game ships, which would be a checker that never goes green rather than one
     # that measures anything.
     spaced = {"x/bc/bg.dat": dict(good["x/bc/bg.dat"], name="Brokeback Clif")}
