@@ -298,7 +298,7 @@ contract.
 
 ### S019 — ARM64 product JIT
 
-The pinned `x86port` at `396a8395211d2cd81b8b4fcb7d3773653a7953e9` supplies an
+`x86port` at `396a8395211d2cd81b8b4fcb7d3773653a7953e9` (the pin at the time) supplies an
 AArch64 backend and LF2 links it into an Android
 APK. The Cuttlefish ARM64 run reached the retail mode menu through
 `x86p_jit_engine_run`, with the native stack in `SDL_RenderPresent` and no crash;
