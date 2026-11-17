@@ -37,7 +37,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: SomeoneIsWorking/x86port
-          ref: 06a087d65e095d71601a840108b967a2eac950c8
+          ref: a002518a9fcbc03d8e88c2a827c0e36b0fbe823a
           path: vendor/shared/x86port
           fetch-depth: 1
           submodules: recursive
@@ -45,7 +45,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: SomeoneIsWorking/jit-common
-          ref: 4cfecb65f2e68f8b910edee6da8719e5431c0096
+          ref: 256d35ec4d60e7d90a92cb207b6ebf0ba8bd157b
           path: vendor/shared/jit-common
           fetch-depth: 1
           submodules: recursive

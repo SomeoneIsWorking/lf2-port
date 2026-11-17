@@ -27,14 +27,14 @@ class SourceDependency:
 JIT_COMMON = SourceDependency(
     name="jit-common",
     repository="https://github.com/SomeoneIsWorking/jit-common.git",
-    revision="4cfecb65f2e68f8b910edee6da8719e5431c0096",
+    revision="256d35ec4d60e7d90a92cb207b6ebf0ba8bd157b",
     marker="src/jitcommon/block_cache.h",
 )
 
 X86PORT = SourceDependency(
     name="x86port",
     repository="https://github.com/SomeoneIsWorking/x86port.git",
-    revision="06a087d65e095d71601a840108b967a2eac950c8",
+    revision="a002518a9fcbc03d8e88c2a827c0e36b0fbe823a",
     marker="src/x86port/jit_engine.h",
 )
 
