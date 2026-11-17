@@ -29,15 +29,18 @@
  * `charselect` is the following player-selection panel. They share a blit destination and can
  * share a picture, so both anchors come from what the game distinctly draws, not a frame dump or
  * a sampled state word. */
-enum { SCREEN_N = 6 };
-static long screen_first[SCREEN_N] = {-1, -1, -1, -1, -1, -1};
-static const char *const SCREEN_NAME[SCREEN_N] = {"modemenu", "charselect", "overlay", "match", "online", "lobbies"};
+enum { SCREEN_N = 7 };
+static long screen_first[SCREEN_N] = {-1, -1, -1, -1, -1, -1, -1};
+static const char *const SCREEN_NAME[SCREEN_N] = {"modemenu", "charselect", "overlay",  "match",
+                                                  "online",   "lobbies",    "lobbyleft"};
 static int session_playing;
-static int lobbies_shown;
+static int lobbies_most;
+static int lobby_left;
 
-void script_observe_lobbies(void)
+void script_observe_lobbies(int count)
 {
-    lobbies_shown = 1;
+    if (count < lobbies_most) lobby_left = 1;
+    if (count > lobbies_most) lobbies_most = count;
 }
 
 void script_observe_session(void)
@@ -47,8 +50,8 @@ void script_observe_session(void)
 
 void script_observe_screens(long frame)
 {
-    const int up[SCREEN_N] = {panel_modemenu_up(), panel_charselect_up(), panel_overlay_up(),
-                              panel_hud_up(),      session_playing,       lobbies_shown};
+    const int up[SCREEN_N] = {panel_modemenu_up(), panel_charselect_up(), panel_overlay_up(), panel_hud_up(),
+                              session_playing,     lobbies_most > 0,      lobby_left};
     for (int i = 0; i < SCREEN_N; i++)
         if (up[i] && screen_first[i] < 0) {
             screen_first[i] = frame;
@@ -82,7 +85,7 @@ long script_when(const char *spec, int *unresolved)
 /* ---- per-item accounting ----
  *
  * Fired-ness is a property of the ITEM, set when the input goes down. It used to be one
- * sticky "[quote removed]" flag, which was true on frame 0 of
+ * sticky "something could not be resolved this frame" flag, which was true on frame 0 of
  * every screen-keyed route and never cleared -- so the report warned on every run including
  * clean ones, and a warning that is always on is one nobody reads (issue #24). */
 enum { MAX_ITEMS = 128 };
@@ -145,7 +148,7 @@ void script_report(void)
     if (!any) lf2_log_writef(LF2_LOG_INFO, "script", " NONE");
     lf2_log_writef(LF2_LOG_INFO, "script", "\n");
 
-    /* One line per configured script, ALWAYS, with its denominator. "[quote removed]"
+    /* One line per configured script, ALWAYS, with its denominator. "15 of 15 items fired"
      * is the negative this report has to be able to print: without it, silence is
      * indistinguishable from a report that was never reached. */
     for (int s = 0; s < SCRIPT_STREAMS; s++) {
