@@ -274,7 +274,7 @@ void modemenu_mouse(void)
 /* ---------------------------------------------------------------------------
  * The pre-fight overlay -- Fight! / Reset All / Reset Random / Background (Stage in stage
  * mode) / Difficulty / Exit. The last screen in the chain that was keyboard-only, so this
- * is what finishes "[quote removed]".
+ * is what lets every menu take every device.
  *
  *   .data 0x0044d06c   the selection, 0..5 (OVERLAY_SEL, located earlier)
  *

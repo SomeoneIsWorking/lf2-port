@@ -10,7 +10,7 @@ updated: 2026-08-25
 
 ## Reported
 
-USER 2026-08-25: "[quote removed]".
+2026-08-25, requested: make boot faster.
 
 ## Measured
 

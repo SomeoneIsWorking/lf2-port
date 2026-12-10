@@ -16,7 +16,7 @@ updated: 2026-09-09
   or the menu/loading presentation is skipped while the load still runs underneath.
 
 ### Note (2026-08-16)
-The user's rationale: 'The first menu serves no purpose, it has multiplayer which is not working and I don't want, it has controller mapping which makes no sense to have it only accessible from there'. So the front end is removed from the path, and its one live feature (controller mapping) moves to an in-game device-mapping UI (#70).
+The user's rationale: the first menu has no purpose; its multiplayer does not work and is unwanted, and controller mapping should not be reachable only from there. So the front end is removed from the path, and its one live feature (controller mapping) moves to an in-game device-mapping UI (#70).
 
 ### Note (2026-08-20)
 USER 2026-08-20 corrected the target: skip the game's first screen and the loading SCREEN, but still perform the required data load; the first interactive screen after boot must be the post-load mode menu. Do not synthesize menu input. The current uncommitted menu.c confirm injection is explicitly rejected and must be replaced by a direct startup state transition around the loader/presentation.

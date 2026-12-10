@@ -22,10 +22,10 @@ updated: 2026-09-09
   state the RmlUi document binds to.
 
 ### Note (2026-08-16)
-RmlUi is no longer the requirement. The user's follow-up: 'You can make a regular UI, using game's systems or a custom UI for device mapping'. So the device-mapping screen is a REGULAR UI on the port's own systems -- the pause-menu page (runtime/app/pause.c) that already takes keyboard/pad/mouse and draws with the game's own glyphs, or a custom UI -- not a C++ library dependency. RmlUi is off the table unless a genuine document tree appears. The graphical tweaks are already the pause-menu Options page (#69), not RmlUi.
+RmlUi is no longer the requirement. The user followed up that device mapping may be a regular UI on the game's systems or a custom UI. So the device-mapping screen is a REGULAR UI on the port's own systems -- the pause-menu page (runtime/app/pause.c) that already takes keyboard/pad/mouse and draws with the game's own glyphs, or a custom UI -- not a C++ library dependency. RmlUi is off the table unless a genuine document tree appears. The graphical tweaks are already the pause-menu Options page (#69), not RmlUi.
 
 ### Note (2026-08-20)
-USER 2026-08-20 explicitly restored the RmlUi requirement: 'Add RmlUi with input mapping'. This supersedes the 2026-08-16 note that RmlUi was off the table. RmlUi plus persistent keyboard/controller mapping is the required UI, not the hand-rolled substitute.
+USER 2026-08-20 explicitly restored the RmlUi requirement: RmlUi, with input mapping. This supersedes the 2026-08-16 note that RmlUi was off the table. RmlUi plus persistent keyboard/controller mapping is the required UI, not the hand-rolled substitute.
 
 ### Reopened (2026-08-20)
 USER 2026-08-20 reports the shipped RmlUi is completely broken and is only reachable by opening the legacy Escape menu first. Reproduce through the default launcher; repair rendering and mapped input through the real shipping path, and do not count a scripted texture-load assertion as proof of usability.

@@ -9,7 +9,7 @@ updated: 2026-09-09
 ---
 
 ## Reported
-USER 2026-08-21: "[quote removed]".
+2026-08-21, reported: enemies sometimes turn invisible; the example is an archer holding a rock.
 The supplied screenshot shows the rock at the expected held position while the archer sprite is
 absent. Preserve that distinction while tracing: the object exists and its attached object's draw
 survives, so this is not evidence that the gameplay object was deleted.

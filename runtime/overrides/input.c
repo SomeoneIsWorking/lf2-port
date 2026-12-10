@@ -57,7 +57,7 @@ void input_report(void)
  * The original gather still runs first for everything that is not a live device: slot
  * bookkeeping, recording playback (device selector -1) and the packed-mask plumbing. Its
  * BUTTONS for live slots are then overwritten, not merged -- the control.txt keyboard
- * layouts are exactly what "[quote removed]" removes. */
+ * layouts are exactly what a single keyboard layout removes. */
 enum { MAX_DEV = 1 + GAMEPAD_MAX_DEVICES }; /* the keyboard, then every host pad */
 
 static int dev_player[MAX_DEV] = {-1, -1, -1, -1, -1};
@@ -245,8 +245,8 @@ void fn_00419a60(void)
                      * the gather, so the selector says nothing about whether slot 1 can
                      * hold a human. What it produced was a joiner sitting in slot 4 with
                      * Player 2's box empty beside it -- observed in play, and visible in
-                     * scratch/logs/select3.log as "[quote removed]"
-.
+                     * scratch/logs/select3.log as "slot 1 is on the game's roster already
+                     * (selector 2), taking empty slot 4 instead".
                      *
                      * What actually disqualifies a slot is a FIGHTER IN IT -- the gate byte
                      * -- or another device already holding it. Joining a slot the roster

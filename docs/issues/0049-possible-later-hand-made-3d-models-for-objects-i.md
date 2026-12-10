@@ -9,8 +9,8 @@ updated: 2026-08-12
 ---
 
 RAISED 2026-08-11 as something that MIGHT be asked for later, not as work to start now. The
-reporter's words: "[quote removed]"
-and "[quote removed]".
+reporter may later ask for some 3D objects, items and backgrounds to push the HD2D/remastered
+look further, probably hand-made models and none of them complex.
 
 Filed so that decisions taken between now and then do not quietly foreclose it -- that is the
 whole reason this entry exists. It is NOT a request to build anything yet.

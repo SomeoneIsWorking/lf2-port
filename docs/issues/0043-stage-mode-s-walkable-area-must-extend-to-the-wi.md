@@ -33,7 +33,7 @@ field of the stage's section record (+0x7d8):
     DAT_00450bb0 = B - 0x31a      the CAMERA lock
     DAT_00450bb4 = B              the WALK lock
 So B is the section's right-hand edge as a world x. The walk lock IS B. The camera lock is
-"[quote removed]", which is the game saying: the screen's RIGHT edge
+"put the screen's LEFT edge at B - 794", which is the game saying: the screen's RIGHT edge
 lands exactly on B. One number, expressed once in world units for the fighter and once in
 screen units for the camera.
 THEREFORE THE FIX IS ALREADY IN, AND IT IS THE CAMERA'S. With issue #36's substitution the
@@ -57,15 +57,15 @@ from a real bug.
 WHAT I GOT RIGHT: the derivation. The section's camera lock and walk lock ARE one stage-data
 field B (camera = B - 794, walk = B), the walk bound carries no screen term, and widening the
 walk bound would let a fighter past a boundary the stage data declares. Claim C024 stands.
-WHAT I GOT WRONG: I concluded from that "[quote removed]"
-. That is only true while B - view is still a
+WHAT I GOT WRONG: I concluded from that "the screen's right edge lands on B whatever the view
+is, so the reported gap cannot survive issue #36". That is only true while B - view is still a
 position the camera can take. It is not, and the arithmetic is in my own run:
     section lock reached 106   ->  B = 106 + 794 = 900
     view                978
     camera max = B - view = -78, and the camera clamps at 0
 So the camera sits at 0, the screen shows world 0..978, and the fighter stops at 900. SEVENTY
 -EIGHT world pixels of stage are visible that the player cannot walk to. That is exactly what
-was reported -- "[quote removed]" with stage still to the right of the fighter -- and
+was reported -- the fighter stops at its rightmost point with stage still to its right -- and
 it is what the earlier note declared impossible.
 WHY THE PORT'S OWN INSTRUMENT DID NOT SHOW IT, which is worth as much as the bug: the camera
 

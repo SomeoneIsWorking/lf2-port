@@ -9,12 +9,12 @@ updated: 2026-11-11
 
 # Online multiplayer
 
-The user, 2026-11-11: "[quote removed]"
-, and "[quote removed]"
-. And:
-"[quote removed]". And: "[quote removed]"
-, and "[quote removed]"
-.
+The user, 2026-11-11, asked for ZeroTier-style online play across their multiplayer games (OpenSU,
+Little Fighter, X-Men and any other multiplayer-capable title), with setup handled automatically
+because a manual ZeroTier setup had failed before. LF2 is expected to need new rollback netcode.
+Firebase is the proposed fixed discovery point online. The framework supports several solutions in
+case Firebase does not work out, and none of them may require an extra install such as a VPN client
+like Tailscale.
 
 ## Decided
 

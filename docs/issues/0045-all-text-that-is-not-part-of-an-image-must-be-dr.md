@@ -9,4 +9,4 @@ updated: 2026-09-09
 ---
 
 ### Reopened (2026-08-21)
-USER 2026-08-21: 'fonts are still low res'. The supplied screenshots are the game's pre-fight overlay and in-match HUD, not RmlUi. The dynamic values and HUD text use the fixed-cell font-sheet path in runtime/win32/gdi.c; the overlay's large labels are image-authored and are tracked separately in #84. Verification must exercise the shipping renderer rather than only report a requested raster scale.
+2026-08-21, reported: the fonts are still low resolution. The supplied screenshots are the game's pre-fight overlay and in-match HUD, not RmlUi. The dynamic values and HUD text use the fixed-cell font-sheet path in runtime/win32/gdi.c; the overlay's large labels are image-authored and are tracked separately in #84. Verification must exercise the shipping renderer rather than only report a requested raster scale.

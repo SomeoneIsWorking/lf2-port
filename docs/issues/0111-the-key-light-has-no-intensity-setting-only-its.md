@@ -9,7 +9,7 @@ updated: 2026-09-09
 ---
 
 ## Reported
-USER 2026-08-25: "[quote removed]".
+2026-08-25, requested: a light intensity setting in the RmlUi settings.
 ## The shape
 options.c holds it (float, default the shipped 1.48), hd2d_light_uniforms reads it for
 u_sun_dir.w, and the RmlUi GRAPHICS tab gets a slider beside the two angle rows. Persisted

@@ -9,7 +9,7 @@ updated: 2026-09-09
 ---
 
 REPORTED 2026-08-11, and it is the same correction as the one that produced the one-fast-suite
-rule: "[quote removed]".
+rule: tests are static checks, never ten-minute runs.
 WHAT WAS DONE WRONG. Issue #52 gave the renderer a retained frame: a frame's display lists are
 cleared by the first call that RECORDS over them rather than by the present that finished them,
 and render_hold_begin rewinds a held frame's overlay before the next one is recorded. The

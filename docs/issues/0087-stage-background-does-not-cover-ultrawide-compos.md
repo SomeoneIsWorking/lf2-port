@@ -31,7 +31,7 @@ y=198..219 gap contains zero black pixels after the fix. `tests/test_backdrop.c`
 semantic gate, source-row clamp, live width, world boundary, empty source, and no-op cases.
 
 ### Reopened (2026-08-21)
-USER 2026-08-21: "[quote removed]". The final-row backdrop clamp removes black but exposes the nearer non-looping mountain layers as abrupt vertical rectangles. The accepted outcome must remove these hard seams rather than merely replace black with sky colour.
+2026-08-21, reported: the result still looks bad. The final-row backdrop clamp removes black but exposes the nearer non-looping mountain layers as abrupt vertical rectangles. The accepted outcome must remove these hard seams rather than merely replace black with sky colour.
 
 ### Dead end (2026-08-21)
 Extending only the far backdrop final row removed black pixels but left the nearer 1100/1400-pixel non-looping mountain planes at native width, exposing their opaque bitmap edges as vertical cutoffs. Pixel coverage was not visual correctness.

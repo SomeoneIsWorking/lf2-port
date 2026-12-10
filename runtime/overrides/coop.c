@@ -23,7 +23,7 @@
 /* ---- LF2_COOP_SPAWN=<dst>[,<src>] -- put a fighter in the world by imitating the game ----
  *
  * It builds the fighter the way the GAME does, not by copying a neighbour. A clone was the
- * right probe for "[quote removed]" -- it answered that -- but it can only ever
+ * right probe for "is the gate the gate" -- it answered that -- but it can only ever
  * duplicate a fighter already on the stage, because it copies the source's character, HP
  * and everything else. The real sequence is inlined in fn_0041bc90 around 0x004211db:
  *
@@ -54,7 +54,7 @@
  * not a rule derived from the code, and it is what gives the new fighter its HUD bar.
  *
  * It then WATCHES the record for the following frames rather than declaring victory on the
- * write. The interesting failure is not "[quote removed]" -- it is the record
+ * write. The interesting failure is not "nothing appeared on screen" -- it is the record
  * being reset by the game's own sweep a frame later, which looks identical from outside and
  * means something quite different. */
 
@@ -93,8 +93,8 @@ uint32_t coop_data_for_id(uint32_t self, int id)
  * character, less the template. Fills `ids` in registry order and returns how many, or -1
  * having said out loud which step failed.
  *
- * It never returns an empty roster quietly. "[quote removed]" and "[quote removed]"
-are different statements, and a caller handed 0 for both would
+ * It never returns an empty roster quietly. "This game has no playable characters" and "the
+ * registry was never read" are different statements, and a caller handed 0 for both would
  * report a broken read as a game with nobody in it. */
 int coop_roster(uint32_t self, int ids[], int max)
 {
@@ -286,11 +286,11 @@ void coop_spawn(uint32_t self, int dst, int id, int posref, int sel)
 /* Is a MATCH on screen? Character selection and the fight share a top-level mode, so this
  * needs a real signal, and two home-made ones were wrong before the right one was used.
  *
- *   1. "[quote removed]". FALSE: tracking entry 1 through character
+ *   1. "something has its gate byte set". FALSE: tracking entry 1 through character
  *      selection shows its gate byte going up and down there with the object still at the
  *      origin. It merely happened to be clear at the instant a joining pad was seen, so the
  *      drop-in never misfired -- luck, not a guarantee.
- *   2. "[quote removed]". Still wrong: there is a window before
+ *   2. "and the character-select panel is not up". Still wrong: there is a window before
  *      that panel is first drawn where a gate byte is already set, and a position sampled
  *      in it enters a movement measurement as a jump from x=0.
  *
@@ -462,7 +462,7 @@ void coop_leave(uint32_t self, int slot, const char *why)
  * HUD entry and nothing else -- and the panel that appears is the game's own, drawn by the
  * game's own code from the game's own record, not a picture this port painted.
  *
- * WHAT THE FLASH IS, stated plainly because it is not what "fade in/out" would mean on a
+ * WHAT THE FLASH IS, stated plainly because it is not what a requested fade would mean on a
  * modern renderer: the panel is drawn on some frames and skipped on others. It is NOT an
  * alpha fade. The port's blit path is a colour-keyed copy of 8-bit paletted sprites --
  * there is no blend anywhere in it, and nothing in the game's own data carries an alpha

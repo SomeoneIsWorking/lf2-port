@@ -165,8 +165,8 @@ static void test_unproject(void)
         }
     }
 
-    /* THE BUG THIS EXISTS FOR, as a negative. The old mapping was "[quote removed]"
--- it passed the pointer's WINDOW row straight through as a
+    /* THE BUG THIS EXISTS FOR, as a negative. The old mapping was "subtract the horizontal
+     * centring, leave y alone" -- it passed the pointer's WINDOW row straight through as a
      * game row. Halfway down a 1080-row window is game row 275 of 550; passing 540 through
      * unchanged lands 265 rows lower, which is the bottom edge of the screen. A click aimed at
      * a fighter's head would land at its feet, and nothing anywhere would report it. */
@@ -201,7 +201,7 @@ static void eqf1(const char *what, float got, float want)
 
 /* ---- A SCALED DISPLAY CHANGES THE RESOLUTION AND NOTHING ELSE (issue #56) ----
  *
- * The report is "[quote removed]". The port's
+ * The report is that a 4K panel shows what looks like an upscaled 1080p frame. The port's
  * answer is that the composition is seeded from the window's PIXEL size, so a 1920x1080-point
  * window at density 2 composes from 3840x2160 -- the same amount of world, drawn at four times
  * the pixels. That is a claim about arithmetic and it is asserted here, at five densities,
@@ -364,8 +364,8 @@ static void test_layer_depth(void)
     }
 
     /* THE TWO DEGENERATE CASES, which are real stages and not invented guards. Both return 0
-     * for UNKNOWN, and the header says why a caller must not read that as "[quote removed]"
-: doing so would put every stage's sky into the fight. */
+     * for UNKNOWN, and the header says why a caller must not read that as "at the fighters'
+     * plane": doing so would put every stage's sky into the fight. */
     eqf("HK Coliseum (stage 794) has no pan, so no depth is observable",
         geom_layer_depth(794, 794), 0.0f);
     eqf("a stage narrower than the screen likewise", geom_layer_depth(700, 700), 0.0f);
