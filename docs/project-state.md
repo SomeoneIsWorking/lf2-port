@@ -166,6 +166,10 @@ Apple Silicon runner. The combined Linux, Android, and macOS ARM64 CI run
 `34214371352` passed the native/JIT and quality gates on all three hosts.
 Release run `34693726029` published the Apple Silicon `.app` ZIP alongside
 the Linux AppImage and signed Android APK at `v0.1.10` from source `ab46291`.
+Release run `48544261858` published `v0.2.0` (pre-release) from `f5c9657` with the same three
+packages. On 2026-12-10 the downloaded AppImage, started with no arguments in a headless
+Gamescope, showed the first-run setup window within 0.5 s and stayed up; the macOS ZIP is
+not run on a Mac.
 
 Gap: issue #100's real Metal acceptance and the representative macOS
 gameplay/release gate remain open despite the passing native/quality CI job.
@@ -204,6 +208,7 @@ Release run `34693726029` published the `v0.1.10` arm64-v8a APK. Its published
 SHA-256 matches `SHA256SUMS.txt`, its package version is `0.1.10`, and its
 signing certificate matches the earlier v0.1.9 release identity
 (`34db88707c35dba45cb073772cfbd5ffe08e0d44c13bebc36e589d01f9a38768`).
+The `v0.2.0` APK (versionCode 2000) is signed with the same certificate.
 
 Gap: the run bypassed the system picker because the headless DocumentsUI surface
 did not stay foregrounded, so interruption/recreation of a real SAF import is
