@@ -2,7 +2,7 @@
 id: 63
 title: Bloom and depth of field over the pixel art, grounded in real depth rather than in a screen filter
 status: closed
-symptom: Two thirds of issue #30's HD2D ask are delivered and one is not: the reporter asked for 'depth, lighting, bloom/DOF over the pixel art' and there is no bloom and no depth of field. A previous cut of both was removed because each touched every pixel and together they read as a filter over a screenshot.
+symptom: Two thirds of issue #30's HD2D ask are delivered and one is not: the reporter asked for depth, lighting, and bloom and depth of field over the pixel art, and there is no bloom and no depth of field. A previous cut of both was removed because each touched every pixel and together they read as a filter over a screenshot.
 tags: reported,renderer,hd2d,feature
 created: 2026-08-12
 updated: 2026-09-09

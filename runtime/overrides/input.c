@@ -57,7 +57,7 @@ void input_report(void)
  * The original gather still runs first for everything that is not a live device: slot
  * bookkeeping, recording playback (device selector -1) and the packed-mask plumbing. Its
  * BUTTONS for live slots are then overwritten, not merged -- the control.txt keyboard
- * layouts are exactly what "only one keyboard layout" removes. */
+ * layouts are exactly what a single keyboard layout removes. */
 enum { MAX_DEV = 1 + GAMEPAD_MAX_DEVICES }; /* the keyboard, then every host pad */
 
 static int dev_player[MAX_DEV] = {-1, -1, -1, -1, -1};

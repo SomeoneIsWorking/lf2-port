@@ -21,8 +21,8 @@ updated: 2026-09-09
 
 ### Note (2026-08-12) -- the first concrete work order, from issue #23
 Asked how the port should fill the columns a stage's backmost background layer leaves empty on
-a widescreen window -- stretch, tile, mirror, edge-clamp or letterbox -- the answer was "hand
-weave". So issue #23 folds into this one, and it arrives with its measurement already done.
+a widescreen window -- stretch, tile, mirror, edge-clamp or letterbox -- the answer was to
+hand-weave it. So issue #23 folds into this one, and it arrives with its measurement already done.
 THE BACKDROP HALF OF THE AUTHORING, per stage, measured offline from every shipped bg.dat plus
 each layer's BMP header (issue #23's note has the full table):
     Forbidden_Tower   sky.bmp     797 px, span  797   static: no more picture at all

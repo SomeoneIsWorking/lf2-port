@@ -14,7 +14,7 @@ game's roster with left/right and confirms with attack. Locking in is the same r
 simply stopping flashing -- there is no second spawn, so what was previewed is exactly what
 plays.
 ### The flash is a GATE TOGGLE, not an alpha fade -- and that is a limit, not a preference
-The obvious reading of "fade in and out" is alpha. There is none available. The port's blit
+The obvious reading of the requested fading in and out is alpha. There is none available. The port's blit
 path (runtime/video/ddraw.c) is a colour-keyed copy of 8-bit paletted sprites: no blend anywhere
 in it, and nothing in the game's own data carries an alpha channel. A true fade would mean
 inventing per-object blending in the porting layer -- identifying which blits belong to

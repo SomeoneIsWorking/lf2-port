@@ -462,7 +462,7 @@ void coop_leave(uint32_t self, int slot, const char *why)
  * HUD entry and nothing else -- and the panel that appears is the game's own, drawn by the
  * game's own code from the game's own record, not a picture this port painted.
  *
- * WHAT THE FLASH IS, stated plainly because it is not what "fade in/out" would mean on a
+ * WHAT THE FLASH IS, stated plainly because it is not what a requested fade would mean on a
  * modern renderer: the panel is drawn on some frames and skipped on others. It is NOT an
  * alpha fade. The port's blit path is a colour-keyed copy of 8-bit paletted sprites --
  * there is no blend anywhere in it, and nothing in the game's own data carries an alpha

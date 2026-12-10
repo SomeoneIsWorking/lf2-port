@@ -65,7 +65,7 @@ position the camera can take. It is not, and the arithmetic is in my own run:
     camera max = B - view = -78, and the camera clamps at 0
 So the camera sits at 0, the screen shows world 0..978, and the fighter stops at 900. SEVENTY
 -EIGHT world pixels of stage are visible that the player cannot walk to. That is exactly what
-was reported -- "most right I can walk to" with stage still to the right of the fighter -- and
+was reported -- the fighter stops at its rightmost point with stage still to its right -- and
 it is what the earlier note declared impossible.
 WHY THE PORT'S OWN INSTRUMENT DID NOT SHOW IT, which is worth as much as the bug: the camera
 

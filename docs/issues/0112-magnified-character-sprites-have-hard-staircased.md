@@ -22,9 +22,9 @@ updated: 2026-09-09
   pin for route arms (the issue #69 pattern).
 
 ### Note (2026-08-25, same session)
-USER 2026-08-25: sprite rendering options, such as supersampling at an integer scale:
-scale up by an integer factor, then down with bilinear filtering, the factor being
-automatic or a chosen number.
+2026-08-25, requested: sprite rendering options, including supersampling that scales up by an
+integer factor and then down with bilinear filtering, the integer factor either automatic or
+chosen.
 This reshapes the plan into a SPRITE SCALING selector rather than one toggle:
 - NEAREST   off, the original picture.
 - SMOOTH    the edge-aware premultiplied blend described above.

@@ -201,7 +201,7 @@ static void eqf1(const char *what, float got, float want)
 
 /* ---- A SCALED DISPLAY CHANGES THE RESOLUTION AND NOTHING ELSE (issue #56) ----
  *
- * The report is "on a 4K panel the picture looks like a 1080p frame scaled up". The port's
+ * The report is that a 4K panel shows what looks like an upscaled 1080p frame. The port's
  * answer is that the composition is seeded from the window's PIXEL size, so a 1920x1080-point
  * window at density 2 composes from 3840x2160 -- the same amount of world, drawn at four times
  * the pixels. That is a claim about arithmetic and it is asserted here, at five densities,

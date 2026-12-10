@@ -10,7 +10,7 @@ updated: 2026-08-25
 
 ## Reported
 
-USER 2026-08-25: boot should be faster.
+2026-08-25, requested: make boot faster.
 
 ## Measured
 
