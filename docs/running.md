@@ -142,8 +142,19 @@ and thermal behavior.
 
 The release workflow builds an asset-free Linux AppImage, Apple Silicon `.app`
 ZIP, and signed Android APK from one `vMAJOR.MINOR.PATCH` tag. A tag push publishes
-the GitHub prerelease only after all three package jobs pass and the publisher
-checks the exact package set and checksums. A manual dispatch on `main` is a
+the GitHub release, marked latest, only after all three package jobs pass and the publisher
+checks the exact package set and checksums. The AppImage catalog (appimage.github.io)
+tests only the latest full release, never a prerelease.
+
+The AppImage is built in the Ubuntu 22.04 image (`packaging/appimage-build.Containerfile`)
+by `uv run --frozen python tools/build/appimage_container.py`, locally under podman and in
+the workflow under docker. Inside it, `tools/build/release_dependencies.py` builds the pinned
+SDL stack (the `lf2/release-3.4.14` fork branch, whose X11 `WM_NAME` the catalog's `xdotool`
+finds) and a static FreeType, then `build.py` and `appimage.py` run as on the host.
+`appimage.py` refuses any bundled ELF that needs a glibc newer than 2.35. To check a package
+the way the catalog does, start it with no arguments, a fresh `HOME` and no game files
+under Xvfb in Ubuntu 22.04: the setup window must be visible to
+`xdotool search --onlyvisible --name .` within 30 seconds. A manual dispatch on `main` is a
 package smoke build and does not publish. To repair a tag's publication, dispatch
 the workflow **at that same tag ref** with `publish=true`; the workflow rejects
 a requested tag that differs from its source ref. Branch smoke packages use

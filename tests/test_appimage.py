@@ -52,7 +52,7 @@ def main() -> int:
         "LF2-Port-x86_64.AppImage.zsync"
     )
     assert APPIMAGE.UPDATE_INFORMATION == (
-        "gh-releases-zsync|SomeoneIsWorking|lf2-port|latest-all|"
+        "gh-releases-zsync|SomeoneIsWorking|lf2-port|latest|"
         "LF2-Port*x86_64.AppImage.zsync"
     )
     updater = appdir / APPIMAGE.UPDATER_RELATIVE_PATH
@@ -79,6 +79,10 @@ def main() -> int:
     extracted.parent.mkdir(parents=True)
     extracted.write_text("game data", encoding="utf-8")
     expect_refused(appdir, "game-data directory")
+
+    # A system ELF names the glibc it needs; a non-ELF file names none.
+    assert APPIMAGE.glibc_needed(Path(sys.executable).resolve()) >= (2, 2)
+    assert APPIMAGE.glibc_needed(extracted) is None
     shutil.rmtree(build)
     print("appimage tool: positive and two negative content gates passed")
     return 0

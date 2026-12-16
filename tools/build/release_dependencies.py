@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Build the pinned SDL release stack into a project-local prefix.
+"""Build the pinned SDL and FreeType release stack into a project-local prefix.
 
-Linux releases use an older distribution for glibc compatibility, where SDL3 packages are not
-available. This tool owns the exact upstream revisions and CMake feature set for the manually
-invoked local release build.
+The Linux AppImage is built on Ubuntu 22.04 for its glibc floor, which has no SDL3 packages.
+This tool owns the exact revisions and CMake feature set; appimage_container.py runs it inside
+the build image. An unchanged stack is kept: the prefix records the pins it was built from.
 """
 
 from __future__ import annotations
@@ -13,12 +13,12 @@ import os
 import platform
 import shutil
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_WORK = ROOT / "scratch" / "release-deps"
+DEFAULT_WORK = ROOT / "build" / "release-deps"
 
 
 @dataclass(frozen=True)
@@ -27,13 +27,16 @@ class Dependency:
     repository: str
     revision: str
     cmake_options: tuple[str, ...]
+    submodules: tuple[str, ...] = field(default=())
 
 
 DEPENDENCIES = (
     Dependency(
         "SDL",
-        "https://github.com/libsdl-org/SDL.git",
-        "147a8ee32dbf9ac02f3794964490687b6bbda1bc",
+        # release-3.4.14 plus the ICCCM WM_NAME the catalog's xdotool search matches,
+        # fork branch lf2/release-3.4.14
+        "https://github.com/SomeoneIsWorking/SDL.git",
+        "1ef2bf9cf8b3c786013b3def57ded9b53a6e6539",
         (
             "-DSDL_SHARED=ON",
             "-DSDL_STATIC=OFF",
@@ -80,10 +83,27 @@ DEPENDENCIES = (
             "-DBUILD_SHARED_LIBS=ON",
             "-DSDLTTF_INSTALL=ON",
             "-DSDLTTF_STRICT=ON",
-            "-DSDLTTF_VENDORED=OFF",
+            # FreeType and HarfBuzz built into SDL3_ttf; its export list keeps them private.
+            "-DSDLTTF_VENDORED=ON",
             "-DSDLTTF_SAMPLES=OFF",
             "-DSDLTTF_HARFBUZZ=ON",
             "-DSDLTTF_PLUTOSVG=OFF",
+        ),
+        ("external/freetype", "external/harfbuzz"),
+    ),
+    # Static for RmlUi: linuxdeploy excludes libfreetype, so a shared one would be the host's.
+    Dependency(
+        "freetype",
+        "https://github.com/freetype/freetype.git",
+        "526ec5c47b9ebccc4754c85ac0c0cdf7c85a5e9b",
+        (
+            "-DBUILD_SHARED_LIBS=OFF",
+            "-DCMAKE_POSITION_INDEPENDENT_CODE=ON",
+            "-DFT_DISABLE_ZLIB=ON",
+            "-DFT_DISABLE_BZIP2=ON",
+            "-DFT_DISABLE_PNG=ON",
+            "-DFT_DISABLE_HARFBUZZ=ON",
+            "-DFT_DISABLE_BROTLI=ON",
         ),
     ),
 )
@@ -95,15 +115,15 @@ def refuse(message: str) -> None:
 
 def scoped_clean(path: Path) -> None:
     resolved = path.resolve()
-    scratch = (ROOT / "scratch").resolve()
-    if resolved == scratch or scratch not in resolved.parents:
-        refuse(f"refusing to clean non-scoped path {resolved}; expected a child of {scratch}")
+    build = (ROOT / "build").resolve()
+    if resolved == build or build not in resolved.parents:
+        refuse(f"refusing to clean non-scoped path {resolved}; expected a child of {build}")
     if resolved.exists():
         shutil.rmtree(resolved)
 
 
 def require_tools() -> None:
-    missing = [name for name in ("cmake", "git", "ninja", "clang", "clang++") if not shutil.which(name)]
+    missing = [name for name in ("cmake", "git", "ninja") if not shutil.which(name)]
     if missing:
         refuse("missing required tool(s): " + ", ".join(missing))
 
@@ -120,6 +140,9 @@ def checkout(dependency: Dependency, sources: Path) -> Path:
     ).stdout.strip()
     if measured != dependency.revision:
         refuse(f"{dependency.name} checkout is {measured}, expected {dependency.revision}")
+    if dependency.submodules:
+        subprocess.run(["git", "submodule", "update", "--init", "--depth", "1", *dependency.submodules],
+                       cwd=target, check=True)
     return target
 
 
@@ -161,10 +184,16 @@ def main() -> int:
     require_tools()
 
     work = args.work_dir.resolve()
+    prefix = work / "prefix"
+    pins = "".join(f"{dependency.name} {dependency.revision} {' '.join(dependency.cmake_options)}\n"
+                   for dependency in DEPENDENCIES)
+    stamp = prefix / "pins.txt"
+    if stamp.is_file() and stamp.read_text() == pins:
+        print(f"release dependencies: {prefix} already holds these pins")
+        return 0
     scoped_clean(work)
     sources = work / "sources"
     builds = work / "builds"
-    prefix = work / "prefix"
     sources.mkdir(parents=True)
     builds.mkdir()
     prefix.mkdir()
@@ -172,8 +201,8 @@ def main() -> int:
     environment = dict(os.environ)
     environment.update(
         {
-            "CC": "clang",
-            "CXX": "clang++",
+            "CC": os.environ.get("CC", "clang"),
+            "CXX": os.environ.get("CXX", "clang++"),
             "CMAKE_PREFIX_PATH": str(prefix),
             "PKG_CONFIG_PATH": str(prefix / "lib/pkgconfig"),
         }
@@ -181,7 +210,8 @@ def main() -> int:
     for dependency in DEPENDENCIES:
         source = checkout(dependency, sources)
         build(dependency, source, builds, prefix, environment)
-    print(f"release dependencies: installed pinned SDL stack in {prefix}")
+    stamp.write_text(pins)
+    print(f"release dependencies: installed pinned SDL and FreeType stack in {prefix}")
     return 0
 
 

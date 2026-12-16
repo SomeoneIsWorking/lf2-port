@@ -170,6 +170,10 @@ Release run `48544261858` published `v0.2.0` (pre-release) from `f5c9657` with t
 packages. On 2026-12-10 the downloaded AppImage, started with no arguments in a headless
 Gamescope, showed the first-run setup window within 0.5 s and stayed up; the macOS ZIP is
 not run on a Mac.
+The appimage.github.io catalog tests the latest full release on Ubuntu 22.04 and found no
+window (issue #135). The AppImage is now built in an Ubuntu 22.04 image with glibc 2.35 at
+most and an SDL whose X11 window name the catalog's `xdotool` search matches, and releases
+are published as full releases.
 
 Gap: issue #100's real Metal acceptance and the representative macOS
 gameplay/release gate remain open despite the passing native/quality CI job.

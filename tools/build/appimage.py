@@ -7,8 +7,10 @@ import argparse
 import hashlib
 import os
 import platform
+import re
 import shutil
 import subprocess
+import tarfile
 import urllib.request
 from pathlib import Path
 
@@ -20,6 +22,11 @@ LINUXDEPLOY_SHA256 = "c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1
 APPIMAGETOOL_SHA256 = "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0"
 APPIMAGE_RUNTIME_SHA256 = "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d"
 APPIMAGE_UPDATE_SHA256 = "52a58d7edf49eecf62b9d04e574406509cf58f204f0616b72724df03b1f3d37e"
+# Older patchelf (linuxdeploy's own 0.15, distribution packages) writes libraries the loader crashes on.
+PATCHELF_SHA256 = "a6818fef80128fb354423234ecacdcca3e993913d774e5d8346bc63f70fed4cf"
+PATCHELF_URL = "https://github.com/NixOS/patchelf/releases/download/0.19.1/patchelf-0.19.1-x86_64.tar.gz"
+# Ubuntu 22.04, the oldest release the AppImage catalog tests on.
+GLIBC_FLOOR = (2, 35)
 LINUXDEPLOY_URL = (
     "https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/"
     "linuxdeploy-x86_64.AppImage"
@@ -37,7 +44,7 @@ APPIMAGE_UPDATE_URL = (
 )
 APP_ID = "io.github.SomeoneIsWorking.lf2-port"
 UPDATE_INFORMATION = (
-    "gh-releases-zsync|SomeoneIsWorking|lf2-port|latest-all|"
+    "gh-releases-zsync|SomeoneIsWorking|lf2-port|latest|"
     "LF2-Port*x86_64.AppImage.zsync"
 )
 UPDATER_RELATIVE_PATH = Path("usr/libexec/lf2/AppImageUpdate-x86_64.AppImage")
@@ -187,6 +194,46 @@ def fetch_tool(path: Path, url: str, expected: str, name: str) -> None:
     partial.replace(path)
 
 
+def glibc_needed(path: Path) -> tuple[int, int] | None:
+    """The newest GLIBC_x.y version an ELF file needs, or None for a file that is not ELF."""
+    with path.open("rb") as source:
+        if source.read(4) != b"\x7fELF":
+            return None
+    listing = subprocess.run(["readelf", "-V", "--wide", str(path)], check=True, capture_output=True,
+                             text=True).stdout
+    versions = [(int(major), int(minor)) for major, minor in re.findall(r"Name: GLIBC_(\d+)\.(\d+)", listing)]
+    return max(versions, default=(0, 0))
+
+
+def verify_glibc_floor(appdir: Path) -> None:
+    newest = (0, 0)
+    failures: list[str] = []
+    for path in sorted(appdir.rglob("*")):
+        if not path.is_file() or path.is_symlink():
+            continue
+        needed = glibc_needed(path)
+        if needed is None:
+            continue
+        newest = max(newest, needed)
+        if needed > GLIBC_FLOOR:
+            failures.append(f"{path.relative_to(appdir)} needs GLIBC_{needed[0]}.{needed[1]}")
+    if failures:
+        refuse(f"bundled code needs a glibc newer than {GLIBC_FLOOR[0]}.{GLIBC_FLOOR[1]}; build it in "
+               "the Ubuntu 22.04 image (tools/build/appimage_container.py):\n  " + "\n  ".join(failures))
+    print(f"appimage: every bundled ELF runs on glibc {GLIBC_FLOOR[0]}.{GLIBC_FLOOR[1]} "
+          f"(newest needed: {newest[0]}.{newest[1]})")
+
+
+def patchelf_binary(archive: Path) -> Path:
+    archive = verified_tool(archive, PATCHELF_SHA256, "patchelf archive")
+    destination = archive.with_name("patchelf-0.19.1")
+    with tarfile.open(archive) as bundle:
+        bundle.extract(bundle.getmember("./bin/patchelf"), destination, filter="data")
+    binary = destination / "bin" / "patchelf"
+    binary.chmod(0o755)
+    return binary
+
+
 def verify_artifact(appimage: Path, extraction_root: Path) -> None:
     scoped_clean(extraction_root)
     extraction_root.mkdir(parents=True)
@@ -203,11 +250,12 @@ def verify_artifact(appimage: Path, extraction_root: Path) -> None:
     if not extracted.is_dir():
         refuse(f"{appimage} did not extract a squashfs-root for final artifact verification")
     verify_no_game_content(extracted)
+    verify_glibc_floor(extracted)
     verify_update_payload(extracted)
 
 
-def build_appimage(appdir: Path, linuxdeploy: Path, appimagetool: Path,
-                   runtime: Path, updater: Path, output: Path, version: str,
+def build_appimage(appdir: Path, linuxdeploy: Path, appimagetool: Path, runtime: Path,
+                   updater: Path, patchelf: Path, output: Path, version: str,
                    extraction_root: Path) -> None:
     if platform.system() != "Linux":
         refuse("AppImage packaging is supported only on Linux")
@@ -230,6 +278,7 @@ def build_appimage(appdir: Path, linuxdeploy: Path, appimagetool: Path,
             "APPIMAGE_EXTRACT_AND_RUN": "1",
             "ARCH": "x86_64",
             "VERSION": version,
+            "PATCHELF": str(patchelf_binary(patchelf)),
         }
     )
     subprocess.run(
@@ -247,6 +296,7 @@ def build_appimage(appdir: Path, linuxdeploy: Path, appimagetool: Path,
         check=True,
     )
     verify_no_game_content(appdir)
+    verify_glibc_floor(appdir)
     subprocess.run(
         [str(appimagetool), "--runtime-file", str(runtime), "-u", UPDATE_INFORMATION,
          str(appdir.resolve()), str(output.resolve())],
@@ -277,6 +327,8 @@ def main() -> int:
                         default=ROOT / "build/tools/runtime-x86_64")
     parser.add_argument("--updater", type=Path,
                         default=ROOT / "build/tools/AppImageUpdate-x86_64.AppImage")
+    parser.add_argument("--patchelf", type=Path,
+                        default=ROOT / "build/tools/patchelf-0.19.1-x86_64.tar.gz")
     parser.add_argument("--output", type=Path,
                         default=ROOT / "build/release/LF2-Port-x86_64.AppImage")
     parser.add_argument("--version", default="dev")
@@ -293,8 +345,10 @@ def main() -> int:
             fetch_tool(args.appimagetool.resolve(), APPIMAGETOOL_URL, APPIMAGETOOL_SHA256, "appimagetool")
             fetch_tool(args.runtime.resolve(), APPIMAGE_RUNTIME_URL, APPIMAGE_RUNTIME_SHA256, "AppImage runtime")
             fetch_tool(args.updater.resolve(), APPIMAGE_UPDATE_URL, APPIMAGE_UPDATE_SHA256, "AppImageUpdate")
+            fetch_tool(args.patchelf.resolve(), PATCHELF_URL, PATCHELF_SHA256, "patchelf")
         build_appimage(appdir, args.linuxdeploy.resolve(), args.appimagetool.resolve(),
-                       args.runtime.resolve(), args.updater.resolve(), args.output.resolve(), args.version,
+                       args.runtime.resolve(), args.updater.resolve(), args.patchelf.resolve(),
+                       args.output.resolve(), args.version,
                        args.work_dir.resolve() / "extracted-artifact")
     return 0
 
