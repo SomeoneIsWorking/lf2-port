@@ -173,7 +173,9 @@ not run on a Mac.
 The appimage.github.io catalog tests the latest full release on Ubuntu 22.04 and found no
 window (issue #135). The AppImage is now built in an Ubuntu 22.04 image with glibc 2.35 at
 most and an SDL whose X11 window name the catalog's `xdotool` search matches, and releases
-are published as full releases.
+are published as full releases. Release run `49815382887` published `v0.2.1` from `5f6c629` as the
+latest release; its downloaded AppImage (SHA-256 `381ab19a…0087f`) showed the setup window to
+the catalog's search after 1 s under Xvfb in Ubuntu 22.04 with no arguments and no game files.
 
 Gap: issue #100's real Metal acceptance and the representative macOS
 gameplay/release gate remain open despite the passing native/quality CI job.
