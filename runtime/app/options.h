@@ -35,6 +35,11 @@ void opt_set_renderer_engine(int on);
 int opt_lighting(void);
 void opt_set_lighting(int on);
 
+/* The window fills the screen. LF2_WINDOW pins it at startup (fullscreen on, any other mode off);
+ * otherwise config key `fullscreen`, default off. Alt+Enter and the GRAPHICS tab set it. */
+int opt_fullscreen(void);
+void opt_set_fullscreen(int on);
+
 /* Authored on-screen controls are enabled by default on touch devices and disappear while
  * a physical gamepad is connected. The persistent setting allows a player to hide them. */
 int opt_touch_controls(void);

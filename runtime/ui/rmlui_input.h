@@ -14,6 +14,8 @@
 struct RmlUiInputCallbacks {
     void (*activate)(bool controller);
     void (*cancel)();
+    /* The next (+1) or previous (-1) tab: LB/RB on a pad, Page Up/Down on a keyboard. */
+    void (*step_page)(int direction);
 };
 
 void rmlui_input_reset();

@@ -33,6 +33,22 @@ struct ActionState {
 
 std::array<ActionState, B_N> actions;
 bool block_until_release = true;
+int pending_page_step = 0;
+
+/* LB/RB and Page Up/Down step tabs unless a game action is bound to them. */
+int page_step_for_button(SDL_GamepadButton button)
+{
+    if (button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) return -1;
+    if (button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) return 1;
+    return 0;
+}
+
+int page_step_for_key(SDL_Keycode key)
+{
+    if (key == SDLK_PAGEUP) return -1;
+    if (key == SDLK_PAGEDOWN) return 1;
+    return 0;
+}
 
 double now_seconds()
 {
@@ -155,6 +171,12 @@ bool rmlui_input_note_event(const SDL_Event &event)
             mapped = true;
             if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) latch_action(action, false);
         }
+        if (!mapped) {
+            const int step = page_step_for_key(event.key.key);
+            if (step == 0) return false;
+            if (event.type == SDL_EVENT_KEY_DOWN) pending_page_step = step;
+            return true;
+        }
         return mapped;
     }
 
@@ -167,6 +189,10 @@ bool rmlui_input_note_event(const SDL_Event &event)
             if (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) latch_action(action, true);
         }
         if (!mapped) {
+            if (const int step = page_step_for_button(button); step != 0) {
+                if (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) pending_page_step = step;
+                return true;
+            }
             const int fallback = fallback_pad_action(button);
             if (fallback < 0) return false;
             if (event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) latch_action(fallback, true);
@@ -226,8 +252,16 @@ void rmlui_input_update(Rml::Context &context, Rml::ElementDocument &document, c
             actions[action].previous = devices.held[action];
             actions[action].latched = false;
         }
+        pending_page_step = 0;
         if (!any_held) block_until_release = false;
         return;
+    }
+
+    if (pending_page_step != 0) {
+        const int step = pending_page_step;
+        pending_page_step = 0;
+        context.ProcessMouseLeave();
+        if (callbacks.step_page) callbacks.step_page(step);
     }
 
     const double now = now_seconds();

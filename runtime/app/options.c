@@ -11,7 +11,7 @@
 
 /* -1 until first read, so the env pin is consulted exactly once and the menu owns the value
  * from then on. */
-static int renderer = -1, lighting = -1, touch_controls = -1;
+static int renderer = -1, lighting = -1, touch_controls = -1, fullscreen = -1;
 
 static int pinned_off(const char *v)
 {
@@ -72,6 +72,24 @@ int opt_touch_controls(void)
 void opt_set_touch_controls(int on)
 {
     touch_controls = on != 0;
+}
+
+int opt_fullscreen(void)
+{
+    if (fullscreen < 0) {
+        const char *v = lf2_environment_get(LF2_ENV_WINDOW);
+        if (v && *v) fullscreen = strcmp(v, "fullscreen") == 0;
+        else {
+            const char *c = config_get("fullscreen");
+            fullscreen = c && strcmp(c, "on") == 0;
+        }
+    }
+    return fullscreen;
+}
+
+void opt_set_fullscreen(int on)
+{
+    fullscreen = on != 0;
 }
 
 /* The light intensity is a plain float once its pin has been resolved, so it lives in one

@@ -40,12 +40,14 @@ extern "C" {
 #include "online_ui.h"
 #endif
 
+#include <algorithm>
 #include <cstdio>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
 #include <memory>
 #include <string>
+#include <vector>
 
 /* The port's committed font face, compiled in by CMakeLists.txt. */
 extern const unsigned char lf2_font_sans[];
@@ -191,6 +193,7 @@ static const char SETTINGS_RML[] = R"RML(
       </pane>
       <pane data-if="page == 'graphics'">
         <span class="section-heading">RENDERING</span>
+        <div class="setting-row"><span class="label">Fullscreen</span><button class="setting-value" data-event-click="toggle_fullscreen">{{fullscreen ? 'ON' : 'OFF'}}</button></div>
         <div class="setting-row"><span class="label">Native renderer</span><button class="setting-value" data-event-click="toggle_engine">{{engine ? 'ON' : 'OFF'}}</button></div>
         <div class="setting-row"><span class="label">Character shading and shadows</span><button class="setting-value" data-event-click="toggle_lighting">{{lighting ? 'ON' : 'OFF'}}</button></div>
         <span class="section-heading">LIGHT DIRECTION</span>
@@ -321,6 +324,7 @@ static float content_scale()
  * config's real bindings. */
 static struct {
     bool engine;
+    bool fullscreen;
     bool lighting;
     bool touch_controls;
     bool in_match;
@@ -391,6 +395,7 @@ static void model_load(void)
 {
     float angle = 0.0f, height = 0.0f;
     M.engine = opt_renderer_engine() != 0;
+    M.fullscreen = opt_fullscreen() != 0;
     M.lighting = opt_lighting() != 0;
     M.touch_controls = opt_touch_controls() != 0;
     M.in_match = pause_menu_in_match() != 0;
@@ -423,6 +428,7 @@ static void model_load(void)
 static void model_store(void)
 {
     opt_set_renderer_engine(M.engine);
+    opt_set_fullscreen(M.fullscreen);
     opt_set_lighting(M.lighting);
     opt_set_touch_controls(M.touch_controls);
     opt_set_sprite_chain(&M.chain);
@@ -431,6 +437,7 @@ static void model_store(void)
     config_set("sprite_passes", passes);
     char buf[32];
     config_set("renderer", M.engine ? "engine" : "classic");
+    config_set("fullscreen", M.fullscreen ? "on" : "off");
     config_set("lighting", M.lighting ? "on" : "off");
     config_set("touch_controls", M.touch_controls ? "on" : "off");
     snprintf(buf, sizeof buf, "%.2f", (double)((float)M.light_pct / 100.0f));
@@ -441,6 +448,7 @@ static void model_store(void)
 static void model_store_live(void)
 {
     opt_set_renderer_engine(M.engine);
+    opt_set_fullscreen(M.fullscreen);
     opt_set_lighting(M.lighting);
     opt_set_touch_controls(M.touch_controls);
     hd2d_light_set_angles((float)M.light_angle, (float)M.light_height);
@@ -454,6 +462,44 @@ static void activate_focused(bool controller)
     g_dispatching_pad = controller;
     if (Rml::Element *focused = g_ctx->GetFocusElement()) focused->Click();
     g_dispatching_pad = false;
+}
+
+/* The tabs in strip order, as the document shows them. */
+static std::vector<std::string> visible_pages()
+{
+    std::vector<std::string> pages = {"game", "graphics", "controls"};
+    if (M.local_play) pages.push_back("cheats");
+#ifdef LF2_ONLINE
+    pages.push_back("online");
+#endif
+    return pages;
+}
+
+static void show_page(const std::string &page)
+{
+    M.page = page;
+    data_model().DirtyVariable("page");
+    if (lf2_environment_get(LF2_ENV_RMLUI_DEBUG))
+        lf2_log_writef(LF2_LOG_INFO, "settings_ui", "rmlui page: %s\n", M.page.c_str());
+}
+
+/* Wraps at both ends, and focuses the new tab's button so Down enters its pane. */
+static void step_page(int direction)
+{
+    const std::vector<std::string> pages = visible_pages();
+    const auto at = std::find(pages.begin(), pages.end(), M.page);
+    const long index = at == pages.end() ? 0 : at - pages.begin();
+    const long count = static_cast<long>(pages.size());
+    show_page(pages[static_cast<size_t>(((index + direction) % count + count) % count)]);
+    if (!g_doc) return;
+    Rml::ElementList tabs;
+    g_doc->QuerySelectorAll(tabs, "tab-bar button");
+    for (Rml::Element *tab : tabs) {
+        if (tab->GetAttribute<Rml::String>("data-event-click", "") == "show_page('" + M.page + "')") {
+            tab->Focus(true);
+            break;
+        }
+    }
 }
 
 static void cancel_document()
@@ -497,6 +543,7 @@ int rmlui_init(SDL_Renderer *r, SDL_Window *w)
     }
     data_model() = ctor.GetModelHandle();
     ctor.Bind("engine", &M.engine);
+    ctor.Bind("fullscreen", &M.fullscreen);
     ctor.Bind("lighting", &M.lighting);
     ctor.Bind("touch_controls", &M.touch_controls);
     ctor.Bind("in_match", &M.in_match);
@@ -546,14 +593,15 @@ int rmlui_init(SDL_Renderer *r, SDL_Window *w)
     });
     ctor.BindEventCallback("show_page", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &args) {
         if (args.empty()) return;
-        M.page = args[0].Get<Rml::String>();
-        data_model().DirtyVariable("page");
-        if (lf2_environment_get(LF2_ENV_RMLUI_DEBUG))
-            lf2_log_writef(LF2_LOG_INFO, "settings_ui", "rmlui page: %s\n", M.page.c_str());
+        show_page(args[0].Get<Rml::String>());
     });
     ctor.BindEventCallback("toggle_engine", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &) {
         M.engine = !M.engine;
         data_model().DirtyVariable("engine");
+    });
+    ctor.BindEventCallback("toggle_fullscreen", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &) {
+        M.fullscreen = !M.fullscreen;
+        data_model().DirtyVariable("fullscreen");
     });
     ctor.BindEventCallback("toggle_lighting", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &) {
         M.lighting = !M.lighting;
@@ -710,7 +758,7 @@ void rmlui_render(void)
     if (display_scale != g_ctx->GetDensityIndependentPixelRatio())
         g_ctx->SetDensityIndependentPixelRatio(display_scale);
 
-    const RmlUiInputCallbacks callbacks = {activate_focused, cancel_document};
+    const RmlUiInputCallbacks callbacks = {activate_focused, cancel_document, step_page};
     if (g_doc) rmlui_input_update(*g_ctx, *g_doc, callbacks);
     /* Cancel/Continue is allowed to close the document from rmlui_input_update.  That callback
      * invalidates this UI frame: updating or rendering it after Hide() produced the one-frame

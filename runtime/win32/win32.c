@@ -13,6 +13,7 @@
 #include "render.h"
 #include "script.h"
 #include "config.h"
+#include "options.h"
 #include "bindings.h"
 #include "gamepad.h"
 #include "rmlui.h"
@@ -157,10 +158,11 @@ static void apply_window_mode(void)
 
     if (strcmp(mode, "borderless") == 0) {
         SDL_SetWindowBordered(hw.window, false);
-    } else if (strcmp(mode, "fullscreen") == 0) {
+    } else if (opt_fullscreen()) {
         SDL_SetWindowBordered(hw.window, false);
         SDL_SetWindowFullscreen(hw.window, true);
-    } else if (strcmp(mode, "windowed") != 0 && strcmp(mode, "hidden") != 0) {
+    } else if (strcmp(mode, "fullscreen") != 0 && strcmp(mode, "windowed") != 0 &&
+               strcmp(mode, "hidden") != 0) {
         lf2_log_writef(LF2_LOG_INFO, "win32",
                        "LF2_WINDOW: unknown mode \"%s\" "
                        "(windowed, borderless, fullscreen, hidden)\n",
@@ -168,12 +170,22 @@ static void apply_window_mode(void)
     }
 }
 
+/* The window follows opt_fullscreen, which the menu and Alt+Enter set. */
+static void follow_fullscreen(void)
+{
+    const bool want = opt_fullscreen() != 0;
+    const bool now = (SDL_GetWindowFlags(hw.window) & SDL_WINDOW_FULLSCREEN) != 0;
+    if (want == now) return;
+    SDL_SetWindowFullscreen(hw.window, want);
+    SDL_SetWindowBordered(hw.window, !want);
+}
+
 static void toggle_fullscreen(void)
 {
-    const bool now = (SDL_GetWindowFlags(hw.window) & SDL_WINDOW_FULLSCREEN) != 0;
-    SDL_SetWindowFullscreen(hw.window, !now);
-    if (now) SDL_SetWindowBordered(hw.window, true);
-    else SDL_SetWindowBordered(hw.window, false);
+    opt_set_fullscreen(!opt_fullscreen());
+    config_set("fullscreen", opt_fullscreen() ? "on" : "off");
+    config_save();
+    follow_fullscreen();
 }
 
 static void h_CreateWindowExA(void)
@@ -523,6 +535,7 @@ void hostwin_pump(void)
     pump_autokey_messages();
     pump_autoclick();
     pump_scripted_resize();
+    follow_fullscreen();
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
         /* Update the port's physical-key ledger before any modal owner consumes the event.
