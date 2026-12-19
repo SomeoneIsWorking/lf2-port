@@ -25,7 +25,7 @@ The newer releases cannot start on that runner at all: v0.2.0 was built on Ubunt
 `lf2`, `libSDL3` and the bundled X11, D-Bus and OpenSSL libraries need glibc 2.36 to 2.43,
 and Ubuntu 22.04 has 2.35.
 
-Fix: the AppImage is built in the Ubuntu 22.04 image (`packaging/appimage-build.Containerfile`,
+Fix: the AppImage is built in the shared Ubuntu 22.04 image (`third_party/ubuntu-build-image`,
 driven by `tools/build/appimage_container.py`). `tools/build/release_dependencies.py` builds SDL
 from the `lf2/release-3.4.14` fork branch (`1ef2bf9`, release-3.4.14 plus the ICCCM `WM_NAME`
 commit), SDL3_ttf with its vendored FreeType and HarfBuzz, and a static FreeType for RmlUi.

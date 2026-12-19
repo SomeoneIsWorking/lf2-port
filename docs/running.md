@@ -146,7 +146,7 @@ the GitHub release, marked latest, only after all three package jobs pass and th
 checks the exact package set and checksums. The AppImage catalog (appimage.github.io)
 tests only the latest full release, never a prerelease.
 
-The AppImage is built in the Ubuntu 22.04 image (`packaging/appimage-build.Containerfile`)
+The AppImage is built in the shared Ubuntu 22.04 image (submodule `third_party/ubuntu-build-image`)
 by `uv run --frozen python tools/build/appimage_container.py`, locally under podman and in
 the workflow under docker. Inside it, `tools/build/release_dependencies.py` builds the pinned
 SDL stack (the `lf2/release-3.4.14` fork branch, whose X11 `WM_NAME` the catalog's `xdotool`

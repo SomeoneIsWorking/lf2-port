@@ -10,3 +10,6 @@
 [submodule "external/lf2-decomp"]
 	path = external/lf2-decomp
 	url = https://github.com/SomeoneIsWorking/lf2-decomp.git
+[submodule "third_party/ubuntu-build-image"]
+	path = third_party/ubuntu-build-image
+	url = https://github.com/SomeoneIsWorking/ubuntu-build-image.git

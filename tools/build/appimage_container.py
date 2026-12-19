@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the release AppImage inside the Ubuntu 22.04 build image.
 
-The image is `packaging/appimage-build.Containerfile`, tagged by its own hash. The checkout and
+The image is the shared one of the pinned `third_party/ubuntu-build-image`. The checkout and
 the port-assets checkout are mounted at their host paths. The dependency stack, the native build,
 the container's uv environment and home stay under `build/`, apart from the host's own build trees
 and `.venv`. Locally this runs under podman; CI passes `--engine docker`.
@@ -10,7 +10,6 @@ and `.venv`. Locally this runs under podman; CI passes `--engine docker`.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -19,8 +18,9 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
-CONTAINERFILE = ROOT / "packaging" / "appimage-build.Containerfile"
-IMAGE = "localhost/lf2-appimage-build"
+sys.path.insert(0, str(ROOT / "third_party" / "ubuntu-build-image"))
+import ubuntu_build_image  # noqa: E402
+
 DEPENDENCIES = ROOT / "build" / "release-deps"
 NATIVE = ROOT / "build" / "appimage-native"
 WORK = ROOT / "build" / "appimage"
@@ -29,25 +29,6 @@ OUTPUT = ROOT / "build" / "release" / "LF2-Port-x86_64.AppImage"
 
 def refuse(message: str) -> None:
     raise SystemExit(f"appimage_container: {message}")
-
-
-def image_tag() -> str:
-    digest = hashlib.sha256(CONTAINERFILE.read_bytes()).hexdigest()[:12]
-    return f"{IMAGE}:{digest}"
-
-
-def engine_options(engine: str) -> list[str]:
-    if engine == "podman":
-        # Keep host ownership; SELinux labels are left alone instead of relabelling the checkout.
-        return ["--userns=keep-id", "--security-opt", "label=disable"]
-    return ["--user", f"{os.getuid()}:{os.getgid()}"]
-
-
-def build_image(engine: str, tag: str) -> None:
-    present = subprocess.run([engine, "image", "inspect", tag], capture_output=True, check=False)
-    if present.returncode:
-        subprocess.run([engine, "build", "-t", tag, "-f", str(CONTAINERFILE), str(CONTAINERFILE.parent)],
-                       check=True)
 
 
 def port_assets() -> Path:
@@ -65,7 +46,7 @@ def in_container(engine: str, tag: str, assets: Path, command: list[str]) -> Non
     mounts = ["-v", f"{ROOT}:{ROOT}"]
     if ROOT not in assets.parents:
         mounts += ["-v", f"{assets}:{assets}:ro"]
-    subprocess.run([engine, "run", "--rm", *engine_options(engine), *mounts, "-w", str(ROOT),
+    subprocess.run([engine, "run", "--rm", *ubuntu_build_image.run_options(engine), *mounts, "-w", str(ROOT),
                     "-e", f"HOME={home}",
                     "-e", f"UV_PROJECT_ENVIRONMENT={ROOT / 'build' / 'appimage-venv'}",
                     "-e", f"PORT_ASSETS_DIR={assets}",
@@ -92,8 +73,10 @@ def main() -> int:
     if ROOT not in output.parents:
         refuse(f"--output must be inside the checkout the container mounts: {output}")
     assets = port_assets()
-    tag = image_tag()
-    build_image(args.engine, tag)
+    try:
+        tag = ubuntu_build_image.ensure(args.engine)
+    except ubuntu_build_image.BuildImageError as error:
+        refuse(str(error))
     uv = ["uv", "run", "--frozen", "python"]
     in_container(args.engine, tag, assets, [*uv, "tools/build/release_dependencies.py",
                                             "--work-dir", str(DEPENDENCIES)])
