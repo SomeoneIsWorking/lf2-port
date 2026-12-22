@@ -206,6 +206,9 @@ Release run `51087215035` published `v0.3.0` from `96e781b`. The downloaded AppI
 window from an empty folder and reaches the mode menu with game files. The APK (versionCode 3000) has the
 same signing certificate as `v0.2.1`; the released APK and the macOS app have not been run.
 
+Release run `51102510824` published `v0.3.1` (the redrawn controller icon). Its AppImage reaches
+Character Selection with the new icon; its APK and macOS app have not been run.
+
 Gap: issue #100's real Metal acceptance and the representative macOS
 gameplay/release gate remain open despite the passing native/quality CI job.
 
