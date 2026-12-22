@@ -83,6 +83,7 @@ set(LF2_NATIVE_RUNTIME_SOURCES
     runtime/win32/guest_clock.c
     runtime/netplay/frame_state.cpp
     runtime/win32/paths.c
+    runtime/win32/recording_stream.c
     runtime/win32/com.c
     runtime/win32/win32.c
     runtime/video/blt_trace.c

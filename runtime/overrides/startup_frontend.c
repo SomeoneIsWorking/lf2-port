@@ -212,8 +212,8 @@ enum {
     CONTROL_LINE_BYTES = 100,
     CONTROL_INFO = 0x0044f900,
     CONTROL_INFO_BYTES = 500,
-    CONTROL_RECORDING = 0x00450be8,
-    CONTROL_PLAYBACK = 0x00450be4,
+    CONTROL_FIRST_OPTION = 0x00450be8,
+    CONTROL_RECORDING = 0x00450be4,
 };
 
 void startup_frontend_clear_controls(void)
@@ -226,8 +226,8 @@ void startup_frontend_clear_controls(void)
         memset(slot, 0, PLAYER_NAME_BYTES);
         memcpy(slot, name, sizeof name);
     }
+    ST32(CONTROL_FIRST_OPTION, 0);
     ST32(CONTROL_RECORDING, 0);
-    ST32(CONTROL_PLAYBACK, 0);
     memset(guest_write_pointer(CONTROL_NAME, CONTROL_LINE_BYTES), 0, CONTROL_LINE_BYTES);
     memset(guest_write_pointer(CONTROL_EMAIL, CONTROL_LINE_BYTES), 0, CONTROL_LINE_BYTES);
     memset(guest_write_pointer(CONTROL_INFO, CONTROL_INFO_BYTES), 0, CONTROL_INFO_BYTES);
@@ -256,10 +256,10 @@ void startup_frontend_load_controls(void)
         guest_string_write(PLAYER_NAMES + PLAYER_NAME_BYTES * player, PLAYER_NAME_BYTES, names[player]);
     }
 
-    unsigned recording, playback;
-    if (fscanf(file, "%u %u", &recording, &playback) != 2) goto malformed;
+    unsigned first_option, recording;
+    if (fscanf(file, "%u %u", &first_option, &recording) != 2) goto malformed;
+    ST32(CONTROL_FIRST_OPTION, first_option);
     ST32(CONTROL_RECORDING, recording);
-    ST32(CONTROL_PLAYBACK, playback);
     discard_line(file);
 
     char line[500];

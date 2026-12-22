@@ -110,7 +110,7 @@ void guest_load_image(const char *exe_path)
 #define MAX_IMPORTS 512
 static struct {
     char dll[32];
-    char name[64];
+    char name[96]; /* a decorated C++ name is long */
 } imports[MAX_IMPORTS];
 static int nimports;
 
@@ -131,7 +131,14 @@ static void bind_imports(uint8_t *file, uint32_t base, uint32_t pe)
             snprintf(imports[nimports].dll, sizeof imports[0].dll, "%s", dll);
             if (thunk[i] & 0x80000000u)
                 snprintf(imports[nimports].name, sizeof imports[0].name, "#%u", thunk[i] & 0xffff);
-            else snprintf(imports[nimports].name, sizeof imports[0].name, "%s", guest_string(base + thunk[i] + 2));
+            else {
+                const char *name = guest_string(base + thunk[i] + 2);
+                if (snprintf(imports[nimports].name, sizeof imports[0].name, "%s", name) >=
+                    (int)sizeof imports[0].name) {
+                    lf2_log_writef(LF2_LOG_ERROR, "guest", "the name of an import does not fit: %s", name);
+                    abort();
+                }
+            }
             iat[i] = IMPORT_SENTINEL + (uint32_t)nimports;
             nimports++;
         }
@@ -146,6 +153,7 @@ Handler dsound_lookup(const char *dll, const char *name);
 Handler gdi_lookup(const char *dll, const char *name);
 Handler gamepad_lookup(const char *dll, const char *name);
 Handler wsock_lookup(const char *dll, const char *name);
+Handler recording_stream_lookup(const char *dll, const char *name);
 void com_call(uint32_t sentinel);
 
 /* LF2_IMPORT_STATS=1 reports the most-called imports at exit. A frequently-called no-op
@@ -225,6 +233,7 @@ void host_import(uint32_t sentinel)
         if (!h) h = gdi_lookup(imports[i].dll, imports[i].name);
         if (!h) h = gamepad_lookup(imports[i].dll, imports[i].name);
         if (!h) h = wsock_lookup(imports[i].dll, imports[i].name);
+        if (!h) h = recording_stream_lookup(imports[i].dll, imports[i].name);
         if (!h) {
             lf2_log_writef(LF2_LOG_INFO, "guest", "unimplemented import: %s.%s\n", imports[i].dll, imports[i].name);
             abort();
