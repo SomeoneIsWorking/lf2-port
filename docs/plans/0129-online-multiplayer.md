@@ -1,7 +1,7 @@
 ---
 id: 0129
 title: Online multiplayer by ZeroTier code over the shared rollback engine
-status: open
+status: in-progress
 state_items: [S014, S022, S023]
 created: 2026-11-11
 updated: 2026-11-11

@@ -1,4 +1,11 @@
-# 0135 — Guest addresses from the decomp's symbol map
+---
+id: 135
+title: Guest addresses from the decomp's symbol map
+status: in-progress
+created: 2026-11-17
+---
+
+# Guest addresses from the decomp's symbol map
 
 ## Goal
 
