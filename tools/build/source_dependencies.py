@@ -58,7 +58,7 @@ WEB_PORT = SourceDependency(
 TARGET_PLATFORM = SourceDependency(
     name="target-platform",
     repository="https://github.com/SomeoneIsWorking/target-platform.git",
-    revision="d1b86cd39c325271e54f844bd0c616724a350297",
+    revision="9581b2a5125701c7091b9c6c9f300aaf47731dfb",
     marker="target_platform/provision.py",
 )
 
