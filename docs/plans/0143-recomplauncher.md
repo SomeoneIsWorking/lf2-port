@@ -29,5 +29,6 @@ properly, in the next release. The launcher's guide owns the format: `docs/ADD-S
 
 ## Progress
 
-Built and tested on Linux. Left: the release that carries it, then an install through the launcher.
+Released in v0.4.0; the published AppImage was unpacked and started the way the launcher does it. Left:
+an install through the launcher itself.
 The macOS ZIP has not been run on a Mac.

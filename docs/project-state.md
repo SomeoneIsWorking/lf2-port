@@ -55,7 +55,7 @@ preserving the native entry, HLE, override, and host subsystem boundaries.
 | S022 | Internet multiplayer joins by ZeroTier code through the embedded Lucent ZeroTier node, with no install or account; play by code always works, and Lucent discovery (Nostr, a self-hosted lobby, Firebase) lists open sessions | partial | S014, Lucent ZeroTier and discovery components | G002 |
 | S023 | Rollback netplay restores and resimulates exact game state | partial | S005, Lucent rollback engine, plan 0129 save/load/step/input hooks | G002 |
 | S024 | The port menu is drawn in LF2's own look, with settings grouped into pages, for keyboard, controller, mouse and touch | partial | plan 0137 | G002 |
-| S025 | RecompLauncher installs the port, sets it up from the player's copy and starts it | partial | plan 0143; no release carries it yet, and it has not been installed through the launcher | G003 |
+| S025 | RecompLauncher installs the port, sets it up from the player's copy and starts it | partial | plan 0143; in every download since v0.4.0; not yet installed through the launcher itself | G003 |
 
 ## Capability details
 
@@ -209,6 +209,9 @@ same signing certificate as `v0.2.1`; the released APK and the macOS app have no
 
 Release run `51102510824` published `v0.3.1` (the redrawn controller icon). Its AppImage reaches
 Character Selection with the new icon; its APK and macOS app have not been run.
+
+Release run `51108335131` published `v0.4.0` (RecompLauncher support). Its AppImage, unpacked and started
+as the launcher does, sets itself up from the original installer. Its APK and macOS app have not been run.
 
 Gap: issue #100's real Metal acceptance and the representative macOS
 gameplay/release gate remain open despite the passing native/quality CI job.
