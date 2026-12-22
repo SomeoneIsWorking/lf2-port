@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Two LF2s meet through the Online menu, directly or over ZeroTier alone.
+"""Two LF2s meet through the Online menu, directly or past a firewall.
 
 Both players work the port menu with a pad. The host hosts a game and lists it; the friend finds
 it in the open games, served by a lobby server on the lab, and joins it. The friend has its own copy of
@@ -8,10 +8,10 @@ must agree on it; the host starts a VS match and the friend's pad claims player 
 friend walks player 2 while the host walks player 1. Each logs player 2's position and a final
 state hash every sixty frames: player 2 must move on both screens and the hashes agree on every
 frame both reached.
-Direct: each in its own network namespace joined by one cable that delays and drops packets, so
-late inputs must rewind and resimulate frames. `--zerotier`: the direct path off, both on a lab with only Lucent's lab ZeroTier root
-to reach each other through. The namespaces belong to a user namespace of this user's, so nothing
-needs root.
+Each is in its own network namespace joined by one cable that delays and drops packets, so late
+inputs must rewind and resimulate frames. `--walled`: the host's firewall drops every datagram it did
+not ask for, as a home router does, so the friend gets through only once a lab Nostr relay has carried
+its reply to the host. The namespaces belong to a user namespace of this user's, so nothing needs root.
 """
 
 from __future__ import annotations
@@ -31,10 +31,10 @@ from runtime_log import payload_line
 
 HOST_ADDRESS = "10.88.0.1/24"
 FRIEND_ADDRESS = "10.88.0.2/24"
-# libzt binds no loopback, so the ZeroTier lab sits on a dummy interface.
-LAB_ADDRESS = "10.77.0.1"
-ROOT_PORT = 39993
-INVITE = re.compile(r"^invite code: (\S+)$")
+RELAY_PORT = 7447
+INVITE = "the invite code is ready"
+# A line that holds a code, which no log may: base32 after the port's prefix.
+CODE = re.compile(r"\bLF[2R][0-9A-HJKMNP-TV-Z]{20,}", re.IGNORECASE)
 FINAL = re.compile(r"^frame (\d+) final hash ([0-9a-f]{16}), (\d+) frames resimulated$")
 # Final hashes both peers must log before the run counts as played: past the friend's last press.
 REPORTS = 32
@@ -169,33 +169,17 @@ def friends_copy(game: Path, copy: Path) -> Path:
     return copy
 
 
-def lab(machine: Machine) -> None:
-    machine.ip("link add lab0 type dummy")
-    machine.ip(f"addr add {LAB_ADDRESS}/24 dev lab0")
-    machine.ip("link set lab0 up")
+def wall(machine: Machine) -> None:
+    """Drops UDP nobody on `machine` asked for, as a home router's NAT does."""
+    rules = ("table inet wall { chain input { type filter hook input priority 0; policy accept; "
+             "ct state established,related accept; meta l4proto udp drop; }; }")
+    subprocess.run([*machine.prefix, "nft", "-f", "-"], input=rules, text=True, check=True)
 
 
-def start_root(machine: Machine, build: Path, out: Path) -> tuple[subprocess.Popen[bytes], Path]:
-    subprocess.run(["cmake", "--build", str(build), "--target", "lucent_zerotier_root"], check=True,
-                   stdout=subprocess.DEVNULL)
-    roots = out / "roots"
-    roots.unlink(missing_ok=True)
-    root = machine.start([str(build / "third_party" / "lucent" / "lucent_zerotier_root"), str(out / "root"),
-                          f"{LAB_ADDRESS}/{ROOT_PORT}", str(roots)], out, os.environ.copy(), out / "root.log")
-    for _ in range(300):
-        if roots.is_file() and roots.stat().st_size:
-            return root, roots
-        if root.poll() is not None:
-            break
-        time.sleep(0.1)
-    raise RuntimeError(f"the lab root wrote no root set; see {out / 'root.log'}")
-
-
-def start_lobby_server(machine: Machine, build: Path, out: Path) -> subprocess.Popen[bytes]:
-    subprocess.run(["cmake", "--build", str(build), "--target", "lucent_lobby_server"], check=True,
-                   stdout=subprocess.DEVNULL)
-    return machine.start([str(build / "third_party" / "lucent" / "lucent_lobby_server"), "--port", str(LOBBY_PORT)],
-                         out, os.environ.copy(), out / "lobby.log")
+def start_server(machine: Machine, build: Path, out: Path, name: str, *arguments: str) -> subprocess.Popen[bytes]:
+    subprocess.run(["cmake", "--build", str(build), "--target", name], check=True, stdout=subprocess.DEVNULL)
+    return machine.start([str(build / "third_party" / "lucent" / name), *arguments], out, os.environ.copy(),
+                         out / f"{name}.log")
 
 
 def tagged_lines(log: Path, tag: str) -> list[str]:
@@ -207,14 +191,6 @@ def tagged_lines(log: Path, tag: str) -> list[str]:
 
 def online_lines(log: Path) -> list[str]:
     return tagged_lines(log, "online")
-
-
-def first_invite(log: Path) -> str | None:
-    for line in online_lines(log):
-        match = INVITE.match(line)
-        if match:
-            return match.group(1)
-    return None
 
 
 def final_hashes(log: Path) -> dict[int, tuple[str, int]]:
@@ -247,7 +223,8 @@ def stop(process: subprocess.Popen[bytes]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--zerotier", action="store_true", help="meet over ZeroTier alone, through a lab root")
+    parser.add_argument("--walled", action="store_true",
+                        help="the host's firewall lets the friend in only by a reply a relay carries")
     parser.add_argument("--held-listing", action="store_true",
                         help="the host's game reaches the friend's list only after the friend's last move")
     parser.add_argument("--leaving-game", choices=sorted(LEAVING_MENU),
@@ -262,7 +239,7 @@ def main() -> int:
     root = Path(__file__).resolve().parents[2]
     build = Path(os.environ.get("BUILD") or root / "build" / "clang").resolve()
     game = Path(os.environ.get("GAME") or root / "game").resolve()
-    out = root / "scratch" / ("online-meeting-zerotier" if options.zerotier else "online-meeting")
+    out = root / "scratch" / ("online-meeting-walled" if options.walled else "online-meeting")
     out.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
     env.update(SDL_AUDIODRIVER="dummy", LF2_WINDOW="hidden", LF2_QUIT_AFTER="100000", LF2_COOP_TRACK="1")
@@ -270,24 +247,18 @@ def main() -> int:
 
     processes: list[subprocess.Popen[bytes]] = []
     helpers: list[subprocess.Popen[bytes]] = []
-    if options.zerotier:
-        host = friend = Machine()
-        machines = [host]
-    else:
-        host, friend = Machine(), Machine()
-        machines = [host, friend]
-    expected_path = "connected over ZeroTier" if options.zerotier else "connected directly"
+    host, friend = Machine(), Machine()
+    machines = [host, friend]
+    expected_path = "connected directly"
     try:
-        if options.zerotier:
-            lab(host)
-            root_process, roots = start_root(host, build, out)
-            helpers.append(root_process)
-            env.update(LF2_ONLINE_ZEROTIER_ONLY="1", LF2_ZEROTIER_ROOTS=str(roots))
-            lobby_address = LAB_ADDRESS
-        else:
-            wire(host, friend)
-            lobby_address = HOST_ADDRESS.split("/")[0]
-        helpers.append(start_lobby_server(host, build, out))
+        wire(host, friend)
+        lobby_address = HOST_ADDRESS.split("/")[0]
+        relays = "nostr_lobbies off"
+        if options.walled:
+            wall(host)
+            helpers.append(start_server(host, build, out, "lucent_nostr_relay", "--port", str(RELAY_PORT), "--lan"))
+            relays = f"nostr_relays ws://{lobby_address}:{RELAY_PORT}"
+        helpers.append(start_server(host, build, out, "lucent_lobby_server", "--port", str(LOBBY_PORT)))
         host_log, friend_log = out / "host.log", out / "friend.log"
         friend_log.unlink(missing_ok=True)
         friend_port = LOBBY_PORT
@@ -298,7 +269,7 @@ def main() -> int:
                                        "--decoy" if options.leaving_game else "--hold"],
                                       out, os.environ.copy(), out / "held.log"))
             friend_port = HELD_PORT
-        # Each machine its own user data, so each has its own ZeroTier identity.
+        # Each machine its own user data.
         homes = {name: out / f"{name}-home" for name in ("host", "friend")}
         for home in homes.values():
             home.mkdir(exist_ok=True)
@@ -313,7 +284,7 @@ def main() -> int:
         for name in ("host", "friend"):
             settings[name] = out / f"{name}.cfg"
             port = friend_port if name == "friend" else LOBBY_PORT
-            settings[name].write_text(f"lobby_server http://{lobby_address}:{port}\nnostr_lobbies off\n")
+            settings[name].write_text(f"lobby_server http://{lobby_address}:{port}\n{relays}\n")
         friend_pad = PADS["friend"]
         host_pad = PADS["host"]
         if options.host_in_match:
@@ -325,14 +296,12 @@ def main() -> int:
                                                                 "LF2_CONFIG": str(settings["host"]),
                                                                 "XDG_CONFIG_HOME": str(homes["host"])}, host_log))
         deadline = time.monotonic() + DEADLINE_S
-        invite = None
-        while invite is None and time.monotonic() < deadline and processes[0].poll() is None:
-            invite = first_invite(host_log)
+        while INVITE not in online_lines(host_log):
+            if time.monotonic() >= deadline or processes[0].poll() is not None:
+                print(f"  FAIL  the host made no invite code; see {host_log}")
+                return 1
             time.sleep(0.2)
-        if invite is None:
-            print(f"  FAIL  the host showed no invite code; see {host_log}")
-            return 1
-        print("  ok    the host showed an invite code")
+        print("  ok    the host made an invite code")
         processes.append(friend.start(command, friends_copy(game, out / "friend-game"),
                                       {**env, **frames("friend"), **MACHINES["friend"], "LF2_VIRTUAL_PAD": friend_pad,
                                                                     "LF2_CONFIG": str(settings["friend"]),
@@ -348,7 +317,11 @@ def main() -> int:
         joined = asked and answered and "joining the invite" in online_lines(friend_log)
         print(f"  {'ok  ' if joined else 'FAIL'}  the friend asked a listed game for a seat once ({asks}) "
               "and joined by its answer")
-        passed = joined
+        carried = "punching toward the friend's reply" in tagged_lines(host_log, "p2p")
+        print(f"  {'ok  ' if carried == options.walled else 'FAIL'}  a relay carried the friend's reply: {carried}")
+        logged = [log.name for log in (host_log, friend_log) if CODE.search(log.read_text(errors="replace"))]
+        print(f"  {'FAIL' if logged else 'ok  '}  no log holds a code {logged or ''}")
+        passed = joined and carried == options.walled and not logged
         for name, log in (("host", host_log), ("friend", friend_log)):
             lines = online_lines(log)
             same = "the peer runs the same lf2.exe" in lines
@@ -374,9 +347,9 @@ def main() -> int:
         print(f"  {'ok  ' if agree else 'FAIL'}  both reached {len(common)} reports with equal final hashes")
         resimulated = {name: max((r for _, r in hashes.values()), default=0)
                        for name, hashes in (("host", host_hashes), ("friend", friend_hashes))}
-        rewound = options.zerotier or options.host_in_match or all(resimulated.values())
+        rewound = options.host_in_match or all(resimulated.values())
         print(f"  {'ok  ' if rewound else 'FAIL'}  frames resimulated: host {resimulated['host']},"
-              f" friend {resimulated['friend']}" + (" (lab root, no impairment)" if options.zerotier else ""))
+              f" friend {resimulated['friend']}")
         agree = agree and rewound
         for frame in common[:3] + common[-2:]:
             print(f"          frame {frame}: host {host_hashes[frame][0]} friend {friend_hashes[frame][0]}"

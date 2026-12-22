@@ -156,6 +156,11 @@ int opt_nostr_lobbies(void)
     return !configured || strcmp(configured, "off") != 0;
 }
 
+const char *opt_nostr_relays(void)
+{
+    return config_get("nostr_relays");
+}
+
 int opt_online_listed(void)
 {
     const char *configured = config_get("online_listed");

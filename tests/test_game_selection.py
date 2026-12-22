@@ -249,6 +249,44 @@ def main() -> int:
     copy(1)
     assert (kept / "lf2.exe").read_bytes() == b"fixture"
 
+    # A launcher's empty folder starts from what the player already has, and never takes it twice.
+    (source / "lf2.exe").write_bytes(b"fixture")
+    played = root / "played-before"
+    (played / "data").mkdir(parents=True)
+    (played / "recording").mkdir()
+    (played / "data" / "control.txt").write_bytes(b"my keys")
+    (played / "recording" / "old.lfr").write_bytes(b"old match")
+    first = root / "launcher-first" / "game"
+    first.parent.mkdir()
+    for _ in range(2):
+        subprocess.run([str(binary), "--copy", str(source / "lf2.exe"), str(first), str(played)], check=True)
+        assert (first / "recording" / "old.lfr").read_bytes() == b"old match"
+        (played / "data" / "control.txt").write_bytes(b"changed since")
+        assert (first / "data" / "control.txt").read_bytes() == b"my keys"
+    assert (played / "recording" / "old.lfr").read_bytes() == b"old match"
+
+    own = config / "lf2-port" / "lf2.cfg"
+    own.parent.mkdir(parents=True, exist_ok=True)
+    own.write_bytes(b"lighting=off\ngame_dir=/somewhere\n")
+    environment = {**os.environ, "XDG_CONFIG_HOME": str(config)}
+    folder = root / "launcher-settings"
+    folder.mkdir()
+
+    def bring(directory: Path) -> None:
+        subprocess.run([str(binary), "--bring-settings", str(directory)], env=environment, check=True)
+
+    bring(folder)
+    assert (folder / "lf2.cfg").read_bytes() == own.read_bytes()
+    assert [entry.name for entry in folder.iterdir()] == ["lf2.cfg"]
+    (folder / "lf2.cfg").write_bytes(b"lighting=on\n")
+    bring(folder)
+    assert (folder / "lf2.cfg").read_bytes() == b"lighting=on\n"
+    assert own.read_bytes() == b"lighting=off\ngame_dir=/somewhere\n"
+    in_use = root / "launcher-in-use"
+    (in_use / "game").mkdir(parents=True)
+    bring(in_use)
+    assert not (in_use / "lf2.cfg").exists()
+
     unsafe_installer = root / "unsafe-installer.exe"
     make_installer(unsafe_installer, [("../lf2.exe", b"fixture", 1, False)])
     assert "unsafe file path" in run(binary, unsafe_installer, config, False).stderr

@@ -1,13 +1,20 @@
 #include "game_selection.h"
+#include "user_paths.h"
 
 #include <iostream>
 #include <string_view>
 
 int main(int argc, char **argv)
 {
-    if (argc == 4 && std::string_view(argv[1]) == "--copy") {
+    if (argc == 3 && std::string_view(argv[1]) == "--bring-settings") {
         char error[512];
-        if (game_selection_copy(argv[2], argv[3], error, sizeof error)) return 0;
+        if (user_paths_use_directory(argv[2]) && user_paths_bring_settings(error, sizeof error)) return 0;
+        std::cerr << error << "\n";
+        return 1;
+    }
+    if ((argc == 4 || argc == 5) && std::string_view(argv[1]) == "--copy") {
+        char error[512];
+        if (game_selection_copy(argv[2], argv[3], argc == 5 ? argv[4] : nullptr, error, sizeof error)) return 0;
         std::cerr << error << "\n";
         return 1;
     }

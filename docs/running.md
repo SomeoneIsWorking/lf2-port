@@ -115,13 +115,9 @@ performance for the affected region.
 - The port menu's Play online page hosts a game, copies its code and pastes a friend's; Open games under it lists games to join
   (`runtime/ui/online_ui.cpp`). Both games go back to the state they loaded with, and both then play through
   the rollback engine, each logging a final state hash every 60 frames. Config `lobby_server <url>`
-  adds a self-hosted lobby server, `nostr_lobbies off` drops the public Nostr relays, and
+  adds a self-hosted lobby server, `nostr_lobbies off` uses no Nostr relay (a friend behind a router then
+  passes a reply code back by hand), `nostr_relays <ws(s) URLs, comma-separated>` uses other relays, and
   `online_listed on` lists a hosted game.
-- `LF2_ONLINE_ZEROTIER_ONLY` turns off the direct path so a meeting must cross
-  the embedded ZeroTier node; `LF2_ZEROTIER_ROOTS=<file>` replaces ZeroTier's
-  public roots with a root set file (a lab root;
-  `tools/routes/online_meeting_test.py --zerotier` runs one). The node's identity lives in
-  the user-data `zerotier/` directory, so a player's code stays the same.
 - `LF2_ROLLBACK_CHECK` runs every frame unshown, loads it back from its snapshot
   and runs it again shown, logging any frame whose two runs end differently
   (`runtime/netplay/rollback_check.h`); `tools/routes/rollback_test.py` compares

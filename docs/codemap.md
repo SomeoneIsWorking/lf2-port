@@ -38,7 +38,7 @@ CPU-migration prerequisite.
 | Product composition | Compose game-file resolution, host subsystems, native entry, and the one gameplay executor | `runtime/app/` | `main.c`, `port_entry.c` (startup), `main_loop.{c,h}` (the game's main loop, one logic frame per advance), `guest_calls.{c,h}` (calls into guest code and imports) | `docs/migration.md` |
 | Game-file identity and activation | Resolve installer/EXE/tree/ZIP inputs, validate exact LF2 identity and complete data, persist accepted root | `runtime/app/` | `game_data.c`, `game_selection.cpp`, `installer_extract.cpp` | `docs/running.md` |
 | Typed configuration | Own defaults, validation, load/save, settings schema, and the only process-environment read boundary | `runtime/app/` | `config.c`, `options.c`, `environment.c`, `environment_keys.inc` | `AGENTS.md` |
-| OS user-data placement | Compose LF2-specific filenames below Lucent's portable user-data root | `runtime/app/` and Lucent platform support | `user_paths.c` | `AGENTS.md` |
+| OS user-data placement | Compose LF2-specific filenames below Lucent's portable user-data root | `runtime/app/` and Lucent platform support | `user_paths.cpp` | `AGENTS.md` |
 | Native startup | Bypass guest PE entry/WinMain and run verified bounded initialization before normal guest execution | `runtime/app/`, `runtime/overrides/` | `port_entry.c`, `startup_init.c`, `startup_frontend.c`, `startup_world.c`, `boot_guest.c` | `external/lf2-decomp/docs/re-frontier.md` |
 | LF2 executor adapter | Bridge the established LF2 memory/PE/service owners to `x86port` CPU state, runtime calls, interception, exits, and invalidation | `runtime/cpu/` | One cohesive executor interface consumed by `port_entry.c` and overrides | `docs/migration.md` |
 | x86 CPU and JIT | Decode, architectural state, flags, x87/SSE, exceptions, host emission, executable memory, and translated-block lifetime | Exact checkout resolved by `tools/build/source_dependencies.py` | `x86port` public product API | `docs/migration.md` |
@@ -64,7 +64,7 @@ CPU-migration prerequisite.
 | Browser gesture reachability | Give the game canvas the browser's own scroll, pinch, callout and overscroll gestures, through the shared owner rather than a local declaration | `web/app.mjs`, `web/style.css`, shared `web-port` `platforms/web/canvas.mjs` | `claimCanvasGestures` | `docs/project-state.md` |
 | Browser package | Build the asset-free native/JIT WASM product with shared web-port storage and isolation, and upload its CI artifact; sibling `pages` owns public deployment | `tools/build_web.py`, `.github/workflows/browser-package.yml`, `web/`, `src/web/`, shared `web-port` runtime | `build_web.py` | `docs/project-state.md` |
 | Runtime route verification | State-anchored interactive scenarios, capture/analyzer helpers, and positive/negative reachability evidence | `tools/e2e.py`, `tools/routes/` | `tools/e2e.py` | `docs/migration.md` |
-| Launcher contract | What RecompLauncher tells the port: updates off, one folder to write in, Big Picture full screen; and the file it reads from each release | `runtime/app/launcher.*`, `packaging/recomplauncher.json` | `launcher_active()` | `docs/plans/0143-recomplauncher.md` |
+| Launcher contract | What RecompLauncher tells the port: updates off, one folder to write in, Big Picture full screen; and the file it reads from each release | `runtime/app/launcher.*`, `recomplauncher.json` | `launcher_active()` | `docs/plans/0143-recomplauncher.md` |
 | JIT state scan | Run boot, VS, Stage, both championships, Battle and Demo hidden and unpaced; report each state's JIT stats, first stop and screens reached | `tools/routes/jit_scan.py` | `jit_scan.py [state ...]` | `docs/isa-scope.md` |
 | JIT reference comparison | `lf2_oracle`: the product's objects with x86port's interpreter behind the engine API, never built by default or packaged; compares guest-state digests with the JIT's, state by state | `tests/oracle/`, `tools/routes/oracle_test.py` | `oracle_test.py [state ...]` | `docs/isa-scope.md` |
 | Offline verification | Unit, format, lint, structure, asset, and package checks | `tests/`, `tools/build/` | CTest and repository Python checks | `AGENTS.md` |
@@ -87,7 +87,6 @@ CPU-migration prerequisite.
 | Product launch/build/provisioning policy | Python owner in `bootstrap.py` or `tools/build/`; never `run.sh` |
 | Browser package or release handoff | `tools/build_web.py` and `.github/workflows/browser-package.yml`; public hosting belongs to sibling `pages` |
 | Shared x86port/jit-common revision, checkout validation, or provisioning | `tools/build/source_dependencies.py` |
-| libzt revision and its shared-prefix provisioning | `tools/build/libzt.py` |
 | Repeatable gameplay scenario or runtime discriminator | `tools/routes/`, registered once in `tools/e2e.py` |
 | Binary-derived fact or native replacement grounding | `external/lf2-decomp/docs/re-frontier.md` for the replacement chain, `docs/isa-scope.md` for instruction coverage, or one open issue |
 

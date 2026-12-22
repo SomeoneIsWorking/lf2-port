@@ -236,6 +236,6 @@ jobs:
             gh release upload "$RELEASE_TAG" release_assets/* --clobber
           else
             gh release create "$RELEASE_TAG" release_assets/* --latest \
-              --title "LF2 native port $RELEASE_TAG" \
-              --notes "Asset-free Linux AppImage, macOS Apple Silicon app, and Android arm64-v8a package. Native/JIT gameplay and release qualification remain in progress. Supply your own LF2 v2.0a game files through each platform's setup flow. Windows is a comparison baseline, not a shipping target for this port."
+              --title "Little Fighter 2 $RELEASE_TAG" \
+              --notes "Bring your own Little Fighter 2 v2.0a files; the port asks for them the first time it starts."
           fi

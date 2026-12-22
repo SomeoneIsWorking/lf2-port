@@ -23,6 +23,8 @@ like Tailscale.
   detection) that the lucent-online session builds, proven first with psxport's Crash Bash; GGPO (MIT)
   and its forks are its prior art. LF2 writes no engine of its own and supplies four hooks: save the guest state, load it, advance one
   frame, set each player's input.
+- **Superseded 2026-12-22:** the ZeroTier transport and its codes are gone; players meet through public relays
+  and play directly (plan 0146). The entries below on ZeroTier are history.
 - **Transport:** an embedded ZeroTier node, the optional Lucent component the xmen2 agent is building on
   libzt (Apache 2.0 since its BSL change date, 2026-01-01). The rollback engine's traffic goes over it.
   LAN play (S014) uses the same engine over plain UDP on every interface.

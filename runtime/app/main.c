@@ -56,7 +56,7 @@ static int keep_launcher_copy(const char *executable, GameData *game)
 {
     char copy[GAME_DATA_PATH_CAPACITY];
     return user_paths_game_directory(copy, sizeof copy, game->error, sizeof game->error) &&
-           game_selection_copy(executable, copy, game->error, sizeof game->error) &&
+           game_selection_copy(executable, copy, config_get("game_dir"), game->error, sizeof game->error) &&
            game_data_validate_root(copy, game);
 }
 
@@ -181,9 +181,11 @@ int main(int argc, char **argv)
         lf2_log_writef(LF2_LOG_ERROR, "startup", "the launcher's data directory is unusable: %s", launcher_data);
         return 2;
     }
-    config_load();
     char scratch[1024];
     char scratch_error[256];
+    if (launcher_data && !user_paths_bring_settings(scratch_error, sizeof scratch_error))
+        lf2_log_writef(LF2_LOG_ERROR, "startup", "%s", scratch_error);
+    config_load();
     if (!user_paths_scratch_directory(scratch, sizeof scratch, scratch_error, sizeof scratch_error) ||
         !lf2_paths_set_scratch_directory(scratch)) {
         lf2_log_writef(LF2_LOG_ERROR, "startup", "no scratch directory: %s %s\n", scratch_error, scratch);

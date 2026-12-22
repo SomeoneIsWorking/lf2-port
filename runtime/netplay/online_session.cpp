@@ -1,6 +1,5 @@
 #include "online_session.h"
 
-#include "environment.h"
 #include "game_runtime.h"
 #include "hostwin.h"
 #include "lf2_log.h"
@@ -14,7 +13,6 @@
 #include "session_inputs.h"
 #include "start_state.h"
 #include "startup_init.h"
-#include "user_paths.h"
 #include "view_width.h"
 
 #include <lucent/content.h>
@@ -23,16 +21,14 @@
 #include <lucent/p2p/http_directory.h>
 #include <lucent/p2p/nostr_directory.h>
 #include <lucent/p2p/reliable_link.h>
-#include <lucent/p2p/zerotier.h>
 #include <lucent/platform.h>
 #include <lucent/rollback/session.h>
+#include <lucent/worker.h>
 
 #include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstring>
-#include <fstream>
-#include <iterator>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -52,8 +48,8 @@ constexpr lucent::p2p::CodePrefixes kPrefixes{"LF2", "LFR"};
 constexpr std::string_view kKeyLabel = "lf2-online";
 constexpr std::string_view kSessionPurpose = "lf2-session";
 constexpr std::string_view kDirectoryGame = "lf2";
-// LF2's port, which names its ZeroTier ad-hoc network.
-constexpr std::uint16_t kZeroTierPort = 41702;
+// A friend is asked to pass the reply on by hand only once the relays have had this long.
+constexpr auto kRelaysTakeReplyWithin = 12s;
 constexpr std::uint8_t kHelloKind = 1;
 constexpr std::uint8_t kRollbackKind = 3;
 constexpr std::uint8_t kSyncKind = 4;
@@ -134,7 +130,8 @@ std::string encode(const Lf2NetplayHello &hello)
 std::string connector_problem(Connector::Failure failure)
 {
     switch (failure) {
-    case Connector::Failure::Unreachable: return "No way through to the other player";
+    case Connector::Failure::Unreachable:
+        return "Your two networks do not let each other in. One of you: try another network, such as a phone hotspot";
     case Connector::Failure::Lapsed: return "The code ran out before anyone came";
     case Connector::Failure::NoNetwork: return "No network";
     case Connector::Failure::None: break;
@@ -155,39 +152,35 @@ std::string code_problem(lucent::p2p::CodeProblem problem)
     return "Not a code";
 }
 
-std::optional<std::string> read_file(const char *path)
+// The Nostr relays that list games and carry a friend's reply; empty when the player wants none.
+std::vector<std::string> relays()
 {
-    std::ifstream in{path, std::ios::binary};
-    if (!in) {
-        return std::nullopt;
+    if (!opt_nostr_lobbies()) {
+        return {};
     }
-    return std::string{std::istreambuf_iterator<char>{in}, {}};
+    const char *configured = opt_nostr_relays();
+    if (!configured || !*configured) {
+        return {lucent::p2p::kDefaultNostrRelays.begin(), lucent::p2p::kDefaultNostrRelays.end()};
+    }
+    std::vector<std::string> list;
+    for (std::string_view left{configured}; !left.empty();) {
+        const std::size_t comma = std::min(left.find(','), left.size());
+        if (comma > 0) {
+            list.emplace_back(left.substr(0, comma));
+        }
+        left.remove_prefix(std::min(comma + 1, left.size()));
+    }
+    return list;
 }
 
-std::unique_ptr<lucent::p2p::ZeroTierNode> start_zerotier()
+// Ends a meeting on a thread of its own: a relay may keep the connector waiting a few seconds,
+// and the game does not wait with it.
+void retire(std::unique_ptr<Connector> connector)
 {
-    char storage[1024];
-    char error[256];
-    if (!user_paths_zerotier_directory(storage, sizeof storage, error, sizeof error)) {
-        lf2_log_writef(LF2_LOG_WARNING, "online", "no ZeroTier: %s; meeting direct only", error);
-        return nullptr;
+    static lucent::Worker retiring;
+    if (connector) {
+        retiring = lucent::Worker{[done = std::move(connector)](const lucent::StopToken &) mutable { done.reset(); }};
     }
-    lucent::p2p::ZeroTierConfig config{.storage = storage, .roots = {}, .port = 0, .network_port = kZeroTierPort};
-    if (const char *roots = lf2_environment_get(LF2_ENV_ZEROTIER_ROOTS)) {
-        std::optional<std::string> set = read_file(roots);
-        if (!set) {
-            lf2_log_writef(LF2_LOG_WARNING, "online", "cannot read the ZeroTier root set %s; meeting direct only",
-                           roots);
-            return nullptr;
-        }
-        config.roots = std::move(*set);
-    }
-    std::string why;
-    std::unique_ptr<lucent::p2p::ZeroTierNode> node = lucent::p2p::ZeroTierNode::start(config, why);
-    if (!node) {
-        lf2_log_writef(LF2_LOG_WARNING, "online", "no ZeroTier: %s; meeting direct only", why.c_str());
-    }
-    return node;
 }
 
 std::vector<std::unique_ptr<lucent::p2p::Directory>> directories()
@@ -201,10 +194,8 @@ std::vector<std::unique_ptr<lucent::p2p::Directory>> directories()
             lf2_log_writef(LF2_LOG_WARNING, "lobby", "the lobby server %s is not usable: %s", server, problem.what());
         }
     }
-    if (opt_nostr_lobbies()) {
-        std::vector<std::string> relays{lucent::p2p::kDefaultNostrRelays.begin(),
-                                        lucent::p2p::kDefaultNostrRelays.end()};
-        list.push_back(std::make_unique<lucent::p2p::NostrDirectory>(game, std::move(relays), lucent::p2p::TlsTrust{}));
+    if (std::vector<std::string> urls = relays(); !urls.empty()) {
+        list.push_back(std::make_unique<lucent::p2p::NostrDirectory>(game, std::move(urls), lucent::p2p::TlsTrust{}));
     }
     return list;
 }
@@ -256,6 +247,7 @@ class Attempt {
         if (link_ || failed_) {
             play_alone();
         }
+        retire(std::move(connector_));
     }
     Attempt(const Attempt &) = delete;
     Attempt &operator=(const Attempt &) = delete;
@@ -278,7 +270,12 @@ class Attempt {
             view.code = meeting.code;
             switch (meeting.step) {
             case Connector::Step::Gathering: view.stage = OnlineView::Stage::Starting; break;
-            case Connector::Step::Replying: view.stage = OnlineView::Stage::Replying; break;
+            case Connector::Step::Replying:
+                view.stage = by_hand(meeting) ? OnlineView::Stage::Replying : OnlineView::Stage::Joining;
+                if (!by_hand(meeting)) {
+                    view.code.clear();
+                }
+                break;
             default: view.stage = host_ ? OnlineView::Stage::Inviting : OnlineView::Stage::Joining; break;
             }
         }
@@ -361,6 +358,12 @@ class Attempt {
     }
 
   private:
+    // Whether the friend must pass the reply on: no relay took it in time.
+    [[nodiscard]] bool by_hand(const Connector::View &meeting) const
+    {
+        return !meeting.reply_left && std::chrono::steady_clock::now() >= by_hand_at_;
+    }
+
     void meet()
     {
         const Connector::View meeting = connector_->view();
@@ -368,10 +371,14 @@ class Attempt {
             fail(connector_problem(meeting.failure));
             return;
         }
+        // The code itself admits a player, so no log holds it.
         if (!meeting.code.empty() && meeting.code != shown_code_) {
             shown_code_ = meeting.code;
-            lf2_log_writef(LF2_LOG_INFO, "online", "%s code: %s",
-                           meeting.step == Connector::Step::Replying ? "reply" : "invite", shown_code_.c_str());
+            const bool replying = meeting.step == Connector::Step::Replying;
+            if (replying && !relays().empty()) {
+                by_hand_at_ = std::chrono::steady_clock::now() + kRelaysTakeReplyWithin;
+            }
+            lf2_log_writef(LF2_LOG_INFO, "online", "the %s code is ready", replying ? "reply" : "invite");
         }
         if (meeting.step == Connector::Step::Connected) {
             connect();
@@ -381,6 +388,7 @@ class Attempt {
     void connect()
     {
         connection_ = connector_->take();
+        retire(std::move(connector_));
         const Role own = connection_->role;
         const Role other = own == Role::Host ? Role::Friend : Role::Host;
         send_key_ = connection_->keys.key(lucent::p2p::kLinkPurpose, own);
@@ -610,6 +618,7 @@ class Attempt {
     std::optional<lucent::p2p::ReliableLink> link_;
     std::array<std::uint8_t, 16> session_id_{};
     std::string shown_code_;
+    std::chrono::steady_clock::time_point by_hand_at_{};
     // The stage this window shows, as the hello said.
     int view_width_ = 0;
     std::unique_ptr<RollbackState> state_;
@@ -622,8 +631,7 @@ class Attempt {
     bool entered_ = false;
 };
 
-// Everything online this process holds: what identifies its game, its ZeroTier node, the open
-// games and one attempt at a time.
+// Everything online this process holds: what identifies its game, the open games and one attempt at a time.
 class Online {
   public:
     Online() : listed_(opt_online_listed() != 0), lobbies_(directories())
@@ -776,7 +784,7 @@ class Online {
         }
     }
 
-    // What the hello compares and the ZeroTier node, made the first time they are needed.
+    // What the hello compares, read the first time it is needed.
     bool ready()
     {
         problem_.clear();
@@ -798,7 +806,6 @@ class Online {
         executable_ = *executable;
         port_ = *port;
         version_ = hex(std::span<const std::uint8_t>{port_.data(), 8});
-        zerotier_ = start_zerotier();
         identified_ = true;
         return true;
     }
@@ -808,12 +815,7 @@ class Online {
         lucent::p2p::ConnectorConfig config;
         config.prefixes = kPrefixes;
         config.label = std::string{kKeyLabel};
-        config.zerotier = zerotier_.get();
-        if (lf2_environment_get(LF2_ENV_ONLINE_ZEROTIER_ONLY)) {
-            config.direct.stun_servers = "";
-            config.direct.router = false;
-            config.direct.interfaces = std::vector<lucent::net::Ipv4Interface>{};
-        }
+        config.relays.urls = relays();
         return config;
     }
 
@@ -825,7 +827,6 @@ class Online {
     bool listed_;
     bool asking_ = false;
     std::string lobby_id_;
-    std::unique_ptr<lucent::p2p::ZeroTierNode> zerotier_;
     LobbyList lobbies_;
     std::unique_ptr<Attempt> attempt_;
 };

@@ -23,8 +23,7 @@ properly, in the next release. The launcher's guide owns the format: `docs/ADD-S
   (`data/adinfo.txt` on every run, recordings, `data/control.txt`). Choosing another copy keeps the
   player's recordings and controls. Without the launcher a folder is still played in place.
 - `lf2.cfg` is written as `name=value`, which the launcher can edit; older files still load.
-- The online identity (`{data}/zerotier`) is not in `saves`: it holds a private key, and two PCs
-  sharing it would clash. Losing it only changes the player's code.
+- An empty launcher folder starts from a copy of the player's own settings, recordings and controls (issue 0147).
 - `RECOMPLAUNCHER_PAD` changes nothing: the port has one set of button pictures (Xbox).
 
 ## Progress

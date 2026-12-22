@@ -1,7 +1,7 @@
 #include "lf2_log.h"
 #include "android_bridge.h"
 
-#include <lucent/platform_c.h>
+#include "user_paths.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_system.h>
@@ -101,8 +101,8 @@ int android_bridge_initialize(void)
                        SDL_GetError());
         return 0;
     }
-    if (!lucent_platform_set_user_data_directory(directory)) {
-        lf2_log_writef(LF2_LOG_INFO, "android_bridge", "android: Lucent refused app-private storage path %s\n",
+    if (!user_paths_use_directory(directory)) {
+        lf2_log_writef(LF2_LOG_INFO, "android_bridge", "android: app-private storage path %s is not usable\n",
                        directory);
         return 0;
     }

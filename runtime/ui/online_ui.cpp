@@ -82,10 +82,11 @@ std::string OnlinePage::markup()
     std::string online = status;
     online += menu_action("Host a game", "online-host", "{{online_host_label}}", "online_host",
                           "Start a game for a friend to join. You play as player 1.");
-    online += menu_action("Your code", "online-copy", "{{online_copy_label}}", "online_copy",
-                          "Copy the code, then send it to your friend.");
+    online +=
+        menu_action("Your code", "online-copy", "{{online_copy_label}}", "online_copy",
+                    "Send it to one friend. It works once, for ten minutes. You learn each other's internet address.");
     online += menu_action("Join by code", "online-paste", "{{online_paste_label}}", "online_paste",
-                          "Copy the code your friend sent, then choose this.");
+                          "Copy the code your friend sent, then choose this. You learn each other's internet address.");
     online += menu_action("List my game", "online-list", "{{online_listed ? 'On' : 'Off'}}", "online_toggle_listed",
                           "Show a game you host under Open games. Anyone who asks to join it learns your address.");
     online += menu_action("Open games", "open-lobbies", "{{online_lobbies_label}}", "show_page('lobbies')",

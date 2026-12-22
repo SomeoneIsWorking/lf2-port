@@ -2,8 +2,8 @@
 #include "game_selection.h"
 #include "game_data.h"
 #include "installer_extract.h"
+#include "user_paths.h"
 
-#include <lucent/platform.h>
 #include <lucent/zip.h>
 
 #include <algorithm>
@@ -169,19 +169,9 @@ bool commit_import(const std::filesystem::path &preparing, const std::filesystem
 bool resolve_import(const std::filesystem::path &source, ImportKind kind, char *executable,
                     std::size_t executable_capacity, char *error, std::size_t error_capacity)
 {
-    const auto user_data = lucent::platform::user_data_directory("lf2-port");
-    if (!user_data) {
-        std::snprintf(error, error_capacity, "cannot resolve the OS user-data directory for %s extraction",
-                      kind_name(kind));
-        return false;
-    }
-    std::string directory_error;
-    if (!lucent::platform::ensure_user_data_directory(*user_data, directory_error)) {
-        std::snprintf(error, error_capacity, "cannot create the game-import directory: %s", directory_error.c_str());
-        return false;
-    }
-
-    const std::filesystem::path destination = *user_data / "game-import";
+    char import_directory[GAME_DATA_PATH_CAPACITY];
+    if (!user_paths_import_directory(import_directory, sizeof import_directory, error, error_capacity)) return false;
+    const std::filesystem::path destination = import_directory;
     const std::filesystem::path preparing = destination.string() + ".preparing";
     const std::filesystem::path previous = destination.string() + ".previous";
     std::error_code status_error;
@@ -278,15 +268,17 @@ void copy_game_tree(const std::filesystem::path &root, const std::filesystem::pa
     }
 }
 
-bool copy_selection(const std::filesystem::path &executable, const std::filesystem::path &destination, char *error,
-                    std::size_t error_capacity)
+bool copy_selection(const std::filesystem::path &executable, const std::filesystem::path &destination,
+                    const char *played_before, char *error, std::size_t error_capacity)
 {
     const std::filesystem::path preparing = destination.string() + ".preparing";
     const std::filesystem::path previous = destination.string() + ".previous";
     if (!restore_interrupted_import(destination, previous, error, error_capacity)) return false;
     std::error_code failure;
     std::filesystem::remove_all(preparing, failure);
-    if (!failure) copy_game_tree(executable.parent_path(), preparing, destination, failure);
+    const bool kept = std::filesystem::exists(destination, failure);
+    const std::filesystem::path players = kept || !played_before ? destination : played_before;
+    if (!failure) copy_game_tree(executable.parent_path(), preparing, players, failure);
     GameData game;
     if (failure)
         std::snprintf(error, error_capacity, "the game files could not be copied: %s", failure.message().c_str());
@@ -307,12 +299,12 @@ bool copy_selection(const std::filesystem::path &executable, const std::filesyst
 
 } // namespace
 
-extern "C" int game_selection_copy(const char *executable, const char *destination, char *error,
-                                   std::size_t error_capacity)
+extern "C" int game_selection_copy(const char *executable, const char *destination, const char *played_before,
+                                   char *error, std::size_t error_capacity)
 {
     if (!executable || !*executable || !destination || !*destination || !error || error_capacity == 0) return 0;
     error[0] = 0;
-    return copy_selection(executable, destination, error, error_capacity);
+    return copy_selection(executable, destination, played_before, error, error_capacity);
 }
 
 extern "C" int game_selection_resolve(const char *selection, char *executable, std::size_t executable_capacity,

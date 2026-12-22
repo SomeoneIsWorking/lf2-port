@@ -24,11 +24,9 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/third_party/lucent/CMakeLists.txt")
     set(LUCENT_CHANNEL_ENV "LF2_LOG_CHANNELS")
     set(LUCENT_LOG_FILE_ENV "LF2_LOG_FILE")
     set(LUCENT_BUILD_ZIP ON)
-    # The peer-to-peer transport needs UDP, OpenSSL and libzt (tools/build/libzt.py): desktop only
-    # until Android provisions them.
+    # The peer-to-peer transport needs UDP and OpenSSL: desktop only until Android provisions them.
     if(NOT ANDROID AND NOT EMSCRIPTEN)
         set(LUCENT_BUILD_ONLINE ON)
-        set(LUCENT_BUILD_ZEROTIER ON)
     endif()
     add_subdirectory(third_party/lucent EXCLUDE_FROM_ALL)
 else()
@@ -106,7 +104,7 @@ set(LF2_NATIVE_RUNTIME_SOURCES
     runtime/app/function_keys.c
     runtime/app/options.c
     runtime/app/config.c
-    runtime/app/user_paths.c
+    runtime/app/user_paths.cpp
     runtime/app/game_data.c
     runtime/app/guest_calls.c
     runtime/app/main_loop.c
@@ -285,7 +283,7 @@ if(TARGET lucent::online)
                                runtime/netplay/rollback_state.cpp runtime/netplay/rollback_check.cpp
                                runtime/netplay/game_runtime.cpp runtime/netplay/lobby_list.cpp
                                runtime/ui/online_ui.cpp)
-    target_link_libraries(lf2 PRIVATE lucent::online lucent::zerotier)
+    target_link_libraries(lf2 PRIVATE lucent::online)
     target_compile_definitions(lf2 PRIVATE LF2_ONLINE=1)
 endif()
 
@@ -350,7 +348,7 @@ if(NOT ANDROID)
 endif()
 
 add_executable(test_bindings tests/test_bindings.c runtime/input/bindings.c
-    runtime/app/config.c runtime/app/user_paths.c)
+    runtime/app/config.c runtime/app/user_paths.cpp)
 target_include_directories(test_bindings PRIVATE runtime/input runtime/app)
 target_link_libraries(test_bindings PRIVATE SDL3::SDL3 lucent::lucent)
 target_compile_options(test_bindings PRIVATE -Wall -Wextra)
@@ -375,7 +373,7 @@ target_include_directories(test_netplay_packet PRIVATE runtime/netplay)
 target_compile_options(test_netplay_packet PRIVATE -Wall -Wextra -Werror)
 add_test(NAME netplay_packet COMMAND test_netplay_packet)
 
-add_executable(test_config tests/test_config.c runtime/app/config.c runtime/app/user_paths.c)
+add_executable(test_config tests/test_config.c runtime/app/config.c runtime/app/user_paths.cpp)
 target_include_directories(test_config PRIVATE runtime/app)
 target_link_libraries(test_config PRIVATE lucent::lucent)
 target_compile_options(test_config PRIVATE -Wall -Wextra)
@@ -606,7 +604,8 @@ target_compile_options(test_touch_layout PRIVATE -Wall -Wextra)
 add_test(NAME touch_layout COMMAND test_touch_layout)
 
 add_executable(test_game_selection tests/test_game_selection.cpp
-               runtime/app/game_selection.cpp runtime/app/installer_extract.cpp runtime/app/game_data.c)
+               runtime/app/game_selection.cpp runtime/app/installer_extract.cpp runtime/app/game_data.c
+               runtime/app/user_paths.cpp)
 target_include_directories(test_game_selection PRIVATE runtime/app)
 target_link_libraries(test_game_selection PRIVATE lucent::lucent lucent::zip ZLIB::ZLIB BZip2::BZip2)
 target_compile_definitions(test_game_selection PRIVATE
@@ -623,7 +622,8 @@ add_test(NAME game_selection
 # tested there.
 add_executable(test_setup_screen tests/test_setup_screen.cpp
                runtime/ui/setup_screen_policy.cpp
-               runtime/app/game_selection.cpp runtime/app/installer_extract.cpp runtime/app/game_data.c)
+               runtime/app/game_selection.cpp runtime/app/installer_extract.cpp runtime/app/game_data.c
+               runtime/app/user_paths.cpp)
 target_include_directories(test_setup_screen PRIVATE runtime/app runtime/ui)
 target_link_libraries(test_setup_screen PRIVATE setup_ui::setup_ui lucent::lucent lucent::zip ZLIB::ZLIB BZip2::BZip2)
 target_compile_definitions(test_setup_screen PRIVATE

@@ -14,8 +14,10 @@ int game_selection_resolve(const char *selection, char *executable, size_t execu
                            size_t error_capacity);
 
 /* Copy the tree holding `executable` into `destination`, which the port then plays from and writes in.
- * Recordings and controls already there are kept. */
-int game_selection_copy(const char *executable, const char *destination, char *error, size_t error_capacity);
+ * Recordings and controls already there are kept; a first copy takes them from `played_before`, the
+ * folder the player has played from until now, or NULL. */
+int game_selection_copy(const char *executable, const char *destination, const char *played_before, char *error,
+                        size_t error_capacity);
 
 /* Android passes Activity-owned private staging selections here. Archives are prepared and
  * validated inside the same staging wrapper so the Activity can atomically commit that tree. */

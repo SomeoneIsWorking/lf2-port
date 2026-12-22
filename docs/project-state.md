@@ -52,7 +52,7 @@ preserving the native entry, HLE, override, and host subsystem boundaries.
 | S019 | `shared/x86port` supplies a qualified ARM64 product JIT backend for macOS and Android | partial | — | G001, G003 |
 | S020 | Asset-free Linux x86-64 native/JIT product CI runs from exact full-history inputs | partial | `.github/workflows/ci.yml` builds the product and runs focused boundary/quality tests; first remote run is pending landing | G003 |
 | S021 | Browser WebAssembly runs the same native/JIT game with persistent imported files | partial | S005, S015 | G001, G003 |
-| S022 | Internet multiplayer joins by ZeroTier code through the embedded Lucent ZeroTier node, with no install or account; play by code always works, and Lucent discovery (Nostr, a self-hosted lobby, Firebase) lists open sessions | partial | S014, Lucent ZeroTier and discovery components | G002 |
+| S022 | Internet multiplayer joins by one code with no install or account: public relays carry the friend's reply and list open sessions, and the two play over a direct encrypted path | partial | S014, Lucent rendezvous and discovery components | G002 |
 | S023 | Rollback netplay restores and resimulates exact game state | partial | S005, Lucent rollback engine, plan 0129 save/load/step/input hooks | G002 |
 | S024 | The port menu is drawn in LF2's own look, with settings grouped into pages, for keyboard, controller, mouse and touch | partial | plan 0137 | G002 |
 | S025 | RecompLauncher installs the port, sets it up from the player's copy and starts it | partial | plan 0143; in every download since v0.4.0; not yet installed through the launcher itself | G003 |
@@ -213,6 +213,9 @@ Character Selection with the new icon; its APK and macOS app have not been run.
 Release run `51108335131` published `v0.4.0` (RecompLauncher support). Its AppImage, unpacked and started
 as the launcher does, sets itself up from the original installer. Its APK and macOS app have not been run.
 
+Release run `51116544003` published `v0.4.1`, the security fix for online play (issue 0145), from `0303411`. Its
+checksums match and its AppImage reaches the mode menu; its APK and macOS app have not been run.
+
 Gap: issue #100's real Metal acceptance and the representative macOS
 gameplay/release gate remain open despite the passing native/quality CI job.
 
@@ -272,30 +275,27 @@ joined by one veth cable: equal final hashes on every reported frame, no desync.
 
 In the same test the host starts a VS match, the friend's pad claims player 2,
 and the friend's presses run player 2 across the stage on both screens
-(`LF2_COOP_TRACK` and the kept frames), direct and over ZeroTier.
+(`LF2_COOP_TRACK` and the kept frames).
 
 A host may host from a running match (`--host-in-match`). Host keys and mouse are withheld during one.
 Desktop only: Android needs OpenSSL provisioned for `lucent::online`.
 
-### S022 — Internet play by ZeroTier code
+### S022 — Internet play by one code
 
-Shown: with the direct path off (`LF2_ONLINE_ZEROTIER_ONLY`), two LF2s meet by
-invite code over their embedded ZeroTier nodes alone, through Lucent's lab root
-(`tools/routes/online_meeting_test.py --zerotier`).
+Shown: with the host's firewall dropping every datagram it did not ask for, as a home router does, a friend
+joins once a lab Nostr relay has carried its reply to the host; no code is passed back by hand, no log holds
+a code, and both play 32 reports with equal hashes (`tools/routes/online_meeting_test.py --walled`,
+2026-12-22). Lucent's own test sends a reply through the public relays: four of the five carry it.
+A code admits one friend, for ten minutes. What a relay can and cannot learn, and what a hostile one can
+do, is Lucent's `docs/p2p.md`, "Rendezvous".
 
-Gap: no meeting yet through ZeroTier's public roots between two real networks;
-the invite is Lucent's long code, not yet the 10-hex-digit node ID; open games
-are shown through a lab `lucent_lobby_server` only, not yet through public Nostr
-relays or Firebase. A listed game's invite goes only to a player who asks
+Gap: no meeting yet between two real networks. Two players whose routers both vary their ports have no way
+through, as the ZeroTier roots that relayed for them are gone (plan 0146). Open games are shown through a lab
+`lucent_lobby_server` and lab relay only. A listed game's invite goes only to a player who asks
 (`runtime/netplay/lobby_list.cpp`), and the page says the address goes with it.
 A refresh keeps each still-listed game on its row; when a game leaves the list,
 the rows below move up and a focused JOIN moves with its game.
-Play by code needs no discovery. The port embeds a ZeroTier node through the optional Lucent
-component (libzt) on a controller-less ad-hoc network, so nobody installs an
-app, makes an account or grants root or VPN permission; ZeroTier's roots relay
-when no direct path exists. The session admits accepted codes only and checks
-the executable identity. Not in the browser build. Design and phases:
-`docs/plans/0129-online-multiplayer.md`.
+Not in the browser or Android builds. Design: `docs/plans/0129-online-multiplayer.md` and plan 0146.
 
 ### S023 — Rollback
 

@@ -43,7 +43,8 @@ touch controls and online play added. You bring the original game files; the por
 macOS stops the app the first time, as it is not signed by an Apple developer: allow it under System
 Settings > Privacy & Security, then open it again.
 
-To play online, both players need the same version for the same system. Update before you play:
+To play online, both players need the same version for the same system. They connect to each other directly,
+so each can see the other's internet address. Update before you play:
 versions before 0.4.1 have a security problem in online play.
 
 ## Screenshots
@@ -67,7 +68,8 @@ versions before 0.4.1 have a security problem in online play.
 - **macOS:** the current app has not been tried on a Mac, and fighters' cast shadows were missing the
   last time one was used.
 - **Android:** the port has had little use on real devices.
-- **Online play** has been tested between two copies on one computer, not between two homes.
+- **Online play** has been tested between two copies on one computer, not between two homes. Two players
+  whose routers are both of the strictest kind cannot connect; a phone hotspot for one of them helps.
 
 [Report a problem](https://github.com/SomeoneIsWorking/lf2-port/issues) with your system, the version
 and what you were doing.
