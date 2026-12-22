@@ -6,7 +6,7 @@ symptom: The x86-64 LF2 adapter executes through x86port_runtime, but the first 
 state_items: S005,S015,S016,S017,S018,S019
 tags: migration,jit,x86port,execution
 created: 2026-09-04
-updated: 2026-11-17
+updated: 2026-12-22
 ---
 
 ## Root cause
@@ -76,6 +76,13 @@ so a guest loop that calls an override more than 256 times in one call (the per-
 `fn_0043f010` call at `0x004239ed`) was taken for a hang. Only slices that run guest code
 now count; `test_jit_calls` drives one call through 1000 override hits. The demo now runs
 its 3600 frames (1,195,203,812 blocks entered, zero refusals) with six AI fighters on screen.
+
+Battle and both Championships now reach and fight matches in the state scan (2026-12-22,
+x86port `a002518`, zero refusals; numbers in `docs/isa-scope.md`). Neither had a game or JIT
+fault: the routes misread the setup screens. "Shuffle the order?" opens on Yes, which shuffles
+and asks again, so Attack alone repeats it forever, and both Fight! panels open on Reset Random.
+Scripted input now anchors to these steps by the screen word the game dispatches on.
+Still open: the oracle comparisons, fallback accounting, and invalidation proof.
 
 ## Acceptance
 

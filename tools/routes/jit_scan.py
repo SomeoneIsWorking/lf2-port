@@ -48,16 +48,24 @@ def fight(start: int, end: int) -> tuple[str, ...]:
     return tuple(item for item in pad if int(item.rsplit("+", 1)[1]) < end)
 
 
-# Battle's team-setting screen and the championship bracket have no screen anchor of their
-# own, so they are keyed off the screen before them.
-BATTLE_TEAMS = ("south@charselect+960", "south@charselect+1060")
-BRACKET = tuple(f"south@modemenu+{frame}" for frame in range(60, 1400, 60))
+# The setup steps are the game's own screen word (runtime/app/script.c). Both Fight! panels open
+# two rows below Fight!.
+BATTLE = ("south@armies+60", "up@armiesready+30", "up@armiesready+60", "south@armiesready+90")
+# Entrant one is a Human, the other seven stay Computer. The order is kept: Yes shuffles and asks
+# again. The human joins the first bout, whose "Is the setting ok?" then opens on No.
+BRACKET = (
+    "south@modemenu+60", "south@entrants+60", "right@entrants+90",
+    *(f"south@entrants+{frame}" for frame in range(120, 120 + 15 * 30, 30)),
+    "right@shuffle+30", "south@shuffle+60",
+    "up@bracketready+30", "up@bracketready+60", "south@bracketready+90",
+    "south@bout+30", "right@bout+90", "south@bout+120",
+)
 
 
 def mode_route(mode: str, setup: tuple[str, ...]) -> dict[str, str]:
     return {
         "LF2_MODE": mode,
-        "LF2_VIRTUAL_PAD": ",".join(setup + fight(100, 3000)),
+        "LF2_VIRTUAL_PAD": ",".join(setup + fight(100, 2500)),
     }
 
 
@@ -67,7 +75,7 @@ STATES: dict[str, dict[str, str]] = {
     "stage": mode_route("stage", ("south@modemenu+60",) + CHARSELECT),
     "championship1": mode_route("championship1", BRACKET),
     "championship2": mode_route("championship2", BRACKET),
-    "battle": mode_route("battle", ("south@modemenu+60",) + CHARSELECT[:9] + BATTLE_TEAMS + CHARSELECT[9:]),
+    "battle": mode_route("battle", ("south@modemenu+60",) + CHARSELECT[:9] + BATTLE),
     "demo": {"LF2_MODE": "demo", "LF2_VIRTUAL_PAD": "south@modemenu+60"},
 }
 

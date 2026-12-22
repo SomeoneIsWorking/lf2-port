@@ -8,8 +8,9 @@
 #include "lf2_log.h"
 #include "environment.h"
 #include "script.h"
-#include "environment.h"
 #include "hostwin.h"
+#include "overrides.h"
+#include "world.h"
 
 #include <SDL3/SDL.h>
 #include <guest.h>
@@ -28,11 +29,43 @@
  * `modemenu` is the VS / Stage / Championship list and the first screen direct startup presents.
  * `charselect` is the following player-selection panel. They share a blit destination and can
  * share a picture, so both anchors come from what the game distinctly draws, not a frame dump or
- * a sampled state word. */
-enum { SCREEN_N = 7 };
-static long screen_first[SCREEN_N] = {-1, -1, -1, -1, -1, -1, -1};
-static const char *const SCREEN_NAME[SCREEN_N] = {"modemenu", "charselect", "overlay",  "match",
-                                                  "online",   "lobbies",    "lobbyleft"};
+ * a sampled state word.
+ *
+ * The Battle and Championship setup steps are the exception: they reuse one picture for several
+ * steps, and SCREEN_WORD, which fn_00429730 dispatches on, is what tells the steps apart. */
+enum { DRAWN_SCREENS = 7 };
+static const char *const DRAWN_SCREEN_NAME[DRAWN_SCREENS] = {"modemenu", "charselect", "overlay",  "match",
+                                                             "online",   "lobbies",    "lobbyleft"};
+
+/* The one-on-one bracket is fn_00432ab0's, the two-on-two one fn_00434ab0's; they take the same
+ * steps. A step without a second word repeats its first. */
+static const struct {
+    const char *name;
+    uint32_t word, other_word;
+} SETUP_STEP[] = {
+    {"armies", 200, 200},         /* Battle's troop table, cursor on OK */
+    {"armiesready", 202, 202},    /* its Fight! panel, cursor on Reset Random */
+    {"entrants", 0x15, 0x79},     /* the bracket's eight fighters, each a character then Human/Computer */
+    {"shuffle", 0x16, 0x7a},      /* "Shuffle the order?", cursor on Yes, which asks again */
+    {"bracketready", 0x19, 0x7d}, /* the bracket's Fight! panel, cursor on Reset Random */
+    {"bout", 0x1b, 0x7f},         /* the humans of the next bout join it */
+};
+enum { SETUP_STEPS = sizeof SETUP_STEP / sizeof SETUP_STEP[0], SCREEN_N = DRAWN_SCREENS + SETUP_STEPS };
+
+static long screen_first[SCREEN_N]; /* first frame + 1; 0 before the screen appears */
+
+static const char *screen_name(int i)
+{
+    return i < DRAWN_SCREENS ? DRAWN_SCREEN_NAME[i] : SETUP_STEP[i - DRAWN_SCREENS].name;
+}
+
+static int setup_step_up(int step)
+{
+    if (game_top_mode() != MODE_IN_GAME) return 0;
+    const uint32_t word = LD32(SCREEN_WORD);
+    return word == SETUP_STEP[step].word || word == SETUP_STEP[step].other_word;
+}
+
 static int session_playing;
 static int lobbies_most;
 static int lobby_left;
@@ -50,14 +83,15 @@ void script_observe_session(void)
 
 void script_observe_screens(long frame)
 {
-    const int up[SCREEN_N] = {panel_modemenu_up(), panel_charselect_up(), panel_overlay_up(), panel_hud_up(),
-                              session_playing,     lobbies_most > 0,      lobby_left};
-    for (int i = 0; i < SCREEN_N; i++)
-        if (up[i] && screen_first[i] < 0) {
-            screen_first[i] = frame;
-            lf2_log_writef(LF2_LOG_INFO, "script", "scripted input: screen %s first up at frame %ld\n", SCREEN_NAME[i],
-                           frame);
-        }
+    const int drawn[DRAWN_SCREENS] = {panel_modemenu_up(), panel_charselect_up(), panel_overlay_up(), panel_hud_up(),
+                                      session_playing,     lobbies_most > 0,      lobby_left};
+    for (int i = 0; i < SCREEN_N; i++) {
+        if (screen_first[i]) continue;
+        if (!(i < DRAWN_SCREENS ? drawn[i] : setup_step_up(i - DRAWN_SCREENS))) continue;
+        screen_first[i] = frame + 1;
+        lf2_log_writef(LF2_LOG_INFO, "script", "scripted input: screen %s first up at frame %ld\n", screen_name(i),
+                       frame);
+    }
 }
 
 long script_when(const char *spec, int *unresolved)
@@ -66,15 +100,15 @@ long script_when(const char *spec, int *unresolved)
     if (*spec != '@') return strtol(spec, NULL, 10);
     spec++;
     for (int i = 0; i < SCREEN_N; i++) {
-        const size_t n = strlen(SCREEN_NAME[i]);
-        if (strncmp(spec, SCREEN_NAME[i], n) != 0) continue;
+        const size_t n = strlen(screen_name(i));
+        if (strncmp(spec, screen_name(i), n) != 0 || (spec[n] && spec[n] != '+')) continue;
         const char *rest = spec + n;
         const long off = (*rest == '+') ? strtol(rest + 1, NULL, 10) : 0;
-        if (screen_first[i] < 0) {
+        if (!screen_first[i]) {
             *unresolved = 1;
             return -1;
         }
-        return screen_first[i] + off;
+        return screen_first[i] - 1 + off;
     }
     /* A screen name this build does not know can never resolve, and saying "not yet" about
      * it would hide it forever behind the same silence a missed screen hides behind. */
@@ -88,7 +122,7 @@ long script_when(const char *spec, int *unresolved)
  * sticky "something could not be resolved this frame" flag, which was true on frame 0 of
  * every screen-keyed route and never cleared -- so the report warned on every run including
  * clean ones, and a warning that is always on is one nobody reads (issue #24). */
-enum { MAX_ITEMS = 128 };
+enum { MAX_ITEMS = 256 };
 enum { ITEM_NEVER = 0, ITEM_FIRED = 1, ITEM_BAD = 2 };
 static unsigned char item_state[SCRIPT_STREAMS][MAX_ITEMS];
 static int item_count[SCRIPT_STREAMS];
@@ -141,8 +175,8 @@ void script_report(void)
     lf2_log_writef(LF2_LOG_INFO, "script", "scripted input: screens reached --");
     int any = 0;
     for (int i = 0; i < SCREEN_N; i++) {
-        if (screen_first[i] < 0) continue;
-        lf2_log_writef(LF2_LOG_INFO, "script", " %s@%ld", SCREEN_NAME[i], screen_first[i]);
+        if (!screen_first[i]) continue;
+        lf2_log_writef(LF2_LOG_INFO, "script", " %s@%ld", screen_name(i), screen_first[i] - 1);
         any = 1;
     }
     if (!any) lf2_log_writef(LF2_LOG_INFO, "script", " NONE");
@@ -178,11 +212,16 @@ void script_report(void)
             const int i = idx++;
             if (i >= item_count[s]) break;
             if (item_state[s][i] == ITEM_FIRED) continue;
-            lf2_log_writef(
-                LF2_LOG_INFO, "script", "%s: item %d `%.*s' %s\n", lf2_environment_name(STREAM[s].env), i, n, item,
-                item_state[s][i] == ITEM_BAD ? "NEVER FIRED -- this build could not parse that"
-                                             : "NEVER FIRED -- its screen never appeared, so any assertion about "
-                                               "what it should have done is about an input that did not happen");
+            const char *at = memchr(item, '@', (size_t)n);
+            int unresolved = 0;
+            if (at) script_when(at, &unresolved);
+            const char *why = "NEVER FIRED -- the run ended before its frame";
+            if (item_state[s][i] == ITEM_BAD) why = "NEVER FIRED -- this build could not parse that";
+            else if (unresolved)
+                why = "NEVER FIRED -- its screen never appeared, so any assertion about "
+                      "what it should have done is about an input that did not happen";
+            lf2_log_writef(LF2_LOG_INFO, "script", "%s: item %d `%.*s' %s\n", lf2_environment_name(STREAM[s].env), i, n,
+                           item, why);
         }
     }
 }
@@ -203,7 +242,7 @@ struct ScriptItem {
     char when[64];
 };
 
-enum { PARSED_ITEMS = 128 };
+enum { PARSED_ITEMS = MAX_ITEMS };
 
 static int key_script_parse(const char *script, struct ScriptItem *items, int cap)
 {
