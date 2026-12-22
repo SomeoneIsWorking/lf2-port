@@ -113,7 +113,7 @@ performance for the affected region.
   reference interpreter. Build it first with `cmake --build <dir> --target lf2_oracle`
   (`docs/isa-scope.md`, Reference comparison).
 - The port menu's Play online page hosts a game, copies its code and pastes a friend's; Open games under it lists games to join
-  (`runtime/ui/online_ui.cpp`). A friend's game takes the host's state, and both then play through
+  (`runtime/ui/online_ui.cpp`). Both games go back to the state they loaded with, and both then play through
   the rollback engine, each logging a final state hash every 60 frames. Config `lobby_server <url>`
   adds a self-hosted lobby server, `nostr_lobbies off` drops the public Nostr relays, and
   `online_listed on` lists a hosted game.

@@ -482,10 +482,10 @@ static void h_fopen(void)
 {
     const char *mode = gstr(ARG(1));
     const int text = !strchr(mode, 'b');
-    const int reading = !strchr(mode, 'w') && !strchr(mode, 'a');
+    const int reading = !strpbrk(mode, "wa+");
+    const char *path = reading ? host_path_of(ARG(0)) : lf2_host_write_path(gstr(ARG(0)));
     char *backing = NULL;
-    FILE *fh =
-        (text && reading) ? lf2_open_translated(host_path_of(ARG(0)), &backing) : fopen(host_path_of(ARG(0)), mode);
+    FILE *fh = (text && reading) ? lf2_open_translated(path, &backing) : fopen(path, mode);
     if (!fh) {
         ret_cdecl(0);
         return;
@@ -992,9 +992,11 @@ static void h_mmioAscend(void)
 static void h_CreateFileA(void)
 {
     const uint32_t access = ARG(1), disp = ARG(4);
-    const char *mode = (access & 0x40000000u) ? ((disp == 2 /*CREATE_ALWAYS*/) ? "wb" : "r+b") : "rb";
-    FILE *fh = fopen(host_path_of(ARG(0)), mode);
-    if (!fh && (access & 0x40000000u)) fh = fopen(host_path_of(ARG(0)), "wb");
+    const int writing = (access & 0x40000000u) != 0;
+    const char *mode = writing ? ((disp == 2 /*CREATE_ALWAYS*/) ? "wb" : "r+b") : "rb";
+    const char *path = writing ? lf2_host_write_path(gstr(ARG(0))) : host_path_of(ARG(0));
+    FILE *fh = fopen(path, mode);
+    if (!fh && writing) fh = fopen(path, "wb");
     ret_stdcall(7, fh ? file_token(fh) : 0xFFFFFFFFu); /* INVALID_HANDLE_VALUE */
 }
 

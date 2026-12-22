@@ -91,6 +91,7 @@ set(LF2_NATIVE_RUNTIME_SOURCES
     runtime/video/ddraw.c
     runtime/video/host_frame.c
     runtime/video/result_panel.c
+    runtime/video/view_width.c
     runtime/video/stage_banner.c
     runtime/audio/dsound.c
     ${LF2_MUSIC_DECODER}
@@ -280,6 +281,7 @@ target_link_libraries(lf2 PRIVATE SDL3::SDL3 lf2_environment lf2_diagnostics luc
                                   $<$<BOOL:${LF2_M}>:${LF2_M}>)
 if(TARGET lucent::online)
     target_sources(lf2 PRIVATE runtime/netplay/online_session.cpp runtime/netplay/packet.c
+                               runtime/netplay/host_state.cpp runtime/netplay/start_state.cpp
                                runtime/netplay/rollback_state.cpp runtime/netplay/rollback_check.cpp
                                runtime/netplay/game_runtime.cpp runtime/netplay/lobby_list.cpp
                                runtime/ui/online_ui.cpp)
@@ -361,6 +363,12 @@ add_executable(test_crt_random tests/test_crt_random.c runtime/win32/crt_random.
 target_include_directories(test_crt_random PRIVATE runtime/win32)
 target_compile_options(test_crt_random PRIVATE -Wall -Wextra -Werror)
 add_test(NAME crt_random COMMAND test_crt_random)
+
+add_executable(test_paths tests/test_paths.c runtime/win32/paths.c)
+target_include_directories(test_paths PRIVATE runtime/win32 runtime/cpu runtime/log runtime/app)
+target_link_libraries(test_paths PRIVATE lf2_diagnostics)
+target_compile_options(test_paths PRIVATE -Wall -Wextra)
+add_test(NAME paths COMMAND test_paths)
 
 add_executable(test_netplay_packet tests/test_netplay_packet.c runtime/netplay/packet.c)
 target_include_directories(test_netplay_packet PRIVATE runtime/netplay)

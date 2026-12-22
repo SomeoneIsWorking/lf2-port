@@ -2,8 +2,9 @@
 """Two LF2s meet through the Online menu, directly or over ZeroTier alone.
 
 Both players work the port menu with a pad. The host hosts a game and lists it; the friend finds
-it in the open games, served by a lobby server on the lab, and joins it. The friend's game takes
-the host's state; the host starts a VS match and the friend's pad claims player 2, then the
+it in the open games, served by a lobby server on the lab, and joins it. The friend has its own copy of
+the game with its own keys, names, window size and time zone. Both games go back to their start and
+must agree on it; the host starts a VS match and the friend's pad claims player 2, then the
 friend walks player 2 while the host walks player 1. Each logs player 2's position and a final
 state hash every sixty frames: player 2 must move on both screens and the hashes agree on every
 frame both reached.
@@ -19,6 +20,7 @@ import argparse
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -72,6 +74,12 @@ HOST_MATCH = ["south@online+60"] + [f"south@charselect+{t}" for t in (58, 118, 1
     ["up@overlay+99", "up@overlay+159", "south@overlay+219"]
 # The friend's pad claims player 2 between the host's presses: join, fighter, team.
 FRIEND_MATCH = [f"south@charselect+{t}" for t in (88, 148, 208)]
+# --host-in-match: the host is in a match of its own when it hosts, from the menu opened over it, so
+# going back to the start undoes a whole match load. Neither presses anything once both play.
+HOST_IN_MATCH = ["south@modemenu+40"] + HOST_MATCH[1:] + \
+    ["start@match+60", "up@match+80", "up@match+100", "south@match+120", "south@match+200",
+     "down@match+230", "down@match+260", "down@match+290", "south@match+320"]
+IDLE_REPORTS = 10
 # In the match: the host walks player 1 up and down, the friend walks player 2 right, then left.
 HOST_MOVES = pad_script(("up", "down"), "match", 60, 23, 40)
 FRIEND_MOVES = pad_script(("right",), "match", 60, 7, 30) + "," + pad_script(("left",), "match", 300, 7, 15)
@@ -85,6 +93,19 @@ LEAVING_FRAME_DUMP = "@modemenu+130,@lobbies+240,@lobbyleft+30,@match+90,@match+
 # Player 2's fighter, as LF2_COOP_TRACK logs it.
 TRACK = re.compile(r"^coop track: frame (\d+) entry 1 x=(-?\d+) y=-?\d+ z=(-?\d+)")
 LOBBY_PORT = 8077
+# The friend's data/control.txt: four players' keys, their names, then the options and network lines.
+FRIEND_CONTROLS = """0 38 40 37 39 13 16 17 0 1 2 
+0 104 98 100 102 101 96 107 0 1 3 
+0 73 188 74 76 75 32 190 0 1 3 
+0 87 88 65 68 83 9 192 0 1 3 
+Ada Ben Cem Dora
+0
+1
+Dora
+<No email>
+<No info>"""
+MACHINES = {"host": {"LF2_WINDOW_SIZE": "640x360", "TZ": "Asia/Tokyo"},
+            "friend": {"LF2_WINDOW_SIZE": "860x360", "TZ": "America/New_York"}}
 # --held-listing and --leaving-game: the friend lists through held_lobby_proxy.py, which holds back
 # the host's game, or lists the decoy, until the friend has dumped its second frame.
 HELD_PORT = 8078
@@ -131,6 +152,21 @@ def wire(host: Machine, friend: Machine) -> None:
     for machine, device in ((host, "lab0"), (friend, "lab1")):
         subprocess.run([*machine.prefix, "tc", "qdisc", "add", "dev", device, "root", "netem", *NETEM.split()],
                        check=True)
+
+
+def friends_copy(game: Path, copy: Path) -> Path:
+    """The game as another player has it: the same files, other keys and names in data/control.txt."""
+    (copy / "data").mkdir(parents=True, exist_ok=True)
+    for source, target in ((game, copy), (game / "data", copy / "data")):
+        for entry in source.iterdir():
+            link = target / entry.name
+            if entry.name.lower() == "lf2.exe":
+                link.unlink(missing_ok=True)
+                shutil.copyfile(entry, link)  # a link would lead the port back to the host's folder
+            elif entry.name.lower() not in ("data", "control.txt") and not link.is_symlink():
+                link.symlink_to(entry)
+    (copy / "data" / "control.txt").write_text(FRIEND_CONTROLS, newline="\r\n")
+    return copy
 
 
 def lab(machine: Machine) -> None:
@@ -199,8 +235,8 @@ def player_two_x(log: Path) -> list[int]:
     return xs
 
 
-def played(log: Path) -> bool:
-    return len(final_hashes(log)) >= REPORTS
+def played(log: Path, reports: int) -> bool:
+    return len(final_hashes(log)) >= reports
 
 
 def stop(process: subprocess.Popen[bytes]) -> None:
@@ -216,7 +252,9 @@ def main() -> int:
                         help="the host's game reaches the friend's list only after the friend's last move")
     parser.add_argument("--leaving-game", choices=sorted(LEAVING_MENU),
                         help="a decoy listed ahead of the host's game leaves while the friend is on a row")
+    parser.add_argument("--host-in-match", action="store_true", help="the host hosts from a match of its own")
     options = parser.parse_args()
+    reports = IDLE_REPORTS if options.host_in_match else REPORTS
     if not in_user_namespace():
         os.execvp("unshare", ["unshare", "--user", "--map-current-user", "--keep-caps", "--",
                               sys.executable, *sys.argv])
@@ -277,10 +315,13 @@ def main() -> int:
             port = friend_port if name == "friend" else LOBBY_PORT
             settings[name].write_text(f"lobby_server http://{lobby_address}:{port}\nnostr_lobbies off\n")
         friend_pad = PADS["friend"]
+        host_pad = PADS["host"]
+        if options.host_in_match:
+            host_pad, friend_pad = ",".join(HOST_IN_MATCH), ",".join(FRIEND_MENU)
         if options.leaving_game or options.held_listing:
             menu = LEAVING_MENU[options.leaving_game] if options.leaving_game else HELD_MENU
             friend_pad = ",".join(menu + FRIEND_MATCH) + "," + FRIEND_MOVES
-        processes.append(host.start(command, game, {**env, **frames("host"), "LF2_VIRTUAL_PAD": PADS["host"],
+        processes.append(host.start(command, game, {**env, **frames("host"), **MACHINES["host"], "LF2_VIRTUAL_PAD": host_pad,
                                                                 "LF2_CONFIG": str(settings["host"]),
                                                                 "XDG_CONFIG_HOME": str(homes["host"])}, host_log))
         deadline = time.monotonic() + DEADLINE_S
@@ -292,11 +333,12 @@ def main() -> int:
             print(f"  FAIL  the host showed no invite code; see {host_log}")
             return 1
         print("  ok    the host showed an invite code")
-        processes.append(friend.start(command, game, {**env, **frames("friend"), "LF2_VIRTUAL_PAD": friend_pad,
+        processes.append(friend.start(command, friends_copy(game, out / "friend-game"),
+                                      {**env, **frames("friend"), **MACHINES["friend"], "LF2_VIRTUAL_PAD": friend_pad,
                                                                     "LF2_CONFIG": str(settings["friend"]),
                                                                     "XDG_CONFIG_HOME": str(homes["friend"])},
                                       friend_log))
-        while time.monotonic() < deadline and not (played(host_log) and played(friend_log)):
+        while time.monotonic() < deadline and not (played(host_log, reports) and played(friend_log, reports)):
             if any(process.poll() is not None for process in processes):
                 break
             time.sleep(0.2)
@@ -319,7 +361,7 @@ def main() -> int:
                 if line.startswith("connected"):
                     print(f"          {line}")
             passed = passed and same and path and not desync
-        for name, log in (("host", host_log), ("friend", friend_log)):
+        for name, log in () if options.host_in_match else (("host", host_log), ("friend", friend_log)):
             xs = player_two_x(log)
             moved = len(xs) >= 4 and max(xs) - min(xs) >= 40 and max(xs) > xs[0]
             print(f"  {'ok  ' if moved else 'FAIL'}  {name}: the friend's presses walked player 2"
@@ -328,11 +370,11 @@ def main() -> int:
             passed = passed and moved
         host_hashes, friend_hashes = final_hashes(host_log), final_hashes(friend_log)
         common = sorted(set(host_hashes) & set(friend_hashes))
-        agree = len(common) >= REPORTS and all(host_hashes[f][0] == friend_hashes[f][0] for f in common)
+        agree = len(common) >= reports and all(host_hashes[f][0] == friend_hashes[f][0] for f in common)
         print(f"  {'ok  ' if agree else 'FAIL'}  both reached {len(common)} reports with equal final hashes")
         resimulated = {name: max((r for _, r in hashes.values()), default=0)
                        for name, hashes in (("host", host_hashes), ("friend", friend_hashes))}
-        rewound = options.zerotier or all(resimulated.values())
+        rewound = options.zerotier or options.host_in_match or all(resimulated.values())
         print(f"  {'ok  ' if rewound else 'FAIL'}  frames resimulated: host {resimulated['host']},"
               f" friend {resimulated['friend']}" + (" (lab root, no impairment)" if options.zerotier else ""))
         agree = agree and rewound

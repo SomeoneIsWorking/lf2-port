@@ -13,6 +13,7 @@
 #include "surface_memory.h"
 #include "frame_capture.h"
 #include "hostwin.h"
+#include "view_width.h"
 #include "render.h"
 #include "engine.h"
 #include "backdrop.h"
@@ -1923,10 +1924,10 @@ void hostwin_window_geometry(int win_w, int win_h)
     hw.win_w = win_w;
     hw.win_h = win_h;
 
-    /* The rule itself is geom_compose_width, which tests/test_geom.c walks; what stays here
+    /* The rule itself is geom_compose_width (view_width.c), which tests/test_geom.c walks; what stays here
      * is the part that needs the window -- the diagnostic for a window past what this build
      * allocated pitch for, which the arithmetic has no way to say. */
-    const long w = geom_compose_width(win_w, win_h, WIDE_MAX);
+    const long w = view_width_for_window(win_w, win_h, WIDE_MAX);
     if (w >= WIDE_MAX && win_w > WIDE_MAX) {
         static int said;
         if (!said) {
@@ -2026,11 +2027,6 @@ void lf2_pointer_to_compose(float px, float py, float density, float *cx, float 
  * escape hatch rather than a feature (issue #20). The guest half -- the game's own viewport
  * width words -- is wide_apply() in runtime/overrides/menu.c, and it reads this, so there is
  * one source of truth and not two that can disagree. */
-int lf2_wide_width(void)
-{
-    return hw.width > NATIVE_W ? hw.width : 0;
-}
-
 static void dd_CreateSurface(uint32_t self)
 {
     (void)self;

@@ -63,8 +63,7 @@ typedef struct {
     uint32_t arena_next;
 } ComState;
 ComState com_state(void);
-/* Back to `state`: newer objects' host sides are destroyed. Forward to a session host's count,
- * the missing ones are placeholders without a host side; nothing the guest still uses is one. */
+/* Back to an earlier `state`: newer objects' host sides are destroyed. */
 void com_restore(ComState state);
 void *com_host(uint32_t self);
 void com_call(uint32_t sentinel);

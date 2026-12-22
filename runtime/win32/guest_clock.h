@@ -31,7 +31,7 @@ typedef struct {
     int32_t utc_offset_s;
 } GuestCalendar;
 GuestCalendar guest_clock_calendar(void);
-/* A session's friend takes the host's calendar together with the host's whole guest state. */
+/* Every session plays by one calendar. */
 void guest_clock_take_calendar(GuestCalendar calendar);
 /* Unix time in nanoseconds. */
 int64_t guest_clock_wall_ns(void);

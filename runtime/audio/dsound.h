@@ -18,6 +18,9 @@ void dsound_set_audible(int audible);
 uint32_t pcm_next(void);
 void pcm_restore(uint32_t next);
 
+/* Every sound buffer silent and rewound, as a session starts. */
+void dsound_stop_all(void);
+
 #ifdef __cplusplus
 }
 #endif

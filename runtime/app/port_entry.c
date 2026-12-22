@@ -62,7 +62,7 @@ static void format_date(uint32_t destination, uint32_t tm)
     call_import(IAT_SPRINTF, args, 8, 1, 0x0043d005);
 }
 
-static void initialise_dates(void)
+void port_entry_write_dates(void)
 {
     R(ESP) -= 8;
     const uint32_t time_value = R(ESP);
@@ -146,6 +146,9 @@ static void construct_global_sounds(void)
 static int run_main_loop(void)
 {
     main_loop_start();
+#ifdef LF2_ONLINE
+    lf2_online_game_loaded();
+#endif
     /* LF2_STATE_HASH=<n>: the digest of every nth frame, since each one reads all guest memory. */
     const char *state_hash = lf2_environment_get(LF2_ENV_STATE_HASH);
     const unsigned long hash_every = state_hash ? strtoul(state_hash, NULL, 10) : 0;
@@ -193,7 +196,7 @@ int port_entry_run(void)
 
     startup_init_step_begin(STARTUP_INIT_AD_TABLES, "ad-tables");
     initialise_ad_tables();
-    initialise_dates();
+    port_entry_write_dates();
     startup_init_step_done(STARTUP_INIT_AD_TABLES, "ad-tables");
 
     startup_init_step_begin(STARTUP_INIT_INPUT_AND_SOUND, "input-and-sound");

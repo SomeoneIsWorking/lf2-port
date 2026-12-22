@@ -46,18 +46,25 @@ static void jit_from_view(void)
     jit_cpu.eip = cpu.eip;
 }
 
+/* The game runs only the code its executable shipped with, never bytes in its data, stack or heap.
+ * Everything else is a sentinel for the dispatcher, which refuses what nobody owns. */
+static int in_program_code(uint32_t address)
+{
+    return address >= guest_code_low && address < guest_code_high;
+}
+
 static int intercept(const X86pCpu *state, void *user, void *run_user)
 {
     (void)run_user;
     const CallBoundary *boundary = user;
-    if (state->eip == boundary->return_address || state->eip >= IMPORT_SENTINEL) return 1;
+    if (state->eip == boundary->return_address || !in_program_code(state->eip)) return 1;
     return lf2_native_override_find(state->eip, boundary->excluded_override) != NULL;
 }
 
 static int translation_boundary(uint32_t address, void *user)
 {
     const CallBoundary *boundary = user;
-    if (address == boundary->return_address || address >= IMPORT_SENTINEL) return 1;
+    if (address == boundary->return_address || !in_program_code(address)) return 1;
     return lf2_native_override_find(address, boundary->excluded_override) != NULL;
 }
 

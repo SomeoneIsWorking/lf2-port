@@ -165,7 +165,7 @@ void fn_00414a30(void)
 
     char source[1024];
     snprintf(source, sizeof source, "%s", lf2_host_path(guest_string(LD32(R(ESP) + 4))));
-    const char *destination = lf2_host_path(guest_string(LD32(R(ESP) + 8)));
+    const char *destination = lf2_host_write_path(guest_string(LD32(R(ESP) + 8)));
     if (!decrypt_file(source, destination)) {
         lf2_jit_call_original(0x00414a30);
         return;

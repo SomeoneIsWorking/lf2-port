@@ -5,11 +5,13 @@
 extern "C" {
 #endif
 
-/* Two LF2s meeting by a code over Lucent's peer-to-peer transport, the friend's game taking the
- * host's state, then both playing every frame through Lucent's rollback engine. The main loop
- * drives it between frames. */
+/* Two LF2s meeting by a code over Lucent's peer-to-peer transport, both going back to the state
+ * their game loaded with, then playing every frame through Lucent's rollback engine. Only buttons
+ * and state hashes cross the network. The main loop drives it between frames. */
+/* The game is loaded and no frame has run with a player yet: what a session starts from. */
+void lf2_online_game_loaded(void);
 void lf2_online_poll(void);
-/* The game must not run a frame: a friend is taking this game's state, or this game the host's. */
+/* The game must not run a frame: a session is starting. */
 int lf2_online_holding(void);
 int lf2_online_playing(void);
 /* The session's next logic frame, rerunning earlier ones when a late input changed them and waiting
@@ -42,7 +44,7 @@ struct OnlineView {
         Joining,
         // The friend's reply code is ready for the host to paste.
         Replying,
-        // Both are through; the friend's game is taking the host's.
+        // Both are through and going back to the game's start.
         Syncing,
         Playing,
         Failed,

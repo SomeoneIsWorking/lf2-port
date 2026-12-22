@@ -200,7 +200,40 @@ static void discard_line(FILE *file)
     }
 }
 
-static void load_control_file(void)
+enum {
+    PLAYER_KEYS = 0x0044fb70, /* 0x50 bytes a player, 11 words used */
+    PLAYER_KEYS_STRIDE = 0x50,
+    PLAYER_KEYS_WORDS = 11,
+    PLAYER_NAMES = 0x0044fcc0, /* 11 bytes each */
+    PLAYER_NAME_BYTES = 11,
+    CONTROL_PLAYERS = 4,
+    CONTROL_NAME = 0x0044fd18, /* the network player's name and e-mail, then free text */
+    CONTROL_EMAIL = 0x0044f890,
+    CONTROL_LINE_BYTES = 100,
+    CONTROL_INFO = 0x0044f900,
+    CONTROL_INFO_BYTES = 500,
+    CONTROL_RECORDING = 0x00450be8,
+    CONTROL_PLAYBACK = 0x00450be4,
+};
+
+void startup_frontend_clear_controls(void)
+{
+    for (uint32_t player = 0; player < CONTROL_PLAYERS; ++player) {
+        for (uint32_t field = 0; field < PLAYER_KEYS_WORDS; ++field)
+            ST32(PLAYER_KEYS + PLAYER_KEYS_STRIDE * player + 4 * field, 0);
+        const char name[2] = {(char)('1' + player), 0};
+        uint8_t *slot = guest_write_pointer(PLAYER_NAMES + PLAYER_NAME_BYTES * player, PLAYER_NAME_BYTES);
+        memset(slot, 0, PLAYER_NAME_BYTES);
+        memcpy(slot, name, sizeof name);
+    }
+    ST32(CONTROL_RECORDING, 0);
+    ST32(CONTROL_PLAYBACK, 0);
+    memset(guest_write_pointer(CONTROL_NAME, CONTROL_LINE_BYTES), 0, CONTROL_LINE_BYTES);
+    memset(guest_write_pointer(CONTROL_EMAIL, CONTROL_LINE_BYTES), 0, CONTROL_LINE_BYTES);
+    memset(guest_write_pointer(CONTROL_INFO, CONTROL_INFO_BYTES), 0, CONTROL_INFO_BYTES);
+}
+
+void startup_frontend_load_controls(void)
 {
     FILE *file = fopen("data/control.txt", "r");
     if (!file) {
@@ -208,34 +241,34 @@ static void load_control_file(void)
         abort();
     }
 
-    for (uint32_t player = 0; player < 4; ++player)
-        for (uint32_t field = 0; field < 11; ++field) {
+    for (uint32_t player = 0; player < CONTROL_PLAYERS; ++player)
+        for (uint32_t field = 0; field < PLAYER_KEYS_WORDS; ++field) {
             unsigned value;
             if (fscanf(file, "%u", &value) != 1) goto malformed;
-            ST32(0x0044fb70 + 0x50 * player + 4 * field, value);
+            ST32(PLAYER_KEYS + PLAYER_KEYS_STRIDE * player + 4 * field, value);
         }
 
     char names[4][11];
     if (fscanf(file, "%10s %10s %10s %10s", names[0], names[1], names[2], names[3]) != 4) goto malformed;
-    for (uint32_t player = 0; player < 4; ++player) {
+    for (uint32_t player = 0; player < CONTROL_PLAYERS; ++player) {
         for (char *p = names[player]; *p; ++p)
             if (*p == '`') *p = ' ';
-        guest_string_write(0x0044fcc0 + 11 * player, 11, names[player]);
+        guest_string_write(PLAYER_NAMES + PLAYER_NAME_BYTES * player, PLAYER_NAME_BYTES, names[player]);
     }
 
     unsigned recording, playback;
     if (fscanf(file, "%u %u", &recording, &playback) != 2) goto malformed;
-    ST32(0x00450be8, recording);
-    ST32(0x00450be4, playback);
+    ST32(CONTROL_RECORDING, recording);
+    ST32(CONTROL_PLAYBACK, playback);
     discard_line(file);
 
     char line[500];
     if (!fgets(line, sizeof line, file)) goto malformed;
     trim_line(line);
-    guest_string_write(0x0044fd18, 100, line);
+    guest_string_write(CONTROL_NAME, CONTROL_LINE_BYTES, line);
     if (!fgets(line, sizeof line, file)) goto malformed;
     trim_line(line);
-    guest_string_write(0x0044f890, 100, line);
+    guest_string_write(CONTROL_EMAIL, CONTROL_LINE_BYTES, line);
 
     size_t info_length = 0;
     while (fgets(line, sizeof line, file)) {
@@ -246,11 +279,11 @@ static void load_control_file(void)
             fclose(file);
             abort();
         }
-        for (size_t i = 0; i < length; ++i) ST8(0x0044f900 + (uint32_t)info_length + (uint32_t)i, (uint8_t)line[i]);
+        for (size_t i = 0; i < length; ++i) ST8(CONTROL_INFO + (uint32_t)info_length + (uint32_t)i, (uint8_t)line[i]);
         info_length += length;
     }
     if (ferror(file)) goto malformed;
-    ST8(0x0044f900 + (uint32_t)info_length, 0);
+    ST8(CONTROL_INFO + (uint32_t)info_length, 0);
     fclose(file);
     return;
 
@@ -264,7 +297,7 @@ void startup_frontend_initialise(void)
 {
     startup_init_step_begin(STARTUP_INIT_FRONTEND_RESOURCES, "frontend-resources");
     create_graphics(0, 1);
-    for (uint32_t i = 0; i < 8; ++i) ST16(0x0044fcc0 + 11 * i, (uint16_t)('1' + i));
+    for (uint32_t i = 0; i < 8; ++i) ST16(PLAYER_NAMES + PLAYER_NAME_BYTES * i, (uint16_t)('1' + i));
     create_graphics(1, 11);
     set_direct_clip_tables();
     create_graphics(11, sizeof FRONTEND_GRAPHICS / sizeof FRONTEND_GRAPHICS[0]);
@@ -275,7 +308,7 @@ void startup_frontend_initialise(void)
     startup_init_step_done(STARTUP_INIT_FRONTEND_RESOURCES, "frontend-resources");
 
     startup_init_step_begin(STARTUP_INIT_FRONTEND_CONTROLS, "frontend-controls");
-    load_control_file();
+    startup_frontend_load_controls();
     ST32(FRONTEND_INIT_LATCH, 0);
     startup_init_step_done(STARTUP_INIT_FRONTEND_CONTROLS, "frontend-controls");
 }

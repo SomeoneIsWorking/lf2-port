@@ -71,8 +71,8 @@ ComState com_state(void)
 
 void com_restore(ComState state)
 {
-    if (state.objects < 0 || state.objects > MAX_OBJECTS) {
-        lf2_log_writef(LF2_LOG_ERROR, "com", "restore to %d objects, past the table", state.objects);
+    if (state.objects < 0 || state.objects > nobjects) {
+        lf2_log_writef(LF2_LOG_ERROR, "com", "restore to %d objects, which never existed", state.objects);
         abort();
     }
     while (nobjects > state.objects) {
@@ -87,7 +87,6 @@ void com_restore(ComState state)
         }
         destroy(host);
     }
-    for (; nobjects < state.objects; ++nobjects) memset(&objects[nobjects], 0, sizeof objects[nobjects]);
     objects_arena.next = state.arena_next;
 }
 

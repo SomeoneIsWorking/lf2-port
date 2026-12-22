@@ -23,6 +23,11 @@ void input_state_load(const void *in);
 size_t coop_state_size(void);
 void coop_state_save(void *out);
 void coop_state_load(const void *in);
+/* The view width last written into the game (menu.c), and writing it now. */
+size_t wide_state_size(void);
+void wide_state_save(void *out);
+void wide_state_load(const void *in);
+void wide_apply(void);
 
 #ifdef __cplusplus
 }

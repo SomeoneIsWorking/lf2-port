@@ -12,8 +12,10 @@
 #include "lf2_log.h"
 #include "environment.h"
 #include "com.h"
+#include "dshow.h"
 #include "hostwin.h"
 #include "guest.h"
+#include "paths.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -68,6 +70,23 @@ static int cur_nargs(void)
  * graph, so all the interface objects share it. */
 static uint32_t iface_obj[IF_COUNT];
 static int graph_running;
+
+size_t dshow_state_size(void)
+{
+    return sizeof iface_obj + sizeof graph_running;
+}
+
+void dshow_state_save(void *out)
+{
+    memcpy(out, iface_obj, sizeof iface_obj);
+    memcpy((uint8_t *)out + sizeof iface_obj, &graph_running, sizeof graph_running);
+}
+
+void dshow_state_load(const void *in)
+{
+    memcpy(iface_obj, in, sizeof iface_obj);
+    memcpy(&graph_running, (const uint8_t *)in + sizeof iface_obj, sizeof graph_running);
+}
 
 static void note_no_music(void)
 {
@@ -181,11 +200,9 @@ static void render_file(uint32_t bstr)
         note_no_music();
         return;
     }
-    /* The game uses backslashes; everything else here is POSIX. */
-    for (char *c = path; *c; c++)
-        if (*c == '\\') *c = '/';
-    if (!music_load(path)) return;
-    lf2_log_writef(LF2_LOG_INFO, "dshow", "music: loaded %s\n", path);
+    const char *file = lf2_host_path(path);
+    if (!file[0] || !music_load(file)) return;
+    lf2_log_writef(LF2_LOG_INFO, "dshow", "music: loaded %s\n", file);
 }
 
 static void mc_RenderFile(uint32_t self)

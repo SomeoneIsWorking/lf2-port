@@ -8,10 +8,14 @@
 #include "main_loop.h"
 #include "options.h"
 #include "packet.h"
+#include "paths.h"
 #include "rmlui.h"
 #include "script.h"
 #include "session_inputs.h"
+#include "start_state.h"
+#include "startup_init.h"
 #include "user_paths.h"
+#include "view_width.h"
 
 #include <lucent/content.h>
 #include <lucent/p2p/connector.h>
@@ -54,26 +58,16 @@ constexpr std::uint8_t kHelloKind = 1;
 constexpr std::uint8_t kRollbackKind = 3;
 constexpr std::uint8_t kSyncKind = 4;
 constexpr std::size_t kRollbackMessageBytes = 4096;
-constexpr std::size_t kSyncMessageBytes = std::size_t{4} << 20;
-// Pages per sync message, so one stays well under its cap.
-constexpr std::size_t kPagesPerMessage = 128;
+constexpr std::size_t kSyncMessageBytes = 256;
 // A final hash is logged this often, for a check that both peers played the same frames.
 constexpr std::int64_t kHashReportFrames = 60;
 
-// What the host and the friend say while the friend's game takes the host's.
+// What both say before play. Neither ever sends the other its memory.
 enum class SyncStep : std::uint8_t {
-    // Host: its state image, then every logic page's address and hash.
-    Offer = 1,
-    // Friend: the pages whose hash differs from its own.
-    Want = 2,
-    // Host: those pages, a message at a time.
-    Pages = 3,
-    // Friend: its state hash once every page is in.
-    Loaded = 4,
-    // Host: the two hashes agree, so both play.
-    Play = 5,
-    // Either: why the session cannot start.
-    Refuse = 6,
+    // This game is back at its start; its state hash.
+    Ready = 1,
+    // Why the session cannot start.
+    Refuse = 2,
 };
 
 lucent::p2p::LinkCaps link_caps()
@@ -123,15 +117,6 @@ class Reader {
         std::memcpy(&value, in_.data() + at_, sizeof value);
         at_ += sizeof value;
         return true;
-    }
-    std::optional<std::span<const std::uint8_t>> get_bytes(std::size_t size)
-    {
-        if (in_.size() - at_ < size) {
-            return std::nullopt;
-        }
-        const std::span<const std::uint8_t> bytes{reinterpret_cast<const std::uint8_t *>(in_.data() + at_), size};
-        at_ += size;
-        return bytes;
     }
 
   private:
@@ -235,19 +220,41 @@ std::string hex(std::span<const std::uint8_t> bytes)
     return out;
 }
 
-// One attempt, from the code to the end of play: the meeting, the hello, the friend's game taking
-// the host's, then every frame through the rollback engine.
+// This game as it loaded, taken once by `lf2_online_game_loaded`.
+std::optional<StartState> loaded;
+
+const StartState &game_start()
+{
+    return loaded.value();
+}
+
+// A peer's words for this player's screen: short, and plain text whatever it sent.
+std::string peer_reason(std::string_view text)
+{
+    std::string reason{"The other player's game refused: "};
+    for (const char letter : text.substr(0, 80)) {
+        const bool plain = (letter >= 'a' && letter <= 'z') || (letter >= 'A' && letter <= 'Z') ||
+                           (letter >= '0' && letter <= '9') ||
+                           std::string_view{" .,'-"}.find(letter) != std::string_view::npos;
+        reason.push_back(plain ? letter : '?');
+    }
+    return reason;
+}
+
+// One attempt, from the code to the end of play: the meeting, the hello, both
+// games going back to their start, then every frame through the rollback engine.
 class Attempt {
   public:
-    Attempt(const lucent::content::Sha256 &executable, const lucent::content::Sha256 &port,
+    // `start` outlives the attempt.
+    Attempt(const StartState &start, const lucent::content::Sha256 &executable, const lucent::content::Sha256 &port,
             std::unique_ptr<Connector> connector, bool host)
-        : executable_{executable}, port_{port}, connector_{std::move(connector)}, host_{host}
+        : start_{&start}, executable_{executable}, port_{port}, connector_{std::move(connector)}, host_{host}
     {
     }
     ~Attempt()
     {
         if (link_ || failed_) {
-            hostwin_set_input_mode(HOST_INPUT_LIVE);
+            play_alone();
         }
     }
     Attempt(const Attempt &) = delete;
@@ -384,7 +391,7 @@ class Attempt {
         std::copy_n(session.begin(), session_id_.size(), session_id_.begin());
         lf2_log_writef(LF2_LOG_INFO, "online", "connected as %s, player slot %d", host_ ? "host" : "friend",
                        host_ ? 0 : 1);
-        // From here the guest takes no input of its own, so the state the host offers stays its state.
+        // From here the guest takes no input of its own.
         if (rmlui_active()) {
             pause_menu_close();
         }
@@ -393,6 +400,8 @@ class Attempt {
         std::copy(session_id_.begin(), session_id_.end(), hello.session_id);
         std::copy(executable_.begin(), executable_.end(), hello.executable_sha256);
         std::copy(port_.begin(), port_.end(), hello.port_sha256);
+        view_width_ = hostwin_view_width();
+        hello.view_width = static_cast<std::uint16_t>(view_width_);
         link().send(kHelloKind, encode(hello));
     }
 
@@ -438,6 +447,10 @@ class Attempt {
 
     void take_hello(const Lf2NetplayHello &hello)
     {
+        if (entered_) {
+            lf2_log_write(LF2_LOG_ERROR, "online", "the peer said hello twice; ignoring it");
+            return;
+        }
         if (!std::equal(session_id_.begin(), session_id_.end(), hello.session_id)) {
             lf2_log_write(LF2_LOG_ERROR, "online", "the peer's hello names another session; refusing it");
             return;
@@ -451,171 +464,62 @@ class Attempt {
             return;
         }
         lf2_log_write(LF2_LOG_INFO, "online", "the peer runs the same lf2.exe");
+        // Neither player sees more of the stage than the other.
+        if (hostwin_hold_view_width(std::min<int>(view_width_, hello.view_width)) == 0) {
+            refuse("The other player's window does not fit");
+            return;
+        }
+        lf2_paths_hold_writes(1);
+        start_->enter(session_seed());
+        entered_ = true;
         state_ = RollbackState::start();
         if (!state_) {
             refuse("Online play cannot run on this platform");
             return;
         }
-        if (host_) {
-            offer();
-        }
-    }
-
-    void offer()
-    {
-        const std::vector<std::uint8_t> image = state_->host_image();
-        const std::vector<RollbackState::PageHash> pages = state_->page_hashes();
-        Writer out{SyncStep::Offer};
-        out.put(static_cast<std::uint32_t>(image.size()));
-        out.put_bytes(image);
-        out.put(static_cast<std::uint32_t>(pages.size()));
-        for (const RollbackState::PageHash &page : pages) {
-            out.put(page.first);
-            out.put(page.second);
-        }
-        link().send(kSyncKind, out.body());
-        lf2_log_writef(LF2_LOG_INFO, "online", "offering this game's state: %zu logic pages", pages.size());
-    }
-
-    void take_sync(std::string_view body)
-    {
-        if (body.empty() || !state_) {
-            return;
-        }
-        Reader in{body.substr(1)};
-        switch (static_cast<SyncStep>(body.front())) {
-        case SyncStep::Offer: take_offer(in); break;
-        case SyncStep::Want: take_want(in); break;
-        case SyncStep::Pages: take_pages(in); break;
-        case SyncStep::Loaded: take_loaded(in); break;
-        case SyncStep::Play: start_play(); break;
-        case SyncStep::Refuse: fail(std::string{body.substr(1)}); break;
-        default: lf2_log_write(LF2_LOG_ERROR, "online", "the peer sent an unknown sync step; ignoring it"); break;
-        }
-    }
-
-    void take_offer(Reader &in)
-    {
-        std::uint32_t image_size = 0;
-        std::uint32_t page_count = 0;
-        std::optional<std::span<const std::uint8_t>> image;
-        if (!host_ && in.get(image_size)) {
-            image = in.get_bytes(image_size);
-        }
-        if (!image || !in.get(page_count)) {
-            refuse("The host's state did not read");
-            return;
-        }
-        std::string why;
-        if (!state_->adopt(*image, why)) {
-            refuse(why);
-            return;
-        }
-        const std::vector<RollbackState::PageHash> own = state_->page_hashes();
-        std::vector<std::uint32_t> wanted;
-        for (std::uint32_t i = 0; i < page_count; ++i) {
-            RollbackState::PageHash page{};
-            if (!in.get(page.first) || !in.get(page.second)) {
-                refuse("The host's state did not read");
-                return;
-            }
-            const auto found = std::lower_bound(own.begin(), own.end(), page,
-                                                [](const auto &a, const auto &b) { return a.first < b.first; });
-            if (found == own.end() || found->first != page.first) {
-                refuse("The host's game has memory this one has not");
-                return;
-            }
-            if (found->second != page.second) {
-                wanted.push_back(page.first);
-            }
-        }
-        pages_wanted_ = wanted.size();
-        Writer out{SyncStep::Want};
-        out.put(static_cast<std::uint32_t>(wanted.size()));
-        for (const std::uint32_t address : wanted) {
-            out.put(address);
-        }
-        link().send(kSyncKind, out.body());
-        lf2_log_writef(LF2_LOG_INFO, "online", "taking the host's state: %zu of %u pages differ", wanted.size(),
-                       page_count);
-        if (wanted.empty()) {
-            send_loaded();
-        }
-    }
-
-    void take_want(Reader &in)
-    {
-        std::uint32_t count = 0;
-        if (!host_ || !in.get(count)) {
-            refuse("The friend's request did not read");
-            return;
-        }
-        std::vector<std::uint32_t> wanted(count);
-        for (std::uint32_t &address : wanted) {
-            if (!in.get(address)) {
-                refuse("The friend's request did not read");
-                return;
-            }
-        }
-        for (std::size_t first = 0; first < wanted.size(); first += kPagesPerMessage) {
-            const std::size_t last = std::min(wanted.size(), first + kPagesPerMessage);
-            Writer out{SyncStep::Pages};
-            out.put(static_cast<std::uint32_t>(last - first));
-            for (std::size_t i = first; i < last; ++i) {
-                out.put(wanted[i]);
-                out.put_bytes(RollbackState::page(wanted[i]));
-            }
-            link().send(kSyncKind, out.body());
-        }
-    }
-
-    void take_pages(Reader &in)
-    {
-        std::uint32_t count = 0;
-        if (host_ || !in.get(count)) {
-            refuse("The host's pages did not read");
-            return;
-        }
-        for (std::uint32_t i = 0; i < count; ++i) {
-            std::uint32_t address = 0;
-            std::optional<std::span<const std::uint8_t>> bytes;
-            if (in.get(address)) {
-                bytes = in.get_bytes(kStatePageSize);
-            }
-            if (!bytes) {
-                refuse("The host's pages did not read");
-                return;
-            }
-            state_->write_page(address, *bytes);
-        }
-        pages_taken_ += count;
-        if (pages_taken_ >= pages_wanted_) {
-            send_loaded();
-        }
-    }
-
-    void send_loaded()
-    {
-        Writer out{SyncStep::Loaded};
+        Writer out{SyncStep::Ready};
         out.put(state_->hash());
         link().send(kSyncKind, out.body());
     }
 
-    void take_loaded(Reader &in)
+    // Both derive it from the session's keys, so each match has its own random numbers.
+    [[nodiscard]] std::uint32_t session_seed() const
+    {
+        std::uint32_t seed = 0;
+        for (std::size_t i = 0; i < sizeof seed; ++i) {
+            seed = seed << 8U | session_id_.at(i);
+        }
+        return seed;
+    }
+
+    void take_sync(std::string_view body)
+    {
+        if (body.empty() || session_) {
+            lf2_log_write(LF2_LOG_ERROR, "online", "the peer sent a sync message out of turn; ignoring it");
+            return;
+        }
+        Reader in{body.substr(1)};
+        switch (static_cast<SyncStep>(body.front())) {
+        case SyncStep::Ready: take_ready(in); break;
+        case SyncStep::Refuse: fail(peer_reason(body.substr(1))); break;
+        default: lf2_log_write(LF2_LOG_ERROR, "online", "the peer sent an unknown sync step; ignoring it"); break;
+        }
+    }
+
+    void take_ready(Reader &in)
     {
         std::uint64_t theirs = 0;
-        if (!host_ || !in.get(theirs)) {
-            refuse("The friend's state did not read");
+        if (!state_ || !in.get(theirs)) {
+            refuse("The other player's start did not read");
             return;
         }
         const std::uint64_t ours = state_->hash();
         if (theirs != ours) {
-            lf2_log_writef(LF2_LOG_ERROR, "online", "the friend's state hash %016llx is not ours, %016llx",
+            lf2_log_writef(LF2_LOG_ERROR, "online", "the peer starts from %016llx, not %016llx",
                            static_cast<unsigned long long>(theirs), static_cast<unsigned long long>(ours));
-            refuse("The friend's game did not take this one's state");
+            refuse("The two games have different files");
             return;
         }
-        link().send(kSyncKind, Writer{SyncStep::Play}.body());
         start_play();
     }
 
@@ -632,12 +536,24 @@ class Attempt {
         script_observe_session();
     }
 
+    // The host's devices, window and files drive the game again.
+    void play_alone()
+    {
+        if (entered_) {
+            entered_ = false;
+            startup_frontend_load_controls();
+        }
+        lf2_paths_hold_writes(0);
+        hostwin_hold_view_width(0);
+        hostwin_set_input_mode(HOST_INPUT_LIVE);
+    }
+
     // The session is over; the game goes on alone from where it is.
     bool end_play()
     {
         session_.reset();
         runtime_.reset();
-        hostwin_set_input_mode(HOST_INPUT_LIVE);
+        play_alone();
         return main_loop_advance() != 0;
     }
 
@@ -662,7 +578,7 @@ class Attempt {
         lf2_log_writef(LF2_LOG_ERROR, "online", "the session ended: %s", why.c_str());
         if (!session_) {
             state_.reset();
-            hostwin_set_input_mode(HOST_INPUT_LIVE);
+            play_alone();
         }
     }
 
@@ -683,6 +599,7 @@ class Attempt {
         return link_.value();
     }
 
+    const StartState *start_;
     lucent::content::Sha256 executable_;
     lucent::content::Sha256 port_;
     std::unique_ptr<Connector> connector_;
@@ -693,14 +610,16 @@ class Attempt {
     std::optional<lucent::p2p::ReliableLink> link_;
     std::array<std::uint8_t, 16> session_id_{};
     std::string shown_code_;
+    // The stage this window shows, as the hello said.
+    int view_width_ = 0;
     std::unique_ptr<RollbackState> state_;
-    std::size_t pages_wanted_ = 0;
-    std::size_t pages_taken_ = 0;
     std::unique_ptr<GameRuntime> runtime_;
     std::unique_ptr<lucent::rollback::Session> session_;
     std::int64_t next_report_ = kHashReportFrames;
     bool failed_ = false;
     std::string problem_;
+    // This game went back to its start for the session.
+    bool entered_ = false;
 };
 
 // Everything online this process holds: what identifies its game, its ZeroTier node, the open
@@ -733,7 +652,8 @@ class Online {
         attempt_.reset();
         lobby_id_ =
             hex(std::span<const std::uint8_t>{port_.data(), 4}) + "-" + hex(lucent::p2p::crypto::random_bytes(4));
-        attempt_ = std::make_unique<Attempt>(executable_, port_, std::make_unique<Connector>(connector_config()), true);
+        attempt_ = std::make_unique<Attempt>(game_start(), executable_, port_,
+                                             std::make_unique<Connector>(connector_config()), true);
         lf2_log_write(LF2_LOG_INFO, "online", "hosting: waiting for the invite code");
     }
 
@@ -753,8 +673,9 @@ class Online {
         }
         asking_ = false;
         attempt_.reset();
-        attempt_ = std::make_unique<Attempt>(
-            executable_, port_, std::make_unique<Connector>(connector_config(), std::move(*invite)), false);
+        attempt_ =
+            std::make_unique<Attempt>(game_start(), executable_, port_,
+                                      std::make_unique<Connector>(connector_config(), std::move(*invite)), false);
         lf2_log_write(LF2_LOG_INFO, "online", "joining the invite");
         return {};
     }
@@ -962,6 +883,11 @@ void online_refresh_lobbies()
 }
 
 } // namespace lf2::netplay
+
+extern "C" void lf2_online_game_loaded(void)
+{
+    lf2::netplay::loaded = lf2::netplay::StartState::take();
+}
 
 extern "C" void lf2_online_poll(void)
 {

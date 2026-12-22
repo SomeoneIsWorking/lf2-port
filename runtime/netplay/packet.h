@@ -9,15 +9,16 @@ extern "C" {
 #endif
 
 enum {
-    LF2_NETPLAY_HELLO_BYTES = 88,
+    LF2_NETPLAY_HELLO_BYTES = 90,
 };
 
-/* The first message each peer sends: which session, which lf2.exe and which port build. The
- * friend's game then takes the host's state, which only an identical build can read. */
+/* The first message each peer sends: which session, which lf2.exe and which port build,
+ * and how many pixels of the stage this player's window shows. */
 typedef struct {
     uint8_t session_id[16];
     uint8_t executable_sha256[32];
     uint8_t port_sha256[32];
+    uint16_t view_width; /* little-endian on the wire */
 } Lf2NetplayHello;
 
 /* Wire format is byte-exact and transport-independent. Encode returns the encoded size, or zero

@@ -189,10 +189,11 @@ uint32_t game_top_mode(void)
  * understands, and stomping it would be exactly how a side effect gets shipped by accident.
  * Going back to 794 is a restore, not a no-op -- an early return when the window is no
  * longer wide would leave the game believing in the widest it ever was. */
-static void wide_apply(void)
+static int applied = 794;
+
+void wide_apply(void)
 {
     const int want = lf2_wide_width() ? lf2_wide_width() : 794;
-    static int applied = 794;
     static const uint32_t WIDTHS[] = {0x0044d014, 0x0044d78c, 0x00453cd4};
     /* LF2_WIDE_ONLY=<i> writes just one of them, which is how the set gets narrowed:
      * writing all three works but says nothing about which one the drawing reads. */
@@ -207,6 +208,21 @@ static void wide_apply(void)
         if (cur == 794u || cur == (uint32_t)applied) ST32(WIDTHS[i], (uint32_t)want);
     }
     applied = want;
+}
+
+size_t wide_state_size(void)
+{
+    return sizeof applied;
+}
+
+void wide_state_save(void *out)
+{
+    memcpy(out, &applied, sizeof applied);
+}
+
+void wide_state_load(const void *in)
+{
+    memcpy(&applied, in, sizeof applied);
 }
 
 void fn_004246b0(void)

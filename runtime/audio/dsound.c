@@ -659,6 +659,33 @@ void pcm_restore(uint32_t next)
     pcm.next = next;
 }
 
+/* A restore dropped the buffer: the mixer must let go of it before it is freed. */
+static void sbuf_destroy(void *host)
+{
+    ensure_mix_lock();
+    SDL_LockMutex(mix_lock);
+    for (int i = 0; i < nbufs; i++) {
+        if (bufs[i] != host) continue;
+        bufs[i] = bufs[--nbufs];
+        break;
+    }
+    SDL_UnlockMutex(mix_lock);
+    SDL_free(host);
+}
+
+void dsound_stop_all(void)
+{
+    ensure_mix_lock();
+    SDL_LockMutex(mix_lock);
+    for (int i = 0; i < nbufs; i++) {
+        bufs[i]->playing = 0;
+        bufs[i]->looping = 0;
+        bufs[i]->pos = 0;
+        bufs[i]->cur = 0.0;
+    }
+    SDL_UnlockMutex(mix_lock);
+}
+
 static void ds_CreateSoundBuffer(uint32_t self)
 {
     (void)self;
@@ -792,6 +819,7 @@ void dsound_register(void)
 
     c = &com_class[IF_DSBUFFER];
     c->name = "IDirectSoundBuffer";
+    c->destroy = sbuf_destroy;
     c->nmethods = 21;
     c->method[0] = obj_QueryInterface;
     c->method[1] = obj_AddRef;

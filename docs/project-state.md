@@ -261,19 +261,20 @@ and sustained performance evidence remain absent.
 
 Two LF2s meet by a pasted invite code over Lucent's peer-to-peer transport
 (`runtime/netplay/online_session.cpp`, `lucent::online`): the path is
-authenticated, a peer running a different `lf2.exe` is refused, the friend
-takes the host's state (pages and calendar), and both play through `lucent::rollback`
+authenticated, a peer running a different `lf2.exe` is refused, both games
+go back to the state they loaded with and must agree on it (no game memory is sent, issue 0145),
+and both play through `lucent::rollback`
 with LF2 as its `Runtime` (`runtime/netplay/game_runtime.cpp`). Both players work the
 port menu's Play online page (`runtime/ui/online_ui.cpp`): the host hosts and lists its game,
 the friend joins it from the open games. `tools/routes/online_meeting_test.py` shows it
-with two hidden instances from one install in separate rootless network namespaces
+with two hidden instances, the friend with its own keys, names, window shape and time zone, in separate rootless network namespaces
 joined by one veth cable: equal final hashes on every reported frame, no desync.
 
 In the same test the host starts a VS match, the friend's pad claims player 2,
 and the friend's presses run player 2 across the stage on both screens
 (`LF2_COOP_TRACK` and the kept frames), direct and over ZeroTier.
 
-Gap: a host that played a match before hosting is unproven; host keys and mouse are withheld during one.
+A host may host from a running match (`--host-in-match`). Host keys and mouse are withheld during one.
 Desktop only: Android needs OpenSSL provisioned for `lucent::online`.
 
 ### S022 — Internet play by ZeroTier code

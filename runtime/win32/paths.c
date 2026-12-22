@@ -4,6 +4,7 @@
 #include "paths.h"
 
 #include "guest.h"
+#include "lf2_log.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -90,25 +91,70 @@ void lf2_paths_remove_scratch(void)
     if (scratch_path[0]) remove(scratch_path);
 }
 
-static const char *translate_path(const char *guest_style)
+/* Relative, on no drive and never through "..": inside the game folder whatever the guest asks. */
+static int stays_in_game_folder(const char *path)
+{
+    if (!path[0] || path[0] == '/' || strchr(path, ':')) return 0;
+    for (const char *part = path; part; part = strchr(part, '/')) {
+        if (*part == '/') ++part;
+        if (part[0] == '.' && part[1] == '.' && (part[2] == '/' || part[2] == 0)) return 0;
+    }
+    return 1;
+}
+
+static const char CONTROL_FILE[] = "data/control.txt";
+static const char RECORDING_FOLDER[] = "recording/";
+static const char RECORDING_SUFFIX[] = ".lfr";
+
+static int writes_held;
+
+void lf2_paths_hold_writes(int hold)
+{
+    writes_held = hold;
+}
+
+static int game_writes(const char *path)
+{
+    if (strcasecmp(path, SHARED_SCRATCH) == 0) return 1;
+    if (writes_held) return 0;
+    if (strcasecmp(path, CONTROL_FILE) == 0) return 1;
+    const size_t folder = sizeof RECORDING_FOLDER - 1, suffix = sizeof RECORDING_SUFFIX - 1, length = strlen(path);
+    return length > folder + suffix && strncasecmp(path, RECORDING_FOLDER, folder) == 0 &&
+           !strchr(path + folder, '/') && strcasecmp(path + length - suffix, RECORDING_SUFFIX) == 0;
+}
+
+enum PathUse { PATH_READ, PATH_WRITE };
+
+static const char *translate_path(const char *guest_style, enum PathUse use)
 {
     static char path[1024];
     size_t length = 0;
     for (; guest_style[length] && length + 1 < sizeof path; ++length)
         path[length] = guest_style[length] == '\\' ? '/' : guest_style[length];
     path[length] = 0;
+    if (guest_style[length] || !stays_in_game_folder(path) || (use == PATH_WRITE && !game_writes(path))) {
+        lf2_log_writef(LF2_LOG_WARNING, "paths", "refused the game a file to %s: %s",
+                       use == PATH_WRITE ? "write" : "read", path);
+        path[0] = 0;
+        return path;
+    }
     if (scratch_path[0] && strcasecmp(path, SHARED_SCRATCH) == 0) return scratch_path;
     return resolve_host_path(path, sizeof path);
 }
 
 const char *host_path_of(uint32_t address)
 {
-    return translate_path(guest_string(address));
+    return translate_path(guest_string(address), PATH_READ);
 }
 
 const char *lf2_host_path(const char *guest_style)
 {
-    return translate_path(guest_style);
+    return translate_path(guest_style, PATH_READ);
+}
+
+const char *lf2_host_write_path(const char *guest_style)
+{
+    return translate_path(guest_style, PATH_WRITE);
 }
 
 char *lf2_read_text(const char *host_path, size_t *length)

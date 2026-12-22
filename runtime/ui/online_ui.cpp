@@ -220,7 +220,8 @@ void OnlinePage::update(Rml::DataModelHandle model, Rml::ElementDocument &docume
     const int count = std::min(static_cast<int>(lobbies_.size()), kLobbyRows);
     for (int i = 0; i < count; ++i) {
         const lucent::p2p::Lobby &lobby = lobbies_[static_cast<std::size_t>(i)];
-        const Rml::String name = lobby.title + " (" + lobby.host.substr(0, 8) + ")";
+        // Its host's own key, never the title a stranger wrote.
+        const Rml::String name = "Little Fighter 2 (" + lobby.host.substr(0, 8) + ")";
         if (lobby_names_[i] != name) {
             lobby_names_[i] = name;
             model.DirtyVariable("online_lobby" + std::to_string(i));
