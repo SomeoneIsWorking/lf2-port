@@ -6,6 +6,8 @@
 /* The variable that names the folder user data goes in. */
 #ifdef _WIN32
 #define TEST_USER_DATA_VARIABLE "APPDATA"
+#elif defined(__APPLE__)
+#define TEST_USER_DATA_VARIABLE "HOME"
 #else
 #define TEST_USER_DATA_VARIABLE "XDG_CONFIG_HOME"
 #endif

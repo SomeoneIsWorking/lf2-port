@@ -167,7 +167,7 @@ jobs:
             echo "$library: $count strings with /Users/"
             test "$count" = 0
           done
-          cmake -S third_party/lucent -B build/ci-lucent -G Ninja -DLUCENT_BUILD_ONLINE=ON \
+          cmake -S third_party/lucent -B build/ci-lucent -G Ninja -DLUCENT_BUILD_ONLINE=ON -DLUCENT_BUILD_ZEROTIER=OFF \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3 -DCMAKE_PREFIX_PATH="$prefix" -DOPENSSL_ROOT_DIR="$prefix"
           cmake --build build/ci-lucent --target lucent_p2p_tls_stream_tests
           build/ci-lucent/lucent_p2p_tls_stream_tests
