@@ -17,7 +17,11 @@
 
 static int make_directory(const char *path)
 {
+#ifdef _WIN32
+    return mkdir(path) == 0 || errno == EEXIST;
+#else
     return mkdir(path, 0700) == 0 || errno == EEXIST;
+#endif
 }
 
 static const char FIXTURE_EXE[] = "fixture-lf2-v2.0a";
@@ -121,6 +125,8 @@ int main(int argc, char **argv)
     CHECK(game_data_activate(&game));
     char active[4096];
     CHECK(getcwd(active, sizeof active) != NULL);
+    for (char *at = active; *at; ++at)
+        if (*at == '\\') *at = '/'; /* Windows's own spelling */
     CHECK(strcmp(active, root) == 0);
     CHECK(chdir(original) == 0);
 

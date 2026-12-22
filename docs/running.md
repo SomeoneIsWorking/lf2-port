@@ -153,6 +153,17 @@ the GitHub release, marked latest, only after all three package jobs pass and th
 checks the exact package set and checksums. The AppImage catalog (appimage.github.io)
 tests only the latest full release, never a prerelease.
 
+The Windows package is made on the developer's machine, not by the workflow. Once the tag's release is out,
+from a clean checkout of exactly that tag:
+
+```sh
+python3 tools/build/windows.py --test
+python3 tools/build/windows_package.py
+python3 tools/build/windows_package.py --publish vMAJOR.MINOR.PATCH
+```
+
+adds `LF2-Port-windows-x86_64.zip` to the release and its line to `SHA256SUMS.txt`. The tests run under Wine.
+
 The AppImage is built in the shared Ubuntu 22.04 image (submodule `third_party/ubuntu-build-image`)
 by `uv run --frozen python tools/build/appimage_container.py`, locally under podman and in
 the workflow under docker. Inside it, `tools/build/release_dependencies.py` builds the pinned

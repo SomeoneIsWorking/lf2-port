@@ -39,15 +39,26 @@ void guest_clock_restore(GuestClockState state)
 static GuestCalendar calendar;
 static int calendar_fixed;
 
+static int32_t local_offset_s(time_t seconds)
+{
+#ifdef _WIN32
+    struct tm local;
+    localtime_s(&local, &seconds);
+    return (int32_t)(_mkgmtime(&local) - seconds);
+#else
+    struct tm local;
+    localtime_r(&seconds, &local);
+    return (int32_t)local.tm_gmtoff;
+#endif
+}
+
 static void fix_calendar(void)
 {
     struct timespec now;
     clock_gettime(CLOCK_REALTIME, &now);
     const char *fixed = lf2_environment_get(LF2_ENV_WALL_EPOCH);
     const time_t seconds = fixed ? (time_t)strtoll(fixed, NULL, 10) : now.tv_sec;
-    struct tm local;
-    localtime_r(&seconds, &local);
-    calendar.utc_offset_s = (int32_t)local.tm_gmtoff;
+    calendar.utc_offset_s = local_offset_s(seconds);
     calendar.epoch_ns = fixed ? (int64_t)seconds * 1000000000ll
                               : (int64_t)now.tv_sec * 1000000000ll + now.tv_nsec - (int64_t)guest_clock_ns();
     calendar_fixed = 1;
@@ -73,7 +84,11 @@ int64_t guest_clock_wall_ns(void)
 void guest_clock_local_time(int64_t seconds, struct tm *out)
 {
     const time_t shifted = (time_t)(seconds + guest_clock_calendar().utc_offset_s);
+#ifdef _WIN32
+    gmtime_s(out, &shifted);
+#else
     gmtime_r(&shifted, out);
+#endif
     out->tm_isdst = 0;
 }
 

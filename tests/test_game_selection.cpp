@@ -1,11 +1,19 @@
 #include "game_selection.h"
+#include "test_environment.h"
 #include "user_paths.h"
 
+#include <cstdlib>
 #include <iostream>
 #include <string_view>
 
 int main(int argc, char **argv)
 {
+    // Set here because Wine gives each program its own data folder as it starts.
+    const char *user_data = std::getenv("LF2_TEST_USER_DATA");
+    if (user_data == nullptr || !test_set_environment(TEST_USER_DATA_VARIABLE, user_data)) {
+        std::cerr << "LF2_TEST_USER_DATA must name a folder\n";
+        return 2;
+    }
     if (argc == 3 && std::string_view(argv[1]) == "--bring-settings") {
         char error[512];
         if (user_paths_use_directory(argv[2]) && user_paths_bring_settings(error, sizeof error)) return 0;

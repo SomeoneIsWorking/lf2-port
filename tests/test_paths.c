@@ -35,6 +35,8 @@ int main(void)
         "..\\secret.txt",
         "data\\..\\..\\x",
         "data\\..",
+        "data\\.. \\..\\x",
+        ". .\\x",
         "http://example.com/a.wma",
         "../x.txt",
         "data/../../x.txt",

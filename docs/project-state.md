@@ -56,6 +56,7 @@ preserving the native entry, HLE, override, and host subsystem boundaries.
 | S023 | Rollback netplay restores and resimulates exact game state | partial | S005, Lucent rollback engine, plan 0129 save/load/step/input hooks | G002 |
 | S024 | The port menu is drawn in LF2's own look, with settings grouped into pages, for keyboard, controller, mouse and touch | partial | plan 0137 | G002 |
 | S025 | RecompLauncher installs the port, sets it up from the player's copy and starts it | partial | plan 0143; in every download since v0.4.0; not yet installed through the launcher itself | G003 |
+| S026 | A portable Windows x86-64 build runs the same native/JIT game | partial | S005, plan 0144; not yet run on real Windows | G003 |
 
 ## Capability details
 
@@ -321,6 +322,19 @@ against 23 and 37 without it.
 Gap: a sound first heard only in a corrected frame is not played. Hooks
 and design: `docs/plans/0129-online-multiplayer.md`.
 
+### S026 — Windows
+
+Shown under Wine, never on real Windows (2026-12-22): the packaged program, run by a user named Łukasz from
+folders with that letter in their names, opens the game, keeps its settings, and plays Stage, VS and Battle with
+the same logic state as the Linux build in all 190 reports each. A finished VS match saves the same recording,
+byte for byte. The port's own tests pass (`tools/build/windows.py --test`). A Windows and a Linux player meet online,
+either one hosting, and rewind with equal final hashes (`tools/routes/online_meeting_test.py --windows friend`, `host`).
+The one difference seen in a picture is text the game draws in the system's font. With SDL's Vulkan driver
+turned off, a VS match is drawn without lighting.
+
+Gap: real Windows, sound that is heard, a controller, first-run setup by hand, and lighting or sprite looks on a computer without Vulkan.
+Design: `docs/plans/0144-windows-build.md`.
+
 ### S015 — Representative gameplay conformance
 
 Missing capability: pass the bounded Stage Mode restoration scenario in
@@ -385,9 +399,8 @@ runtime evidence. The first remote Linux and Browser runs passed at
 Android, and macOS ARM64 package run passed at `34216452485`.
 
 Gap: Android device/runtime qualification remains open; the Android package
-and local Cuttlefish evidence are recorded in S013 and S019. Windows is the
-comparison baseline rather than an intended shipping host and is therefore
-inapplicable to this port's current delivery goals.
+and local Cuttlefish evidence are recorded in S013 and S019. Windows is
+built and tested locally, not in CI (S026).
 
 ### S021 — Browser native/JIT delivery
 

@@ -9,10 +9,9 @@
 #include <stdlib.h>
 #include <string.h>
 #if !defined(__EMSCRIPTEN__) && !defined(LF2_TEST_SPARSE_MEMORY)
-#include <sys/mman.h>
-#ifndef MAP_NORESERVE
-#define MAP_NORESERVE 0
-#endif
+#include "host_pages.h"
+
+#define ADDRESS_SPACE UINT64_C(0x100000000)
 #endif
 
 typedef struct GuestAllocation {
@@ -35,6 +34,17 @@ static void memory_failure(const char *operation, uint32_t address, size_t size)
     abort();
 }
 
+static int commit_span(uint32_t address, uint32_t size)
+{
+#if defined(__EMSCRIPTEN__) || defined(LF2_TEST_SPARSE_MEMORY)
+    (void)address;
+    (void)size;
+    return 0;
+#else
+    return host_pages_commit(g_mem + address, size);
+#endif
+}
+
 void guest_memory_init(void)
 {
     if (initialized) memory_failure("memory already initialized", 0, 0);
@@ -42,10 +52,8 @@ void guest_memory_init(void)
     memory.sparse = x86p_sparse_create();
     if (!memory.sparse) memory_failure("sparse address map allocation failed", 0, 0);
 #else
-    const size_t address_space = UINT64_C(0x100000000);
-    void *host = mmap(NULL, address_space, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
-    if (host == MAP_FAILED) memory_failure("contiguous address reservation failed", 0, address_space);
-    g_mem = host;
+    g_mem = host_pages_reserve(ADDRESS_SPACE);
+    if (!g_mem) memory_failure("contiguous address reservation failed", 0, ADDRESS_SPACE);
     memory.host = g_mem;
     memory.size = UINT32_MAX;
 #endif
@@ -65,7 +73,7 @@ void guest_memory_shutdown(void)
         allocations = next;
     }
 #if !defined(__EMSCRIPTEN__) && !defined(LF2_TEST_SPARSE_MEMORY)
-    if (munmap(g_mem, UINT64_C(0x100000000)) != 0) memory_failure("address release failed", 0, 0);
+    host_pages_release(g_mem, ADDRESS_SPACE);
 #endif
     memory = (X86pMem){0};
     g_mem = NULL;
@@ -78,7 +86,7 @@ void guest_memory_map(uint32_t address, uint32_t size)
         memory_failure("invalid allocation span", address, size);
     GuestAllocation *allocation = calloc(1, sizeof *allocation);
     if (!memory.sparse) {
-        if (!allocation) memory_failure("host allocation failed", address, size);
+        if (!allocation || !commit_span(address, size)) memory_failure("host allocation failed", address, size);
         *allocation = (GuestAllocation){.next = allocations, .host = NULL, .address = address, .size = size};
         allocations = allocation;
         guest_journal_track(address, size);

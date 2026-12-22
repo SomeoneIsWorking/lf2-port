@@ -17,6 +17,20 @@
 #define LF2_EXPECTED_EXE_CRC32 0x937da83cu
 #endif
 
+/* Absolute, with '/' between names on every system. */
+static char *canonical_path(const char *path, char output[GAME_DATA_PATH_CAPACITY])
+{
+#ifdef _WIN32
+    struct stat status;
+    if (stat(path, &status) != 0 || !_fullpath(output, path, GAME_DATA_PATH_CAPACITY)) return NULL;
+    for (char *at = output; *at; ++at)
+        if (*at == '\\') *at = '/';
+    return output;
+#else
+    return realpath(path, output);
+#endif
+}
+
 static int regular_file(const char *path)
 {
     struct stat status;
@@ -135,7 +149,7 @@ int game_data_validate_executable(const char *executable, GameData *result)
     }
 
     char canonical[GAME_DATA_PATH_CAPACITY];
-    if (!realpath(executable, canonical)) {
+    if (!canonical_path(executable, canonical)) {
         snprintf(result->error, sizeof result->error, "%s: %s", executable, strerror(errno));
         return 0;
     }

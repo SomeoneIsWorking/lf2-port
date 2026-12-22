@@ -6,7 +6,7 @@
 
 #include <stdlib.h>
 
-#if defined(__EMSCRIPTEN__) || defined(LF2_TEST_SPARSE_MEMORY) || defined(_WIN32)
+#if defined(__EMSCRIPTEN__) || defined(LF2_TEST_SPARSE_MEMORY)
 
 int guest_journal_start(GuestSpanFilter tracked)
 {
@@ -58,16 +58,10 @@ void guest_journal_track(uint32_t address, uint32_t size)
 
 #else
 
-#include <errno.h>
-#include <signal.h>
+#include "host_pages.h"
+
 #include <stdatomic.h>
 #include <string.h>
-#include <sys/mman.h>
-#include <unistd.h>
-
-#ifndef MAP_NORESERVE
-#define MAP_NORESERVE 0
-#endif
 
 #define ADDRESS_SPACE UINT64_C(0x100000000)
 /* Pre-images kept at once: the rollback window's writes, VRAM included, with room to spare. */
@@ -87,31 +81,16 @@ static uint32_t *entry_page;
 static _Atomic uint64_t tail;
 static uint64_t head;
 static uint64_t open_from;
-static struct sigaction previous_segv;
-static struct sigaction previous_bus;
-
-static void fatal(const char *message)
-{
-    const ssize_t ignored = write(STDERR_FILENO, message, strlen(message));
-    (void)ignored;
-    abort();
-}
 
 static uint8_t *page_host(uint32_t page)
 {
     return g_mem + ((uint64_t)page << page_shift);
 }
 
-/* Async-signal-safe: the fault handler protects pages too. */
-static void protect(uint32_t page, int prot)
+/* Safe inside a write fault, which protects pages too. */
+static void protect(uint32_t page, int writable)
 {
-    if (mprotect(page_host(page), page_size, prot) == 0) return;
-    char message[] = "guest-journal: mprotect failed, errno 000\n";
-    const int error = errno;
-    message[sizeof message - 3] = (char)('0' + error % 10);
-    message[sizeof message - 4] = (char)('0' + error / 10 % 10);
-    message[sizeof message - 5] = (char)('0' + error / 100 % 10);
-    fatal(message);
+    host_pages_protect(page_host(page), page_size, writable);
 }
 
 /* Keeps a clean page's pre-image and makes it writable. 0 for a page the journal does not track. */
@@ -124,41 +103,20 @@ static int record(uint32_t page)
         if (state == PAGE_WRITTEN) return 1;
     }
     const uint64_t sequence = atomic_fetch_add(&tail, 1);
-    if (sequence - head >= capacity) fatal("guest-journal: more pages written than the journal holds\n");
+    if (sequence - head >= capacity) host_pages_fatal("guest-journal: more pages written than the journal holds\n");
     const uint64_t slot = sequence % capacity;
     memcpy(images + (slot << page_shift), page_host(page), page_size);
     entry_page[slot] = page;
-    protect(page, PROT_READ | PROT_WRITE);
+    protect(page, 1);
     atomic_store(&page_state[page], PAGE_WRITTEN);
     return 1;
 }
 
-static void chain(const struct sigaction *previous, int signal, siginfo_t *info, void *context)
+static int on_write_fault(const void *host)
 {
-    if (previous->sa_flags & SA_SIGINFO) {
-        previous->sa_sigaction(signal, info, context);
-        return;
-    }
-    if (previous->sa_handler == SIG_IGN || previous->sa_handler == SIG_DFL) {
-        /* The faulting write runs again under the default action and is reported as itself. */
-        sigaction(signal, previous, NULL);
-        return;
-    }
-    previous->sa_handler(signal);
-}
-
-static void on_fault(int signal, siginfo_t *info, void *context)
-{
-    const uintptr_t address = (uintptr_t)info->si_addr;
+    const uintptr_t address = (uintptr_t)host;
     const uintptr_t base = (uintptr_t)g_mem;
-    if (address >= base && address - base < ADDRESS_SPACE && record((uint32_t)((address - base) >> page_shift))) return;
-    chain(signal == SIGBUS ? &previous_bus : &previous_segv, signal, info, context);
-}
-
-static void *reserve(uint64_t bytes)
-{
-    void *host = mmap(NULL, bytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
-    return host == MAP_FAILED ? NULL : host;
+    return address >= base && address - base < ADDRESS_SPACE && record((uint32_t)((address - base) >> page_shift));
 }
 
 static void track_span(uint32_t address, uint32_t size, const uint8_t *host, void *context)
@@ -175,28 +133,22 @@ int guest_journal_start(GuestSpanFilter tracked)
         lf2_log_writef(LF2_LOG_WARNING, "guest-journal", "guest memory is not one contiguous reservation");
         return 0;
     }
-    const long size = sysconf(_SC_PAGESIZE);
-    if (size <= 0 || (size & (size - 1)) != 0) {
-        lf2_log_writef(LF2_LOG_WARNING, "guest-journal", "unusable host page size %ld", size);
+    page_size = host_pages_size();
+    if (!page_size) {
+        lf2_log_writef(LF2_LOG_WARNING, "guest-journal", "unusable host page size");
         return 0;
     }
-    page_size = (uint32_t)size;
     page_shift = (uint32_t)__builtin_ctz(page_size);
     capacity = CAPACITY_BYTES >> page_shift;
-    if (!page_state) page_state = reserve(ADDRESS_SPACE >> page_shift);
-    if (!images) images = reserve(CAPACITY_BYTES);
-    if (!entry_page) entry_page = reserve(capacity * sizeof *entry_page);
+    if (!page_state) page_state = host_pages_reserve(ADDRESS_SPACE >> page_shift);
+    if (!images) images = host_pages_reserve(CAPACITY_BYTES);
+    if (!entry_page) entry_page = host_pages_reserve(capacity * sizeof *entry_page);
     if (!page_state || !images || !entry_page) {
         lf2_log_writef(LF2_LOG_WARNING, "guest-journal", "cannot reserve the journal's %llu MB",
                        (unsigned long long)(CAPACITY_BYTES >> 20));
         return 0;
     }
-    struct sigaction action;
-    memset(&action, 0, sizeof action);
-    action.sa_sigaction = on_fault;
-    action.sa_flags = SA_SIGINFO | SA_NODEFER;
-    sigemptyset(&action.sa_mask);
-    if (sigaction(SIGSEGV, &action, &previous_segv) != 0 || sigaction(SIGBUS, &action, &previous_bus) != 0) {
+    if (!host_pages_watch_writes(on_write_fault)) {
         lf2_log_writef(LF2_LOG_WARNING, "guest-journal", "cannot install the write fault handler");
         return 0;
     }
@@ -213,11 +165,10 @@ void guest_journal_stop(void)
     active = 0;
     for (uint64_t page = 0; page < (ADDRESS_SPACE >> page_shift); page++) {
         if (atomic_load(&page_state[page]) == PAGE_UNTRACKED) continue;
-        protect((uint32_t)page, PROT_READ | PROT_WRITE);
+        protect((uint32_t)page, 1);
         atomic_store(&page_state[page], PAGE_UNTRACKED);
     }
-    sigaction(SIGSEGV, &previous_segv, NULL);
-    sigaction(SIGBUS, &previous_bus, NULL);
+    host_pages_unwatch_writes();
     head = open_from = 0;
     atomic_store(&tail, 0);
 }
@@ -240,7 +191,7 @@ void guest_journal_track(uint32_t address, uint32_t size)
     /* A page an earlier span shares is already tracked, and may hold this interval's pre-image. */
     for (uint64_t page = first; page <= last; page++) {
         if (atomic_load(&page_state[page]) != PAGE_UNTRACKED) continue;
-        protect((uint32_t)page, PROT_READ);
+        protect((uint32_t)page, 0);
         atomic_store(&page_state[page], PAGE_CLEAN);
     }
 }
@@ -265,7 +216,7 @@ uint64_t guest_journal_mark(void)
     const uint64_t end = atomic_load(&tail);
     for (uint64_t sequence = open_from; sequence < end; sequence++) {
         const uint32_t page = entry_page[sequence % capacity];
-        protect(page, PROT_READ);
+        protect(page, 0);
         atomic_store(&page_state[page], PAGE_CLEAN);
     }
     open_from = end;
@@ -275,12 +226,12 @@ uint64_t guest_journal_mark(void)
 void guest_journal_rewind(uint64_t mark, GuestPageVisitor restored, void *context)
 {
     const uint64_t end = atomic_load(&tail);
-    if (mark < head || mark > end) fatal("guest-journal: rewind to a mark the journal no longer holds\n");
+    if (mark < head || mark > end) host_pages_fatal("guest-journal: rewind to a mark the journal no longer holds\n");
     for (uint64_t sequence = end; sequence-- > mark;) {
         const uint64_t slot = sequence % capacity;
         const uint32_t page = entry_page[slot];
         if (atomic_load(&page_state[page]) == PAGE_CLEAN) {
-            protect(page, PROT_READ | PROT_WRITE);
+            protect(page, 1);
             atomic_store(&page_state[page], PAGE_WRITTEN);
         }
         memcpy(page_host(page), images + (slot << page_shift), page_size);
@@ -288,7 +239,7 @@ void guest_journal_rewind(uint64_t mark, GuestPageVisitor restored, void *contex
     for (uint64_t sequence = mark; sequence < end; sequence++) {
         const uint32_t page = entry_page[sequence % capacity];
         if (atomic_load(&page_state[page]) != PAGE_WRITTEN) continue;
-        protect(page, PROT_READ);
+        protect(page, 0);
         atomic_store(&page_state[page], PAGE_CLEAN);
         const uint32_t address = page << page_shift;
         lf2_jit_invalidate(address, page_size);

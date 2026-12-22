@@ -14,6 +14,20 @@ import zlib
 from pathlib import Path
 
 
+def program_path(binary: Path, path: Path) -> str:
+    """`path` as `binary` names it: Wine shows this machine's files to a Windows program as drive Z."""
+    return f"Z:{path}" if binary.suffix == ".exe" else str(path)
+
+
+def named_path(text: str) -> Path:
+    """The file a program named, whichever system it is built for."""
+    return Path(text.strip().removeprefix("Z:").replace("\\", "/"))
+
+
+def user_data(binary: Path, config: Path) -> dict[str, str]:
+    return {**os.environ, "LF2_TEST_USER_DATA": program_path(binary, config)}
+
+
 def run(
     binary: Path,
     selection: Path,
@@ -22,10 +36,9 @@ def run(
     *,
     staged: bool = False,
 ) -> subprocess.CompletedProcess[str]:
-    environment = dict(os.environ)
-    environment["XDG_CONFIG_HOME"] = str(config)
+    environment = user_data(binary, config)
     result = subprocess.run(
-        [str(binary), *(["--staged"] if staged else []), str(selection)],
+        [str(binary), *(["--staged"] if staged else []), program_path(binary, selection)],
         text=True,
         capture_output=True,
         env=environment,
@@ -116,9 +129,9 @@ def main() -> int:
     (data / "data.txt").write_text("file: data/fixture.dat\n", encoding="ascii")
     (data / "fixture.dat").write_bytes(b"asset")
     direct = run(binary, executable, config, True)
-    assert Path(direct.stdout.strip()) == executable
+    assert named_path(direct.stdout) == executable
     directory = run(binary, source, config, True)
-    assert Path(directory.stdout.strip()) == executable
+    assert named_path(directory.stdout) == executable
 
     nested = root / "nested.zip"
     with zipfile.ZipFile(nested, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -126,14 +139,14 @@ def main() -> int:
         archive.writestr("Install/LF2/data/data.txt", b"file: data/fixture.dat\n")
         archive.writestr("Install/LF2/data/fixture.dat", b"asset")
     nested_result = run(binary, nested, config, True)
-    assert Path(nested_result.stdout.strip()).name.lower() == "lf2.exe"
-    assert Path(nested_result.stdout.strip()).is_file()
+    assert named_path(nested_result.stdout).name.lower() == "lf2.exe"
+    assert named_path(nested_result.stdout).is_file()
     repeated_result = run(binary, nested, config, True)
-    assert Path(repeated_result.stdout.strip()) == Path(nested_result.stdout.strip())
+    assert named_path(repeated_result.stdout) == named_path(nested_result.stdout)
     assert not list(config.rglob("*.preparing"))
     assert not list(config.rglob("*.previous"))
 
-    accepted = Path(nested_result.stdout.strip())
+    accepted = named_path(nested_result.stdout)
     with zipfile.ZipFile(nested, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("Broken/LF2/lf2.exe", b"fixture")
         archive.writestr("Broken/LF2/data/data.txt", b"file: data/missing.dat\n")
@@ -169,7 +182,7 @@ def main() -> int:
     installer = root / "LF2_v2.0a.exe"
     make_installer(installer, installer_files)
     installer_result = run(binary, installer, config, True)
-    installed_executable = Path(installer_result.stdout.strip())
+    installed_executable = named_path(installer_result.stdout)
     assert installed_executable.read_bytes() == b"fixture"
     assert (installed_executable.parent / "data" / "copy.dat").read_bytes() == b"asset"
 
@@ -198,14 +211,14 @@ def main() -> int:
     staged_installer = staged_root / "installer.exe"
     shutil.copy2(installer, staged_installer)
     staged_result = run(binary, staged_installer, config, True, staged=True)
-    staged_executable = Path(staged_result.stdout.strip())
+    staged_executable = named_path(staged_result.stdout)
     assert staged_executable.parent == staged_root / "prepared"
     assert staged_executable.read_bytes() == b"fixture"
 
     aliased_staged_root = root / "android-staging-alias"
     aliased_staged_root.symlink_to(staged_root, target_is_directory=True)
     aliased_staged_result = run(binary, aliased_staged_root / "installer.exe", config, True, staged=True)
-    aliased_staged_executable = Path(aliased_staged_result.stdout.strip())
+    aliased_staged_executable = named_path(aliased_staged_result.stdout)
     assert aliased_staged_executable.resolve() == (staged_root / "prepared" / "lf2.exe").resolve()
     assert aliased_staged_executable.read_bytes() == b"fixture"
 
@@ -217,7 +230,7 @@ def main() -> int:
         archive.writestr("Install/LF2/data/data.txt", b"file: data/fixture.dat\n")
         archive.writestr("Install/LF2/data/fixture.dat", b"asset")
     staged_zip_result = run(binary, staged_zip, config, True, staged=True)
-    staged_zip_executable = Path(staged_zip_result.stdout.strip())
+    staged_zip_executable = named_path(staged_zip_result.stdout)
     assert staged_zip_executable.parent == staged_zip_root / "prepared" / "Install" / "LF2"
     assert staged_zip_executable.read_bytes() == b"fixture"
 
@@ -233,7 +246,8 @@ def main() -> int:
     kept.parent.mkdir()
 
     def copy(expected: int) -> None:
-        result = subprocess.run([str(binary), "--copy", str(source / "lf2.exe"), str(kept)], check=False)
+        result = subprocess.run([str(binary), "--copy", program_path(binary, source / "lf2.exe"),
+                                 program_path(binary, kept)], env=user_data(binary, config), check=False)
         assert result.returncode == expected
 
     copy(0)
@@ -259,7 +273,8 @@ def main() -> int:
     first = root / "launcher-first" / "game"
     first.parent.mkdir()
     for _ in range(2):
-        subprocess.run([str(binary), "--copy", str(source / "lf2.exe"), str(first), str(played)], check=True)
+        subprocess.run([str(binary), "--copy", program_path(binary, source / "lf2.exe"), program_path(binary, first),
+                        program_path(binary, played)], env=user_data(binary, config), check=True)
         assert (first / "recording" / "old.lfr").read_bytes() == b"old match"
         (played / "data" / "control.txt").write_bytes(b"changed since")
         assert (first / "data" / "control.txt").read_bytes() == b"my keys"
@@ -268,12 +283,12 @@ def main() -> int:
     own = config / "lf2-port" / "lf2.cfg"
     own.parent.mkdir(parents=True, exist_ok=True)
     own.write_bytes(b"lighting=off\ngame_dir=/somewhere\n")
-    environment = {**os.environ, "XDG_CONFIG_HOME": str(config)}
+    environment = user_data(binary, config)
     folder = root / "launcher-settings"
     folder.mkdir()
 
     def bring(directory: Path) -> None:
-        subprocess.run([str(binary), "--bring-settings", str(directory)], env=environment, check=True)
+        subprocess.run([str(binary), "--bring-settings", program_path(binary, directory)], env=environment, check=True)
 
     bring(folder)
     assert (folder / "lf2.cfg").read_bytes() == own.read_bytes()

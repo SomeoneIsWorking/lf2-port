@@ -187,6 +187,20 @@ static void toggle_fullscreen(void)
     follow_fullscreen();
 }
 
+/* SDL's GPU renderer on a backend the port has shaders for. Asked for by name alone, SDL takes the
+ * first backend its own shaders fit: on Windows that is Direct3D 12, where the port has none. */
+static SDL_Renderer *create_gpu_renderer(SDL_Window *window)
+{
+    const SDL_PropertiesID wanted = SDL_CreateProperties();
+    SDL_SetPointerProperty(wanted, SDL_PROP_RENDERER_CREATE_WINDOW_POINTER, window);
+    SDL_SetStringProperty(wanted, SDL_PROP_RENDERER_CREATE_NAME_STRING, SDL_GPU_RENDERER);
+    SDL_SetBooleanProperty(wanted, SDL_PROP_RENDERER_CREATE_GPU_SHADERS_SPIRV_BOOLEAN, true);
+    SDL_SetBooleanProperty(wanted, SDL_PROP_RENDERER_CREATE_GPU_SHADERS_MSL_BOOLEAN, true);
+    SDL_Renderer *renderer = SDL_CreateRendererWithProperties(wanted);
+    SDL_DestroyProperties(wanted);
+    return renderer;
+}
+
 static void h_CreateWindowExA(void)
 {
     hw.win_w = (int)ARG(6);
@@ -235,9 +249,9 @@ static void h_CreateWindowExA(void)
      * moment the frame started being lit.
      *
      * Asked for, then checked: if the GPU backend is not there (an old driver, a machine
-     * with no Vulkan/Metal/D3D12) the port falls back to SDL's choice and says so, and
+     * with no Vulkan or Metal) the port falls back to SDL's choice and says so, and
      * engine_init reports that the lighting cannot run rather than pretending it did. */
-    hw.renderer = SDL_CreateRenderer(hw.window, SDL_GPU_RENDERER);
+    hw.renderer = create_gpu_renderer(hw.window);
     if (!hw.renderer) {
         lf2_log_writef(LF2_LOG_INFO, "win32",
                        "video: the '%s' renderer is unavailable (%s) -- falling back to "

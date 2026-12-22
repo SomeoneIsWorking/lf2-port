@@ -1,3 +1,4 @@
+#include "test_environment.h"
 #include "bindings.h"
 #include "config.h"
 
@@ -25,7 +26,7 @@
 int main(int argc, char **argv)
 {
     CHECK(argc == 3);
-    CHECK(setenv("LF2_CONFIG", argv[2], 1) == 0);
+    CHECK(test_set_environment("LF2_CONFIG", argv[2]));
 
     if (strcmp(argv[1], "read") == 0) {
         config_load();

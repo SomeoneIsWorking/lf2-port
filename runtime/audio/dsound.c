@@ -18,7 +18,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <sys/stat.h>
 #include <unistd.h>
 
 #define ARG(n) LD32(R(ESP) + 4 + 4 * (n))
@@ -93,14 +92,13 @@ static void mix_dump_open(void)
      * (LF2_AUDIO_DUMP_MIX=scratch/wav/mix.wav ./run.sh) aimed at a directory that does
      * not exist, fopen failed, and the run recorded nothing while looking fine. */
     {
-        char dirs[512];
-        snprintf(dirs, sizeof dirs, "%s", path);
-        for (char *q = dirs + 1; *q; q++)
-            if (*q == '/') {
-                *q = 0;
-                mkdir(dirs, 0777);
-                *q = '/';
-            }
+        char directory[512];
+        snprintf(directory, sizeof directory, "%s", path);
+        char *leaf = strrchr(directory, '/');
+        if (leaf && leaf != directory) {
+            *leaf = 0;
+            SDL_CreateDirectory(directory);
+        }
     }
     mix_dump = fopen(path, "wb");
     if (!mix_dump) {

@@ -8,7 +8,11 @@
 
 #include <dirent.h>
 #include <errno.h>
+#ifdef _WIN32
+#include <windows.h>
+#else
 #include <signal.h>
+#endif
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
@@ -61,12 +65,25 @@ static const char SHARED_SCRATCH[] = "data/temporary.txt";
 static const char SCRATCH_PREFIX[] = "temporary.";
 static char scratch_path[1024];
 
+static int process_is_gone(long pid)
+{
+#ifdef _WIN32
+    HANDLE process = OpenProcess(SYNCHRONIZE, FALSE, (DWORD)pid);
+    if (!process) return GetLastError() == ERROR_INVALID_PARAMETER;
+    const int ended = WaitForSingleObject(process, 0) == WAIT_OBJECT_0;
+    CloseHandle(process);
+    return ended;
+#else
+    return kill((pid_t)pid, 0) != 0 && errno == ESRCH;
+#endif
+}
+
 static int owner_is_gone(const char *name)
 {
     char *end = NULL;
     const long pid = strtol(name + sizeof SCRATCH_PREFIX - 1, &end, 10);
     if (end == name + sizeof SCRATCH_PREFIX - 1 || strcmp(end, ".txt") != 0 || pid <= 0) return 0;
-    return kill((pid_t)pid, 0) != 0 && errno == ESRCH;
+    return process_is_gone(pid);
 }
 
 int lf2_paths_set_scratch_directory(const char *directory)
@@ -97,7 +114,9 @@ static int stays_in_game_folder(const char *path)
     if (!path[0] || path[0] == '/' || strchr(path, ':')) return 0;
     for (const char *part = path; part; part = strchr(part, '/')) {
         if (*part == '/') ++part;
-        if (part[0] == '.' && part[1] == '.' && (part[2] == '/' || part[2] == 0)) return 0;
+        /* Windows drops the dots and spaces a name ends in, so ".. " climbs there too. */
+        const size_t dots = strspn(part, ". ");
+        if (dots >= 2 && (part[dots] == '/' || part[dots] == 0)) return 0;
     }
     return 1;
 }
@@ -186,6 +205,11 @@ char *lf2_read_text(const char *host_path, size_t *length)
 
 FILE *lf2_open_translated(const char *host_path, char **backing)
 {
+#ifdef _WIN32
+    /* The game's own text mode. */
+    *backing = NULL;
+    return fopen(host_path, "r");
+#else
     size_t length = 0;
     char *buffer = lf2_read_text(host_path, &length);
     if (!buffer) return NULL;
@@ -196,4 +220,5 @@ FILE *lf2_open_translated(const char *host_path, char **backing)
     }
     *backing = buffer;
     return stream;
+#endif
 }

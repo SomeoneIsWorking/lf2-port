@@ -11,7 +11,9 @@ frame both reached.
 Each is in its own network namespace joined by one cable that delays and drops packets, so late
 inputs must rewind and resimulate frames. `--walled`: the host's firewall drops every datagram it did
 not ask for, as a home router does, so the friend gets through only once a lab Nostr relay has carried
-its reply to the host. The namespaces belong to a user namespace of this user's, so nothing needs root.
+its reply to the host. `--windows host|friend|both` runs that player as the Windows program under Wine,
+each with a Wine folder of its own, since Wine's sockets belong to the namespace its server started in.
+The namespaces belong to a user namespace of this user's, so nothing needs root.
 """
 
 from __future__ import annotations
@@ -26,7 +28,9 @@ import sys
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "build"))
 from runtime_log import payload_line
+from windows import DEFAULT_BUILD, PROGRAM, wine_environment
 
 
 HOST_ADDRESS = "10.88.0.1/24"
@@ -215,6 +219,13 @@ def played(log: Path, reports: int) -> bool:
     return len(final_hashes(log)) >= reports
 
 
+def windows_player(machine: Machine, folder: Path, env: dict[str, str]) -> dict[str, str]:
+    """`env` for the Windows program on `machine`, its Wine set up in `folder`."""
+    wine = {name: value for name, value in wine_environment(folder, machine.prefix).items()
+            if name.startswith("WINE")}
+    return {**env, **wine, **{name: f"Z:{env[name]}" for name in ("LF2_CONFIG", "LF2_DUMP_DIR")}}
+
+
 def stop(process: subprocess.Popen[bytes]) -> None:
     if process.poll() is None:
         process.kill()
@@ -230,6 +241,8 @@ def main() -> int:
     parser.add_argument("--leaving-game", choices=sorted(LEAVING_MENU),
                         help="a decoy listed ahead of the host's game leaves while the friend is on a row")
     parser.add_argument("--host-in-match", action="store_true", help="the host hosts from a match of its own")
+    parser.add_argument("--windows", choices=("host", "friend", "both"),
+                        help="this player runs the Windows program under Wine")
     options = parser.parse_args()
     reports = IDLE_REPORTS if options.host_in_match else REPORTS
     if not in_user_namespace():
@@ -243,10 +256,15 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
     env.update(SDL_AUDIODRIVER="dummy", LF2_WINDOW="hidden", LF2_QUIT_AFTER="100000", LF2_COOP_TRACK="1")
-    command = [str(build / "lf2"), "lf2.exe"]
+    windows = {"both": ("host", "friend"), None: ()}.get(options.windows, (options.windows,))
+    windows_program = Path(os.environ.get("WINDOWS_PROGRAM") or DEFAULT_BUILD / PROGRAM).resolve()
+    commands = {name: ["wine", str(windows_program), "lf2.exe"] if name in windows else [str(build / "lf2"), "lf2.exe"]
+                for name in ("host", "friend")}
 
     processes: list[subprocess.Popen[bytes]] = []
     helpers: list[subprocess.Popen[bytes]] = []
+    # Each machine its own user data.
+    homes = {name: out / f"{name}-home" for name in ("host", "friend")}
     host, friend = Machine(), Machine()
     machines = [host, friend]
     expected_path = "connected directly"
@@ -269,8 +287,6 @@ def main() -> int:
                                        "--decoy" if options.leaving_game else "--hold"],
                                       out, os.environ.copy(), out / "held.log"))
             friend_port = HELD_PORT
-        # Each machine its own user data.
-        homes = {name: out / f"{name}-home" for name in ("host", "friend")}
         for home in homes.values():
             home.mkdir(exist_ok=True)
         settings = {}
@@ -292,9 +308,14 @@ def main() -> int:
         if options.leaving_game or options.held_listing:
             menu = LEAVING_MENU[options.leaving_game] if options.leaving_game else HELD_MENU
             friend_pad = ",".join(menu + FRIEND_MATCH) + "," + FRIEND_MOVES
-        processes.append(host.start(command, game, {**env, **frames("host"), **MACHINES["host"], "LF2_VIRTUAL_PAD": host_pad,
-                                                                "LF2_CONFIG": str(settings["host"]),
-                                                                "XDG_CONFIG_HOME": str(homes["host"])}, host_log))
+        pads = {"host": host_pad, "friend": friend_pad}
+        environments = {name: {**env, **frames(name), **MACHINES[name], "LF2_VIRTUAL_PAD": pads[name],
+                               "LF2_CONFIG": str(settings[name]), "XDG_CONFIG_HOME": str(homes[name])}
+                        for name in ("host", "friend")}
+        for name, machine in (("host", host), ("friend", friend)):
+            if name in windows:
+                environments[name] = windows_player(machine, homes[name], environments[name])
+        processes.append(host.start(commands["host"], game, environments["host"], host_log))
         deadline = time.monotonic() + DEADLINE_S
         while INVITE not in online_lines(host_log):
             if time.monotonic() >= deadline or processes[0].poll() is not None:
@@ -302,11 +323,8 @@ def main() -> int:
                 return 1
             time.sleep(0.2)
         print("  ok    the host made an invite code")
-        processes.append(friend.start(command, friends_copy(game, out / "friend-game"),
-                                      {**env, **frames("friend"), **MACHINES["friend"], "LF2_VIRTUAL_PAD": friend_pad,
-                                                                    "LF2_CONFIG": str(settings["friend"]),
-                                                                    "XDG_CONFIG_HOME": str(homes["friend"])},
-                                      friend_log))
+        processes.append(friend.start(commands["friend"], friends_copy(game, out / "friend-game"),
+                                      environments["friend"], friend_log))
         while time.monotonic() < deadline and not (played(host_log, reports) and played(friend_log, reports)):
             if any(process.poll() is not None for process in processes):
                 break
@@ -358,6 +376,9 @@ def main() -> int:
     finally:
         for process in processes:
             stop(process)
+        for name in windows:
+            subprocess.run(["wineserver", "-k"], env={**os.environ, "WINEPREFIX": str(homes[name] / "wine")},
+                           check=False)
         for helper in helpers:
             helper.terminate()
             helper.wait()

@@ -8,6 +8,7 @@
 #include "options.h"
 #include "packet.h"
 #include "paths.h"
+#include "port_identity.h"
 #include "rmlui.h"
 #include "script.h"
 #include "session_inputs.h"
@@ -21,7 +22,6 @@
 #include <lucent/p2p/http_directory.h>
 #include <lucent/p2p/nostr_directory.h>
 #include <lucent/p2p/reliable_link.h>
-#include <lucent/platform.h>
 #include <lucent/rollback/session.h>
 #include <lucent/worker.h>
 
@@ -793,18 +793,13 @@ class Online {
         }
         std::string error;
         const std::optional<lucent::content::Sha256> executable = lucent::content::sha256_file("lf2.exe", error);
-        const std::optional<std::filesystem::path> self = lucent::platform::executable_path();
-        std::optional<lucent::content::Sha256> port;
-        if (self) {
-            port = lucent::content::sha256_file(*self, error);
-        }
-        if (!executable || !port) {
+        if (!executable) {
             lf2_log_writef(LF2_LOG_ERROR, "online", "cannot identify this game for a session: %s", error.c_str());
             problem_ = "This game cannot identify itself";
             return false;
         }
         executable_ = *executable;
-        port_ = *port;
+        std::ranges::copy(lf2_port_identity, port_.begin());
         version_ = hex(std::span<const std::uint8_t>{port_.data(), 8});
         identified_ = true;
         return true;

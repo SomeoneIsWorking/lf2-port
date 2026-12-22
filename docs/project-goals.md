@@ -73,7 +73,7 @@ Contributing state items: S001–S003, S006–S011, S014–S015, S022–S024.
 
 ## G003 — Deliver lawful, portable desktop and Android releases
 
-Linux, macOS, and Android packages launch without a terminal, guide the player
+Linux, Windows, macOS, and Android packages launch without a terminal, guide the player
 to their own game files, store configuration in OS user data, and contain no
 unlicensed LF2 content.
 
@@ -85,7 +85,7 @@ Success conditions:
 - Zero-argument `./run.sh` is a slim locked-environment launcher for the live
   native/JIT product and works from a fresh clone with documented native
   dependencies and player-owned game files.
-- AppImage, macOS, and Android first-run setup accept the exact executable,
+- AppImage, Windows, macOS, and Android first-run setup accept the exact executable,
   original installer, complete tree, or one bounded nested ZIP as supported by
   the platform, validate the full install, and preserve a previous valid choice
   on failure.

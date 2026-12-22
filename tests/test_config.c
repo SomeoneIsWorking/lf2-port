@@ -1,4 +1,5 @@
 #include "config.h"
+#include "test_environment.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -16,8 +17,8 @@
 int main(int argc, char **argv)
 {
     CHECK(argc == 3);
-    CHECK(unsetenv("LF2_CONFIG") == 0);
-    CHECK(setenv("XDG_CONFIG_HOME", argv[2], 1) == 0);
+    CHECK(test_set_environment("LF2_CONFIG", ""));
+    CHECK(test_set_environment(TEST_USER_DATA_VARIABLE, argv[2]));
     if (strcmp(argv[1], "write") == 0) {
         CHECK(config_set("game_dir", "/games/Little Fighter 2 v2.0a"));
         CHECK(config_save());
@@ -40,6 +41,6 @@ int main(int argc, char **argv)
     snprintf(file, sizeof file, "%s/lf2.cfg", directory);
     CHECK(remove(file) == 0);
     CHECK(rmdir(directory) == 0);
-    puts("config: XDG path and space-preserving values passed");
+    puts("config: user data path and space-preserving values passed");
     return 0;
 }

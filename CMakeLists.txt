@@ -17,6 +17,12 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 enable_testing()
 
+# The build tree as a test program names it: Wine shows the building machine's files as drive Z.
+set(LF2_TEST_ROOT "${CMAKE_BINARY_DIR}")
+if(WIN32 AND CMAKE_CROSSCOMPILING)
+    set(LF2_TEST_ROOT "Z:${CMAKE_BINARY_DIR}")
+endif()
+
 # Lucent is the one process logger. It owns timestamping, channel formatting, sink/file routing,
 # and cross-thread serialization; LF2's narrow bridge accepts explicit complete records from
 # product call sites. The variables remain in LF2's diagnostics namespace.
@@ -63,16 +69,22 @@ target_link_libraries(lf2_diagnostics PUBLIC lucent::lucent)
 # three-run, 270-second script became 20 assertions in a millisecond, and gained a walk across
 # every on-screen pixel that the script had never done.
 
-if(ANDROID OR EMSCRIPTEN)
+# Where no system FFmpeg can be counted on, the decoder is linked in.
+if(ANDROID OR EMSCRIPTEN OR WIN32)
+    set(LF2_LINKS_FFMPEG ON)
     set(LF2_MUSIC_DECODER runtime/audio/music_decode_libav.c)
 else()
     set(LF2_MUSIC_DECODER runtime/audio/music_decode_process.c)
 endif()
 
+set(LF2_GUEST_MEMORY_SOURCES runtime/cpu/guest_memory.c runtime/cpu/guest_journal.c)
+if(NOT EMSCRIPTEN)
+    list(APPEND LF2_GUEST_MEMORY_SOURCES runtime/cpu/host_pages.c)
+endif()
+
 set(LF2_NATIVE_RUNTIME_SOURCES
     runtime/cpu/guest.c
-    runtime/cpu/guest_journal.c
-    runtime/cpu/guest_memory.c
+    ${LF2_GUEST_MEMORY_SOURCES}
     runtime/cpu/guest_arena.c
     runtime/win32/guest_heap.c
     runtime/video/surface_memory.c
@@ -213,24 +225,24 @@ if(TARGET x86port_runtime)
     target_link_libraries(lf2 PRIVATE x86port_runtime)
 endif()
 
-add_executable(test_jit_calls tests/test_jit_calls.c runtime/cpu/jit_executor.c runtime/cpu/guest_memory.c runtime/cpu/guest_journal.c)
+add_executable(test_jit_calls tests/test_jit_calls.c runtime/cpu/jit_executor.c ${LF2_GUEST_MEMORY_SOURCES})
 target_include_directories(test_jit_calls PRIVATE
     runtime/cpu runtime/win32 runtime/overrides runtime/app runtime/log)
 target_link_libraries(test_jit_calls PRIVATE x86port_runtime lf2_diagnostics lf2_environment)
 add_test(NAME jit_calls COMMAND test_jit_calls)
 
-add_executable(test_guest_memory tests/test_guest_memory.c runtime/cpu/guest_memory.c runtime/cpu/guest_journal.c runtime/cpu/guest_arena.c)
+add_executable(test_guest_memory tests/test_guest_memory.c ${LF2_GUEST_MEMORY_SOURCES} runtime/cpu/guest_arena.c)
 target_compile_definitions(test_guest_memory PRIVATE LF2_TEST_SPARSE_MEMORY=1)
 target_include_directories(test_guest_memory PRIVATE runtime/cpu runtime/app runtime/log)
 target_link_libraries(test_guest_memory PRIVATE x86port_runtime lf2_diagnostics lf2_environment)
 add_test(NAME guest_memory COMMAND test_guest_memory)
 
-add_executable(test_guest_journal tests/test_guest_journal.c runtime/cpu/guest_memory.c runtime/cpu/guest_journal.c)
+add_executable(test_guest_journal tests/test_guest_journal.c ${LF2_GUEST_MEMORY_SOURCES})
 target_include_directories(test_guest_journal PRIVATE runtime/cpu runtime/app runtime/log)
 target_link_libraries(test_guest_journal PRIVATE x86port_runtime lf2_diagnostics lf2_environment)
 add_test(NAME guest_journal COMMAND test_guest_journal)
 
-add_executable(test_gdi_bitmap tests/test_gdi_bitmap.c runtime/win32/gdi_bitmap.c runtime/cpu/guest_memory.c runtime/cpu/guest_journal.c)
+add_executable(test_gdi_bitmap tests/test_gdi_bitmap.c runtime/win32/gdi_bitmap.c ${LF2_GUEST_MEMORY_SOURCES})
 target_compile_definitions(test_gdi_bitmap PRIVATE LF2_TEST_SPARSE_MEMORY=1)
 target_include_directories(test_gdi_bitmap PRIVATE runtime/cpu runtime/app runtime/log runtime/win32)
 target_link_libraries(test_gdi_bitmap PRIVATE SDL3::SDL3 x86port_runtime lf2_diagnostics lf2_environment)
@@ -286,11 +298,21 @@ if(TARGET lucent::online)
                                runtime/ui/online_ui.cpp)
     target_link_libraries(lf2 PRIVATE lucent::online)
     target_compile_definitions(lf2 PRIVATE LF2_ONLINE=1)
+    find_package(Python3 COMPONENTS Interpreter REQUIRED)
+    set(LF2_PORT_IDENTITY "${CMAKE_BINARY_DIR}/gen/lf2_port_identity.c")
+    file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/gen")
+    add_custom_target(port_identity
+        COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/tools/build/port_identity.py"
+                --processor ${CMAKE_SYSTEM_PROCESSOR} --output "${LF2_PORT_IDENTITY}"
+        BYPRODUCTS "${LF2_PORT_IDENTITY}"
+        COMMENT "Identifying the sources for online play")
+    target_sources(lf2 PRIVATE "${LF2_PORT_IDENTITY}")
+    add_dependencies(lf2 port_identity)
 endif()
 
-if(ANDROID OR EMSCRIPTEN)
+if(LF2_LINKS_FFMPEG)
     if(NOT LF2_FFMPEG_ROOT)
-        message(FATAL_ERROR "Android/Web builds require LF2_FFMPEG_ROOT from the shared web/android prefix")
+        message(FATAL_ERROR "this platform links FFmpeg: LF2_FFMPEG_ROOT must name its pinned prefix")
     endif()
     find_path(LF2_LIBAV_INCLUDE libavformat/avformat.h PATHS "${LF2_FFMPEG_ROOT}/include"
               NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH REQUIRED)
@@ -333,11 +355,19 @@ if(EMSCRIPTEN)
     set_target_properties(lf2 PROPERTIES SUFFIX ".js")
 endif()
 
+if(WIN32)
+    enable_language(RC)
+    target_sources(lf2 PRIVATE platforms/windows/lf2.rc)
+    # No console window beside the game, and no second lf2.exe when it is put in the game's folder.
+    set_target_properties(lf2 PROPERTIES WIN32_EXECUTABLE ON OUTPUT_NAME LF2-Port)
+    target_link_libraries(lf2 PRIVATE bcrypt)
+endif()
+
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set_target_properties(lf2 PROPERTIES INSTALL_RPATH "$ORIGIN")
 endif()
 
-if(NOT ANDROID)
+if(NOT ANDROID AND NOT WIN32)
     install(TARGETS lf2 RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
     install(DIRECTORY stages DESTINATION ${CMAKE_INSTALL_BINDIR})
     install(FILES platforms/freedesktop/io.github.SomeoneIsWorking.lf2-port.desktop
@@ -378,7 +408,7 @@ add_executable(test_config tests/test_config.c runtime/app/config.c runtime/app/
 target_include_directories(test_config PRIVATE runtime/app)
 target_link_libraries(test_config PRIVATE lucent::lucent)
 target_compile_options(test_config PRIVATE -Wall -Wextra)
-set(LF2_CONFIG_TEST_DIR "${CMAKE_BINARY_DIR}/test-config")
+set(LF2_CONFIG_TEST_DIR "${LF2_TEST_ROOT}/test-config")
 add_test(NAME config_write COMMAND test_config write ${LF2_CONFIG_TEST_DIR})
 add_test(NAME config_read COMMAND test_config read ${LF2_CONFIG_TEST_DIR})
 set_tests_properties(config_read PROPERTIES DEPENDS config_write)
@@ -388,7 +418,7 @@ target_include_directories(test_game_data PRIVATE runtime/app)
 target_compile_definitions(test_game_data PRIVATE
     LF2_EXPECTED_EXE_SIZE=17u LF2_EXPECTED_EXE_CRC32=0xe4158afcu)
 target_compile_options(test_game_data PRIVATE -Wall -Wextra)
-add_test(NAME game_data COMMAND test_game_data ${CMAKE_BINARY_DIR}/test-game-data)
+add_test(NAME game_data COMMAND test_game_data ${LF2_TEST_ROOT}/test-game-data)
 
 add_executable(test_keyboard tests/test_keyboard.c runtime/input/keyboard.c)
 target_include_directories(test_keyboard PRIVATE runtime/input)

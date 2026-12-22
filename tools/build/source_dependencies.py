@@ -55,6 +55,14 @@ WEB_PORT = SourceDependency(
 )
 
 
+TARGET_PLATFORM = SourceDependency(
+    name="target-platform",
+    repository="https://github.com/SomeoneIsWorking/target-platform.git",
+    revision="6af98fc77fd03734e9722df8740290ae09fde0fc",
+    marker="target_platform/provision.py",
+)
+
+
 class DependencyError(RuntimeError):
     """A pinned checkout is absent, mutable, or not the declared dependency."""
 
@@ -221,6 +229,11 @@ def resolve_runtime_dependencies(
         dependency.name: resolve_checkout(root, dependency, environment)
         for dependency in RUNTIME_DEPENDENCIES
     }
+
+
+def resolve_target_platform(root: Path, environment: Mapping[str, str] = os.environ) -> Path:
+    """The pinned Windows toolchain and libraries, only for the Windows builder."""
+    return resolve_checkout(root, TARGET_PLATFORM, environment)
 
 
 def resolve_web_dependency(root: Path, environment: Mapping[str, str] = os.environ) -> Path:
