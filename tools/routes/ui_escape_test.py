@@ -98,7 +98,7 @@ def run_inside_xvfb(build: Path, game: Path) -> int:
                 wait_for_text(
                     RUN_LOG, "rmlui menu command: escape=1 start=0 active=0", 5.0
                 )
-                xdotool("mousemove", "--window", window, "400", "219")
+                xdotool("mousemove", "--window", window, "470", "153")
                 xdotool("click", "1")
                 wait_for_text(RUN_LOG, "rmlui page: settings", 5.0)
                 xdotool("key", "Escape")

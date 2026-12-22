@@ -139,7 +139,7 @@ def main() -> int:
     assert "state.presentation.note_touch();" in touch_input
     settings_ui = (ROOT / "runtime" / "ui" / "settings_ui.cpp").read_text()
     menu_document = (ROOT / "runtime" / "ui" / "menu_document.cpp").read_text()
-    assert '"quit", "quit_supported")' in menu_document
+    assert '"quit", "quit_supported",' in menu_document
     assert "M.quit_supported = false;" in settings_ui
     dsound = (ROOT / "runtime" / "audio" / "dsound.c").read_text()
     assert "SDL_PauseAudioStreamDevice(stream);" in dsound

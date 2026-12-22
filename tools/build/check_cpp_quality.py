@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import subprocess
 import sys
@@ -119,6 +120,25 @@ def check_format() -> int:
     return result.returncode
 
 
+def changed_files() -> set[Path]:
+    """Everything that differs from origin/main, committed or not."""
+    def git(*arguments: str) -> str:
+        return subprocess.run(["git", "-C", str(ROOT), *arguments], capture_output=True, text=True, check=True).stdout
+
+    base = git("merge-base", "HEAD", "origin/main").strip()
+    names = git("diff", "--name-only", base) + git("ls-files", "--others", "--exclude-standard")
+    return {ROOT / name for name in names.splitlines()}
+
+
+def tidy_sources() -> list[Path]:
+    """The changed sources; hosted CI, which has no change of its own to compare, checks them all."""
+    sources = [*ADOPTED_C_TIDY_SOURCES, *cpp_sources()]
+    if os.environ.get("CI"):
+        return sources
+    changed = changed_files()
+    return [source for source in sources if source in changed]
+
+
 def check_tidy(build: Path) -> int:
     clang_tidy = require("clang-tidy")
     compile_commands = build / "compile_commands.json"
@@ -136,7 +156,9 @@ def check_tidy(build: Path) -> int:
             raise SystemExit("xcrun returned an empty macOS SDK path for clang-tidy")
         extra_args = ["--extra-arg=-isysroot", f"--extra-arg={sdk}"]
     failed = False
-    for source in [*ADOPTED_C_TIDY_SOURCES, *cpp_sources()]:
+    sources = tidy_sources()
+    print(f"clang-tidy: {len(sources)} source(s)", flush=True)
+    for source in sources:
         result = subprocess.run(
             [
                 clang_tidy,

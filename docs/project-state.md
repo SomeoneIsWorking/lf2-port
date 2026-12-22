@@ -60,7 +60,7 @@ preserving the native entry, HLE, override, and host subsystem boundaries.
 
 ### S024 — Port menu
 
-Escape or Start opens the menu over any screen, in the look of LF2's pre-fight popup. Settings (Display,
+Escape or Start opens the menu over any screen, as LF2's pre-fight popup during a match. Settings (Display,
 Lighting, Sprites, Controls), Cheats, Play online and Open games open as pages in the Character
 Selection look, with fighter portraits read from the player's files. Shown at 780x360, 794x550,
 390x844, 1600x900 and 1920x1080 with a scripted controller, a real X11 mouse and keyboard, and X11

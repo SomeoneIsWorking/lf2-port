@@ -17,7 +17,7 @@ compares complete state and writes with the separately built test oracle.
 ## Focused boundary validation
 
 `ctest` is the gate. From a configured build directory it runs the product unit
-tests plus the source-policy, structure, clang-format and clang-tidy checks;
+tests plus the source-policy, structure, clang-format and clang-tidy checks (clang-tidy reads only the sources changed since `origin/main`; hosted CI reads all);
 `uv run --frozen python tools/build/check_source_policy.py` and
 `uv run --frozen python tools/build/check_structure.py` run the two repository
 checks on their own. None of them runs the game.

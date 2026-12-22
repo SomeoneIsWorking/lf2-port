@@ -10,7 +10,7 @@ namespace lf2::ui {
 namespace {
 
 constexpr std::array<MenuPage, 9> PAGES = {{
-    {"menu", "", "Menu", ""},
+    {"menu", "", "Menu", "freeze"},
     {"settings", "menu", "Settings", "dennis"},
     {"display", "settings", "Display", "henry"},
     {"lighting", "settings", "Lighting", "firen"},

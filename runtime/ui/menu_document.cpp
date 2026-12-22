@@ -53,17 +53,18 @@ std::string on_off(const std::string &variable)
 
 std::string first_page()
 {
-    std::string rows = menu_choice("Continue", "continue", "close");
-    rows += menu_choice("Drop out", "drop-out", "drop_out", "can_drop && local_play");
-    rows += menu_choice("Leave match", "leave-match", "leave_match", "in_match && local_play");
-    rows += menu_open_choice("Settings", "settings");
-    rows += menu_open_choice("Cheats", "cheats", "local_play");
+    std::string rows = menu_choice("Continue", "continue", "close", {}, "Back to the game.");
+    rows += menu_choice("Drop out", "drop-out", "drop_out", "can_drop && local_play",
+                        "This player leaves the match; the others play on.");
+    rows += menu_choice("Leave match", "leave-match", "leave_match", "in_match && local_play", "End this match.");
+    rows += menu_open_choice("Settings", "settings", {}, "Display, lighting, sprites and controls.");
+    rows += menu_open_choice("Cheats", "cheats", "local_play", "Secret fighters, and tricks for a match.");
 #ifdef LF2_ONLINE
-    rows += menu_open_choice("Play online", "online");
+    rows += menu_open_choice("Play online", "online", {}, "Host a game, or join a friend's.");
 #endif
-    rows += menu_choice("Check for updates", "check-updates", "update", "updates");
-    rows += menu_choice("Quit game", "quit-game", "quit", "quit_supported");
-    return "<popup data-if=\"page == 'menu'\"><inner>" + rows + "</inner></popup>";
+    rows += menu_choice("Check for updates", "check-updates", "update", "updates", "Look for a newer version.");
+    rows += menu_choice("Quit game", "quit-game", "quit", "quit_supported", "Close Little Fighter 2.");
+    return rows;
 }
 
 std::string settings_page()
@@ -210,15 +211,17 @@ std::string menu_document()
 {
     std::string document = "<rml><head><style>";
     document.append(reinterpret_cast<const char *>(lf2_menu_rcss), lf2_menu_rcss_len);
-    document += "</style></head><body data-model=\"settings\">" + first_page() +
-                "<sheet data-if=\"page != 'menu'\" data-class-previewing=\"previewing\"><heading>{{title}}<span "
+    document += "</style></head><body data-model=\"settings\">"
+                "<sheet data-class-popup=\"page == 'menu' && in_match\" "
+                "data-class-previewing=\"previewing\"><heading>{{title}}<span "
                 "class=\"parent\" "
                 "data-if=\"parent_title != ''\"> ({{parent_title}})</span></heading>"
                 "<columns><aside><face><img data-attr-src=\"portrait\"/></face>"
                 "<div class=\"help\">{{help}}</div></aside>";
-    document += menu_pane("settings", settings_page()) + menu_pane("display", display_page()) +
-                menu_pane("lighting", lighting_page()) + menu_pane("sprites", sprites_page()) +
-                menu_pane("controls", controls_page()) + menu_pane("cheats", cheats_page());
+    document += menu_pane("menu", first_page()) + menu_pane("settings", settings_page()) +
+                menu_pane("display", display_page()) + menu_pane("lighting", lighting_page()) +
+                menu_pane("sprites", sprites_page()) + menu_pane("controls", controls_page()) +
+                menu_pane("cheats", cheats_page());
 #ifdef LF2_ONLINE
     document += OnlinePage::markup();
 #endif

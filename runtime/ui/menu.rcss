@@ -1,6 +1,6 @@
-/* The port menu, drawn the way LF2 draws its own menus: the pre-fight popup's double blue frame
- * for the first page, the Character Selection sheet with its label bands and black wells for the
- * rest. Colours are read off the game's own frames. 794x550dp is the game's screen. */
+/* The port menu, drawn the way LF2 draws its own menus: the Character Selection sheet with its
+ * label bands and black wells, and over a match the pre-fight popup's double blue frame. Its lettering is the game's too: labels in pixel type, each face only at the size it was made
+ * for (tools/build/pixel_font.py), and values in the face the game draws its values in. Colours are read off the game's own frames. 794x550dp is the game's screen. */
 *, *:before, *:after { box-sizing: border-box; }
 body {
     display: flex;
@@ -10,34 +10,12 @@ body {
     width: 100%;
     height: 100%;
     padding: 20dp 24dp;
-    font-family: lf2menu;
-    font-size: 16dp;
+    font-family: lf2value;
+    font-size: 14dp;
     color: #ffffff;
 }
 
-/* ---- the first page: the pre-fight popup ---- */
-popup {
-    display: block;
-    flex: 0 1 auto;
-    min-height: 0;
-    width: 320dp;
-    max-width: 100%;
-    padding: 9dp;
-    border: 2dp #334da4;
-    border-radius: 12dp;
-    background-color: #20316f;
-    overflow: hidden auto;
-}
-popup inner {
-    display: block;
-    padding: 8dp;
-    border-radius: 5dp;
-    background-color: #334da4;
-}
-popup .choice { color: #95bdff; }
-popup .choice:focus { color: #ffffff; background-color: #5a77d8; }
-
-/* ---- the other pages: the selection sheet ---- */
+/* ---- the selection sheet ---- */
 sheet {
     display: flex;
     flex-flow: column;
@@ -55,9 +33,10 @@ heading {
     flex: 0 0 auto;
     padding-bottom: 12dp;
     text-align: center;
+    font-family: lf2title;
     font-size: 25dp;
 }
-heading .parent { font-size: 15dp; color: #95bdff; }
+heading .parent { font-family: lf2label; font-size: 13dp; color: #95bdff; }
 columns { display: flex; flex: 1 1 auto; min-height: 0; }
 aside { display: flex; flex-flow: column; flex: 0 0 150dp; margin-right: 14dp; min-height: 0; }
 face { display: block; flex: 0 0 150dp; width: 150dp; height: 150dp; background-color: #000000; }
@@ -79,14 +58,13 @@ pane { display: block; flex: 1 1 auto; min-width: 0; min-height: 0; overflow: hi
 row { display: flex; align-items: center; min-height: 32dp; margin-bottom: 4dp; focus: auto; tab-index: auto; }
 .choice {
     justify-content: center;
-    font-size: 17dp;
+    font-family: lf2choice;
+    font-size: 18dp;
     text-align: center;
     color: #5a77d8;
 }
-sheet .choice { font-size: 19dp; min-height: 36dp; }
+sheet .choice { min-height: 36dp; }
 .choice:focus { color: #ffffff; background-color: #3b4e8e; }
-.danger { color: #f08a8a; }
-popup .danger { color: #ffb0b0; }
 
 .field name {
     display: block;
@@ -95,7 +73,8 @@ popup .danger { color: #ffb0b0; }
     line-height: 32dp;
     padding-right: 8dp;
     text-align: right;
-    font-size: 14dp;
+    font-family: lf2label;
+    font-size: 13dp;
     white-space: nowrap;
     overflow: hidden;
     background-color: #000c53;
@@ -108,7 +87,7 @@ popup .danger { color: #ffb0b0; }
     height: 32dp;
     background-color: #000000;
     color: #95bdff;
-    font-size: 14dp;
+    font-size: 15dp;
 }
 value { display: block; flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; overflow: hidden; }
 value.number { flex: 0 0 52dp; }
@@ -139,6 +118,21 @@ input.range sliderbar { width: 12dp; height: 20dp; margin-top: 6dp; background-c
 .field:focus input.range sliderbar { background-color: #ffffff; }
 input.range sliderarrowdec, input.range sliderarrowinc { width: 0; height: 0; }
 
+/* ---- the first page over a match: the pre-fight popup, so the fight stays in view ---- */
+sheet.popup {
+    flex: 0 1 auto;
+    width: 320dp;
+    max-width: 100%;
+    padding: 9dp;
+    border: 2dp #334da4;
+    border-radius: 12dp;
+    background-color: #20316f;
+}
+sheet.popup heading, sheet.popup aside, sheet.popup .short-help { display: none; }
+sheet.popup columns { padding: 8dp; border-radius: 5dp; background-color: #334da4; }
+sheet.popup .choice { min-height: 32dp; color: #95bdff; }
+sheet.popup .choice:focus { color: #ffffff; background-color: #5a77d8; }
+
 /* ---- what the buttons do ---- */
 hints {
     display: flex;
@@ -150,6 +144,7 @@ hints {
     padding: 0 6dp;
     border-radius: 5dp;
     background-color: #000c53;
+    font-family: lf2label;
     font-size: 13dp;
     color: #95bdff;
 }
@@ -161,6 +156,7 @@ cap.wide { width: 40dp; }
 cap img { display: block; width: 100%; height: 100%; }
 cap letter {
     display: block;
+    font-family: lf2value;
     position: absolute;
     left: 0;
     right: 0;
@@ -181,7 +177,7 @@ scrollbarhorizontal { height: 0; }
 /* a phone held sideways, or a narrow window: the picture gives its room to the rows */
 @media (max-height: 440dp) {
     body { padding: 8dp 12dp; }
-    heading { padding-bottom: 6dp; font-size: 20dp; }
+    heading { padding-bottom: 6dp; font-family: lf2choice; font-size: 18dp; }
     sheet { padding: 8dp 10dp; flex: 1 1 auto; }
     aside { display: none; }
     .short-help { display: block; flex: 0 0 auto; margin-top: 4dp; padding: 4dp 9dp; }

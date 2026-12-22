@@ -56,8 +56,16 @@ extern "C" {
 
 /* The menu's font face, compiled in by CMakeLists.txt. */
 extern "C" {
-extern const unsigned char lf2_font_menu[];
-extern const unsigned int lf2_font_menu_len;
+extern const unsigned char lf2_font_label[];
+extern const unsigned int lf2_font_label_len;
+extern const unsigned char lf2_font_choice[];
+extern const unsigned int lf2_font_choice_len;
+extern const unsigned char lf2_font_title[];
+extern const unsigned int lf2_font_title_len;
+extern const unsigned char lf2_font_sans[];
+extern const unsigned int lf2_font_sans_len;
+extern const unsigned char lf2_font_fallback[];
+extern const unsigned int lf2_font_fallback_len;
 }
 
 using lf2::ui::menu_focused;
@@ -435,6 +443,27 @@ static void focus_hovered()
 
 /* ---- the C API ---- */
 
+/* The families menu.rcss names: the game's pixel lettering for labels, and the face its own values
+ * are drawn in. The fallback covers arrows and other players' names. */
+static void load_fonts()
+{
+    struct Face {
+        const char *family;
+        const unsigned char *bytes;
+        unsigned int size;
+        bool fallback;
+    };
+    const Face faces[] = {{"lf2label", lf2_font_label, lf2_font_label_len, false},
+                          {"lf2choice", lf2_font_choice, lf2_font_choice_len, false},
+                          {"lf2title", lf2_font_title, lf2_font_title_len, false},
+                          {"lf2value", lf2_font_sans, lf2_font_sans_len, false},
+                          {"lf2fallback", lf2_font_fallback, lf2_font_fallback_len, true}};
+    for (const Face &face : faces) {
+        Rml::LoadFontFace(Rml::Span<const Rml::byte>(face.bytes, face.size), face.family, Rml::Style::FontStyle::Normal,
+                          Rml::Style::FontWeight::Auto, face.fallback);
+    }
+}
+
 int rmlui_init(SDL_Renderer *r, SDL_Window *w)
 {
     if (g_ctx) return 1;
@@ -449,8 +478,7 @@ int rmlui_init(SDL_Renderer *r, SDL_Window *w)
         lf2_log_writef(LF2_LOG_INFO, "settings_ui", "rmlui: Rml::Initialise failed\n");
         return 0;
     }
-    Rml::LoadFontFace(Rml::Span<const Rml::byte>((const Rml::byte *)lf2_font_menu, lf2_font_menu_len), "lf2menu",
-                      Rml::Style::FontStyle::Normal);
+    load_fonts();
 
     g_ctx = Rml::CreateContext("settings", Rml::Vector2i(640, 480));
     if (!g_ctx) {

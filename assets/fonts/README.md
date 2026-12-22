@@ -1,6 +1,6 @@
 # Fonts
 
-Three faces, shipped **unmodified**, and all are compiled into the binary rather than looked
+Three faces shipped **unmodified** and three pixel faces made from one of them, all compiled into the binary rather than looked
 up at runtime (`CMakeLists.txt` turns each into a byte array). There is no font search and no
 fallback: a port whose text silently changes depending on what the host happens to have
 installed is a port whose screenshots cannot be compared.
@@ -9,12 +9,16 @@ installed is a port whose screenshots cannot be compared.
 |---|---|---|
 | `LiberationSans-Regular.ttf` | the game's GDI text (`TextOutA`) | proportional, and metrically compatible with Arial — the face Windows would have used for a device context's default font, which is what the game's own layout was sized against |
 | `LiberationMono-Regular.ttf` | the game's own 8×16 bitmap-sheet text | that text is drawn on a **fixed 8-pixel cell**, so it needs a monospaced face; a proportional one clips inside the cell |
-| `DejaVuSans.ttf` | the port menu (`runtime/ui/menu.rcss`) | the game's own menu labels are drawn in Verdana; this is the freely licensed face with the same wide shapes |
+| `LF2Menu-Label.ttf`, `LF2Menu-Choice.ttf`, `LF2Menu-Title.ttf` | the port menu's labels, choices and titles (`runtime/ui/menu.rcss`) | the game's own menu lettering is small unsmoothed Verdana, enlarged with its art; `tools/build/pixel_font.py` makes these from DejaVu Sans, the free face with the same shapes, at 13, 18 and 25 pixels |
+| `DejaVuSans.ttf` | arrows and other players' names in the port menu, and the source of the pixel faces | covers what the other faces lack |
+
+The port menu draws its values and help text in `LiberationSans-Regular.ttf`, as the game draws its own.
 
 ## Licence
 
 DejaVu Sans is under the Bitstream Vera and Arev licences — `LICENSE-DejaVu.txt` — which allow
-redistribution inside a program with that notice.
+redistribution inside a program with that notice, and modified copies under another name, which the
+pixel faces carry.
 
 The Liberation faces are **SIL Open Font License 1.1** — `LICENSE-Liberation.txt`, copied here as the licence
 requires. Redistribution is explicitly permitted:

@@ -524,7 +524,11 @@ file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/gen)
 set(LF2_FONT_SOURCES "")
 lf2_embed_bytes(lf2_font_sans ${CMAKE_SOURCE_DIR}/assets/fonts/LiberationSans-Regular.ttf LF2_FONT_SOURCES)
 lf2_embed_bytes(lf2_font_mono ${CMAKE_SOURCE_DIR}/assets/fonts/LiberationMono-Regular.ttf LF2_FONT_SOURCES)
-lf2_embed_bytes(lf2_font_menu ${CMAKE_SOURCE_DIR}/assets/fonts/DejaVuSans.ttf LF2_FONT_SOURCES)
+# The port menu: tools/build/pixel_font.py's three pixel faces, and DejaVu for what they lack.
+lf2_embed_bytes(lf2_font_label ${CMAKE_SOURCE_DIR}/assets/fonts/LF2Menu-Label.ttf LF2_FONT_SOURCES)
+lf2_embed_bytes(lf2_font_choice ${CMAKE_SOURCE_DIR}/assets/fonts/LF2Menu-Choice.ttf LF2_FONT_SOURCES)
+lf2_embed_bytes(lf2_font_title ${CMAKE_SOURCE_DIR}/assets/fonts/LF2Menu-Title.ttf LF2_FONT_SOURCES)
+lf2_embed_bytes(lf2_font_fallback ${CMAKE_SOURCE_DIR}/assets/fonts/DejaVuSans.ttf LF2_FONT_SOURCES)
 # The port menu's style sheet, embedded like the faces.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/runtime/ui/menu.rcss)
 lf2_embed_bytes(lf2_menu_rcss ${CMAKE_SOURCE_DIR}/runtime/ui/menu.rcss LF2_FONT_SOURCES)

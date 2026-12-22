@@ -28,9 +28,9 @@ X-Men Legends II, Little Fighter 2 and zelda3d-revamped.
 
 ## The design, 2026-12-22
 
-- The first page is LF2's own pre-fight popup: a double blue frame with one centred column of
-  choices. It sits over the running match, which stays visible around it.
-- Every other page is LF2's Character Selection sheet: navy panel, label bands and black value
+- Over a match, the first page is LF2's own pre-fight popup: a double blue frame with one centred
+  column of choices, with the fight visible around it.
+- Every other page, and the first page outside a match, is LF2's Character Selection sheet: navy panel, label bands and black value
   wells, a fighter's portrait read at run time from the player's own files, and the help text of the
   selected row under it.
 - Pages: Settings opens Display, Lighting, Sprites and Controls; Cheats and Play online open from
@@ -39,6 +39,8 @@ X-Men Legends II, Little Fighter 2 and zelda3d-revamped.
   while it is made (asked for 2026-12-22). It is drawn by the game's own sprite passes.
 - The Sprites page starts with a Preset row (asked for 2026-12-22): Original, Smooth, Contour, Outlined,
   Comic, Soft and Chunky. Changing a row below it makes a Custom look, kept while presets are tried.
+- Lettering follows the game: labels, choices and titles in pixel type made at the game's label sizes
+  (`tools/build/pixel_font.py`), values and help text in the face the game draws its values in.
 - Button hints use the `port-assets` glyphs of the device last used. The menu scales with the window
   and the display, and the touch buttons hide while it is open.
 - Owners: `runtime/ui/menu_document` (pages and rows), `menu_navigation` (page tree and focus),
