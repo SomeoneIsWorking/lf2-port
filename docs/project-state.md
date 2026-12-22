@@ -216,6 +216,11 @@ as the launcher does, sets itself up from the original installer. Its APK and ma
 Release run `51116544003` published `v0.4.1`, the security fix for online play (issue 0145), from `0303411`. Its
 checksums match and its AppImage reaches the mode menu; its APK and macOS app have not been run.
 
+Release run `51127593070` published `v0.5.1` (one code and public relays, plan 0146; launcher settings, issue
+0147) from `8aff22b`. Checksums match; hosting from the published AppImage makes an invite code and holds
+TLS connections to all five public relays, with no code in its log. Its APK and macOS app have not been run.
+`v0.5.0` published nothing: Lucent used `std::format`, which the release image's library lacks.
+
 Gap: issue #100's real Metal acceptance and the representative macOS
 gameplay/release gate remain open despite the passing native/quality CI job.
 
