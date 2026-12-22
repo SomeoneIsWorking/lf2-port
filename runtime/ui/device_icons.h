@@ -4,7 +4,8 @@
 
 #include <stdint.h>
 
-enum { DEVICE_ICON_SIZE = 22 };
+/* The drawing fills the square's width and its middle twelve rows. */
+enum { DEVICE_ICON_SIZE = 20 };
 
 /* The pre-fight overlay borrows the HUD panel signal while drawing its Stage/Difficulty
  * controls, but it is not a player HUD. Keep that screen policy beside the icon boundary so

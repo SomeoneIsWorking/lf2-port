@@ -385,6 +385,10 @@ static void device_icon_draw(const Surface *s, int x, int y, int dev)
     device_icon_paint(s->pixels, s->w, s->h, s->pitch, x, y, dev);
 }
 
+/* Above the health bar's left end: the only part of a panel with room for the icon, clear of the team
+ * marker and the portrait. */
+enum { HUD_ICON_X = 56, HUD_ICON_Y = -2 };
+
 static void hud_device_labels(const Surface *s)
 {
     if (!device_icon_hud_visible(panel_hud_up(), panel_overlay_up())) return;
@@ -392,7 +396,7 @@ static void hud_device_labels(const Surface *s)
         const int dev = device_for_player(i);
         if (dev < 0) continue; /* a computer, or nobody claimed it */
         const int off = hud_offset_x(s->w, (i >> 2) * 54 + 54);
-        device_icon_draw(s, (i & 3) * 198 + off - 1, (i >> 2) * 54 - 1, dev);
+        device_icon_draw(s, (i & 3) * 198 + off + HUD_ICON_X, (i >> 2) * 54 + HUD_ICON_Y, dev);
     }
 }
 
