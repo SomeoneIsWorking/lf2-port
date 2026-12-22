@@ -1,4 +1,5 @@
-#pragma once
+#ifndef LF2_TOUCH_PRESENTATION_STATE_H
+#define LF2_TOUCH_PRESENTATION_STATE_H
 
 namespace lf2::touch {
 
@@ -25,3 +26,5 @@ class PresentationState {
 };
 
 } // namespace lf2::touch
+
+#endif

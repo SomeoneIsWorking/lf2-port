@@ -80,7 +80,10 @@ static void decrypt_dump(void)
     }
     char b[65536];
     size_t got;
-    while ((got = fread(b, 1, sizeof b, in)) > 0) fwrite(b, 1, got, out);
+    do {
+        got = fread(b, 1, sizeof b, in);
+        if (got) fwrite(b, 1, got, out);
+    } while (got == sizeof b);
     fclose(in);
     fclose(out);
 }
@@ -95,19 +98,19 @@ static int decrypt_file(const char *source, const char *destination)
     char *buffer = lf2_read_text(source, &size);
     if (!buffer) return 0;
 
-    FILE *output = fopen(destination, "w");
-    if (!output) {
-        free(buffer);
-        return 0;
-    }
-
     unsigned key_index = HEADER % KEYLEN;
     /* Decrypt into memory and write once: the loop used to put a byte through fputc and its
      * FILE locking each time, which measured as real seconds across a boot's ~150 files.
      * The bytes are the same; only the buffering changed. */
-    char *out = malloc(size > HEADER ? size - HEADER : 0);
+    const size_t payload = size > HEADER ? size - HEADER : 0;
+    char *out = malloc(payload ? payload : 1);
+    FILE *output = out ? fopen(destination, "w") : NULL;
+    if (!output) {
+        free(out);
+        free(buffer);
+        return 0;
+    }
     int ok = 1;
-    if (!out && size > HEADER) return 0;
     size_t produced = 0;
     for (size_t i = HEADER; i < size; ++i) {
         const int value = ((int)(unsigned char)buffer[i] - (int)(unsigned char)KEY[key_index]) & 0xff;
@@ -121,7 +124,7 @@ static int decrypt_file(const char *source, const char *destination)
     if (!ok) return 0;
 
     ++decrypt_files;
-    decrypt_bytes += (long)(size > HEADER ? size - HEADER : 0);
+    decrypt_bytes += (long)payload;
     return 1;
 }
 

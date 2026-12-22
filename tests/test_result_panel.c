@@ -15,7 +15,9 @@ static void eq(const char *what, int got, int want)
 }
 
 static int blit(long frame, int view, int l, int t, int w, int h)
-{ return result_panel_blit_offset(frame, view, l, t, l + w, t + h, w, h, 0, 0, w, h); }
+{
+    return result_panel_blit_offset(frame, view, l, t, l + w, t + h, w, h, 0, 0, w, h);
+}
 
 int main(void)
 {

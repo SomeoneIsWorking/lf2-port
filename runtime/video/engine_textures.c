@@ -22,14 +22,14 @@
 enum { TEXTURE_CAPACITY = 512 };
 
 typedef struct {
-    uint32_t pixels;
     const void *host;
+    SDL_GPUTexture *texture;
+    uint32_t pixels;
     int keyed;
     uint32_t key_lo, key_hi;
     int w, h;
     uint32_t content;
     int dirty;
-    SDL_GPUTexture *texture;
 } EngineTexture;
 
 static SDL_GPUDevice *device;

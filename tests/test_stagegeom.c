@@ -47,9 +47,18 @@ static int layers(void *ctx, const char *name, int *span, int *stage_width)
 {
     (void)ctx;
     *stage_width = 2400;
-    if (strcmp(name, "hill1.bmp") == 0) { *span = 1204; return 1; }
-    if (strcmp(name, "sky.bmp")   == 0) { *span = 800;  return 1; }
-    if (strcmp(name, "flat.bmp")  == 0) { *span = 794;  return 1; }
+    if (strcmp(name, "hill1.bmp") == 0) {
+        *span = 1204;
+        return 1;
+    }
+    if (strcmp(name, "sky.bmp") == 0) {
+        *span = 800;
+        return 1;
+    }
+    if (strcmp(name, "flat.bmp") == 0) {
+        *span = 794;
+        return 1;
+    }
     return 0;
 }
 
@@ -85,8 +94,7 @@ int main(int argc, char **argv)
          * mtllib, o, usemtl and s -- four lines this loader does not read -- twice, once per
          * solid, because the same model is loaded twice. A loader that silently ignored them
          * would report 0 here and look identical. */
-        ok("the OBJ lines this loader does not read were COUNTED, not hidden",
-           g.skipped_lines == 8);
+        ok("the OBJ lines this loader does not read were COUNTED, not hidden", g.skipped_lines == 8);
 
         /* THE DEPTH CAME FROM THE GAME'S OWN LAYER. 1606/410. */
         eqf("solid 1 took hill1.bmp's derived depth", g.v[0].depth, 1606.0f / 410.0f);
@@ -119,25 +127,22 @@ int main(int argc, char **argv)
      *      failures is silent, and a loader that accepted them would produce a stage that is
      *      subtly wrong rather than one that does not load. ---- */
     {
-        const struct { const char *name, *must_mention; } bad[] = {
-            { "Bad_Unknown_Key",   "not a key this format has" },
-            { "Bad_No_Depth",      "needs both a model and a depth" },
-            { "Bad_Missing_Layer", "has no layer named" },
-            { "Bad_Flat_Layer",    "NO derivable depth" },
-            { "Bad_Unclosed",      "ends inside a solid" },
-            { "Bad_Outside",       "outside any solid" },
-            { "Bad_No_Model_File", "cannot be opened" },
+        const struct {
+            const char *name, *must_mention;
+        } bad[] = {
+            {"Bad_Unknown_Key", "not a key this format has"}, {"Bad_No_Depth", "needs both a model and a depth"},
+            {"Bad_Missing_Layer", "has no layer named"},      {"Bad_Flat_Layer", "NO derivable depth"},
+            {"Bad_Unclosed", "ends inside a solid"},          {"Bad_Outside", "outside any solid"},
+            {"Bad_No_Model_File", "cannot be opened"},
         };
         for (unsigned i = 0; i < sizeof bad / sizeof bad[0]; i++) {
             const int r = stagegeom_load(dir, bad[i].name, layers, NULL, &g);
             char what[192];
             snprintf(what, sizeof what, "%s is REFUSED", bad[i].name);
             ok(what, r == 0);
-            snprintf(what, sizeof what, "%s says why (mentions \"%s\")",
-                     bad[i].name, bad[i].must_mention);
+            snprintf(what, sizeof what, "%s says why (mentions \"%s\")", bad[i].name, bad[i].must_mention);
             ok(what, strstr(g.error, bad[i].must_mention) != NULL);
-            if (r == 0 && !strstr(g.error, bad[i].must_mention))
-                printf("        it said: %s\n", g.error);
+            if (r == 0 && !strstr(g.error, bad[i].must_mention)) printf("        it said: %s\n", g.error);
             stagegeom_free(&g);
         }
     }

@@ -126,14 +126,14 @@ std::string controls_page()
     for (int b = 0; b < B_N; ++b) {
         const std::string id = binding_action_id(b);
         const std::string glyph = "pad_glyph_" + id;
-        rows +=
-            "<row class=\"field cells\"><name>" + std::string{LABEL[b]} + "</name>" +
-            cell({}, text("{{key_" + id + "}}"), "capture_key('" + id + "')", "Choose this, then press the new key.") +
-            cell({},
-                 "<img data-if=\"" + glyph + " != ''\" data-attr-src=\"" + glyph + "\"/><span data-if=\"" + glyph +
-                     " == ''\">{{pad_" + id + "}}</span>",
-                 "capture_pad('" + id + "')", "Choose this, then press the new controller button.") +
-            "</row>";
+        rows.append("<row class=\"field cells\"><name>").append(LABEL[b]).append("</name>");
+        rows.append(
+            cell({}, text("{{key_" + id + "}}"), "capture_key('" + id + "')", "Choose this, then press the new key."));
+        std::string pad = "<img data-if=\"";
+        pad.append(glyph).append(" != ''\" data-attr-src=\"").append(glyph).append("\"/><span data-if=\"");
+        pad.append(glyph).append(" == ''\">{{pad_").append(id).append("}}</span>");
+        rows.append(cell({}, pad, "capture_pad('" + id + "')", "Choose this, then press the new controller button."));
+        rows.append("</row>");
     }
     return rows + menu_setting("Touch controls", "touch_controls", on_off("touch_controls"),
                                "Show buttons on a touch screen. They hide while a controller is connected.");

@@ -24,7 +24,10 @@ static void ok(const char *what, int cond)
     printf("FAIL %s\n", what);
 }
 
-static int ref_pick(int x, int sw, int dw) { return (int)(((int64_t)x * sw) / dw); }
+static int ref_pick(int x, int sw, int dw)
+{
+    return (int)(((int64_t)x * sw) / dw);
+}
 
 static void sweep(int sw, int dw)
 {

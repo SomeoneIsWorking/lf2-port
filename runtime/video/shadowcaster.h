@@ -17,8 +17,8 @@ enum {
 
 static inline int shadowcaster_physical_type(int type)
 {
-    return type == SHADOWCASTER_LIGHT_WEAPON || type == SHADOWCASTER_HEAVY_WEAPON ||
-           type == SHADOWCASTER_THROWN_ITEM || type == SHADOWCASTER_DRINK;
+    return type == SHADOWCASTER_LIGHT_WEAPON || type == SHADOWCASTER_HEAVY_WEAPON || type == SHADOWCASTER_THROWN_ITEM ||
+           type == SHADOWCASTER_DRINK;
 }
 
 static inline int shadowcaster_should_cast(int draws_ellipse, int type)

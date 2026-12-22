@@ -47,19 +47,19 @@
  * Not screen coordinates: the projection is the pass's (geom_stage_clip), so geometry authored
  * once is correct at every view width and every camera position. */
 typedef struct {
-    float x;        /* across the stage, in the game's own pixels */
-    float jump;     /* LF2's vertical axis; subtracts from the row */
-    float row;      /* the floor row this point stands on -- the game's z, C018 */
-    float depth;    /* parallax depth, 1.0 = the fighters' plane; 0 = unknown/infinitely far */
-    float u, v;     /* into the source texture, 0..1; ignored when no texture is bound */
+    float x;     /* across the stage, in the game's own pixels */
+    float jump;  /* LF2's vertical axis; subtracts from the row */
+    float row;   /* the floor row this point stands on -- the game's z, C018 */
+    float depth; /* parallax depth, 1.0 = the fighters' plane; 0 = unknown/infinitely far */
+    float u, v;  /* into the source texture, 0..1; ignored when no texture is bound */
     float nx, ny, nz;
     float r, g, b, a;
 } MeshVertex;
 
 /* Available at all? Reports WHY not, once, rather than going quiet -- a pass that silently
  * does nothing is indistinguishable from a stage with no geometry in it. */
-int  mesh_init(SDL_Renderer *r);
-int  mesh_ready(void);
+int mesh_init(SDL_Renderer *r);
+int mesh_ready(void);
 
 /* Draw `n` vertices as triangles into an offscreen target `w` x `h`, depth-tested, and return
  * it as a texture the display list can place. NULL if the pass is unavailable or n is 0.
@@ -96,7 +96,7 @@ typedef struct MeshTexture MeshTexture;
 /* Upload RGBA8 pixels the pass will own. NULL if the pass is unavailable or the upload failed,
  * and it says which. Free with mesh_texture_free. */
 MeshTexture *mesh_upload(const void *rgba, int w, int h);
-void         mesh_texture_free(MeshTexture *t);
+void mesh_texture_free(MeshTexture *t);
 
 /* `slot` is WHICH place in the game's painter order this geometry belongs at, and it is a
  * parameter because one composited quad can only go in at one point while a set spans parallax
@@ -104,8 +104,8 @@ void         mesh_texture_free(MeshTexture *t);
  * occupied gap and each gap keeps its own live target; a slot out of range is REPORTED and
  * refused, never clamped, because clamping draws a solid at the wrong point in the order and
  * that looks like bad authoring rather than like a pass out of slots. */
-SDL_Texture *mesh_draw(int slot, const MeshVertex *v, int n, int w, int h,
-                       int camera, int view_w, int view_h, const MeshTexture *art);
+SDL_Texture *mesh_draw(int slot, const MeshVertex *v, int n, int w, int h, int camera, int view_w, int view_h,
+                       const MeshTexture *art);
 
 /* LF2_MESH_SELFTEST=1: submit two overlapping triangles in the WRONG painter order -- the far
  * one second -- and report whether the near one survived. A depth pass that is not actually

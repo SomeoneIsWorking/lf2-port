@@ -48,7 +48,6 @@ extern "C" {
 #include <algorithm>
 #include <cstdio>
 #include <cmath>
-#include <cstdlib>
 #include <cstring>
 #include <memory>
 #include <string>
@@ -88,6 +87,23 @@ static int g_metrics_reported;
 #ifdef LF2_ONLINE
 static lf2::ui::OnlinePage g_online;
 #endif
+
+/* The menu document writes ids, settings and help as text; a value of any other type reads empty. */
+static const Rml::String &text_of(const Rml::Variant *value)
+{
+    static const Rml::String none;
+    return value && value->GetType() == Rml::Variant::STRING ? value->GetReference<Rml::String>() : none;
+}
+
+static const Rml::String &text_argument(const Rml::VariantList &args)
+{
+    return text_of(args.empty() ? nullptr : args.data());
+}
+
+static const Rml::String &text_attribute(const Rml::Element *element, const char *name)
+{
+    return text_of(element ? element->GetAttribute(name) : nullptr);
+}
 
 static Rml::DataModelHandle &data_model()
 {
@@ -282,7 +298,7 @@ static void refresh_page(void)
     set_variable(M.portrait, M.previewing ? Rml::String{lf2::ui::kSpritePreviewSource} : face, "portrait");
 
     const Rml::Element *focused = g_doc ? menu_focused(*g_doc) : nullptr;
-    set_variable(M.help, focused ? focused->GetAttribute<Rml::String>("help", "") : Rml::String{}, "help");
+    set_variable(M.help, text_attribute(focused, "help"), "help");
     set_variable(M.can_step, focused && focused->HasAttribute("setting"), "can_step");
 
     const RmlUiInputDevice device = rmlui_input_device();
@@ -431,7 +447,7 @@ static void move_focus(int dx, int dy)
         return;
     }
     const Rml::Element *focused = menu_focused(*g_doc);
-    const Rml::String setting = focused ? focused->GetAttribute<Rml::String>("setting", "") : Rml::String{};
+    const Rml::String setting = text_attribute(focused, "setting");
     if (!setting.empty()) step_setting(setting, dx);
     else g_navigation.move_cell(*g_doc, dx);
 }
@@ -536,7 +552,7 @@ int rmlui_init(SDL_Renderer *r, SDL_Window *w)
     }
     ctor.BindEventCallback("capture_key", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &args) {
         if (args.empty()) return;
-        const int b = button_from_id(args[0].Get<Rml::String>());
+        const int b = button_from_id(text_argument(args));
         if (b < 0) return;
         cancel_capture();
         g_key_capture = b;
@@ -545,7 +561,7 @@ int rmlui_init(SDL_Renderer *r, SDL_Window *w)
     });
     ctor.BindEventCallback("capture_pad", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &args) {
         if (args.empty()) return;
-        const int b = button_from_id(args[0].Get<Rml::String>());
+        const int b = button_from_id(text_argument(args));
         if (b < 0) return;
         cancel_capture();
         g_pad_capture = b;
@@ -555,13 +571,13 @@ int rmlui_init(SDL_Renderer *r, SDL_Window *w)
     });
     ctor.BindEventCallback("show_page", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &args) {
         if (args.empty()) return;
-        show_page(args[0].Get<Rml::String>());
+        show_page(text_argument(args));
     });
     /* The arrows sit inside a row that steps forward when chosen, so the press must stop here. */
     ctor.BindEventCallback("step_setting", [](Rml::DataModelHandle, Rml::Event &event, const Rml::VariantList &args) {
         if (args.size() < 2) return;
         event.StopPropagation();
-        step_setting(args[0].Get<Rml::String>(), args[1].Get<int>());
+        step_setting(text_argument(args), args[1].Get<int>());
     });
     ctor.BindEventCallback("back", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &) { go_back(); });
     /* THE PASS ROWS. Every one of these steps a value and asks spritefilter.h to keep the
@@ -569,19 +585,19 @@ int rmlui_init(SDL_Renderer *r, SDL_Window *w)
      * one place and the menu follows. */
     ctor.BindEventCallback("cycle_pass_kind", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &args) {
         if (args.empty()) return;
-        spritechain_cycle_kind(&M.chain, std::atoi(args[0].Get<Rml::String>().c_str()));
+        spritechain_cycle_kind(&M.chain, args[0].Get<int>());
         refresh_sprite_rows();
     });
     ctor.BindEventCallback("cycle_pass_factor", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &args) {
         if (args.empty()) return;
-        const int i = std::atoi(args[0].Get<Rml::String>().c_str());
+        const int i = args[0].Get<int>();
         if (i < 0 || i >= M.chain.count) return;
         spritechain_cycle_factor(&M.chain.pass[i]);
         refresh_sprite_rows();
     });
     ctor.BindEventCallback("remove_pass", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &args) {
         if (args.empty()) return;
-        spritechain_remove_pass(&M.chain, std::atoi(args[0].Get<Rml::String>().c_str()));
+        spritechain_remove_pass(&M.chain, args[0].Get<int>());
         refresh_sprite_rows();
     });
     ctor.BindEventCallback("add_pass", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &) {
@@ -591,7 +607,7 @@ int rmlui_init(SDL_Renderer *r, SDL_Window *w)
     ctor.BindEventCallback("activate_cheat", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &args) {
         if (args.empty()) return;
         CheatAction action;
-        if (!cheats_action_from_id(args[0].Get<Rml::String>().c_str(), &action)) return;
+        if (!cheats_action_from_id(text_argument(args).c_str(), &action)) return;
         size_t count = 0;
         const CheatDescriptor *descriptors = cheats_descriptors(&count);
         for (size_t i = 0; i < count; ++i)

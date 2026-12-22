@@ -1,4 +1,5 @@
-#pragma once
+#ifndef LF2_TOUCH_LAYOUT_H
+#define LF2_TOUCH_LAYOUT_H
 
 #include <algorithm>
 #include <array>
@@ -61,8 +62,8 @@ inline Layout make_layout(Rect safe)
     constexpr std::array<std::uint32_t, 8> direction_actions = {
         action_up | action_left,   action_up,   action_up | action_right,  action_left, action_right,
         action_down | action_left, action_down, action_down | action_right};
-    constexpr std::array<std::array<int, 2>, 8> direction_cells = {
-        std::array<int, 2>{0, 0}, {1, 0}, {2, 0}, {0, 1}, {2, 1}, {0, 2}, {1, 2}, {2, 2}};
+    constexpr std::array<std::array<float, 2>, 8> direction_cells = {
+        std::array<float, 2>{0, 0}, {1, 0}, {2, 0}, {0, 1}, {2, 1}, {0, 2}, {1, 2}, {2, 2}};
     for (std::size_t index = 0; index < direction_cells.size(); ++index) {
         const auto coordinate = direction_cells[index];
         layout.zones[index] = {static_cast<std::uint32_t>(index + 1),
@@ -92,3 +93,5 @@ inline Layout make_layout(Rect safe)
 }
 
 } // namespace lf2::touch
+
+#endif

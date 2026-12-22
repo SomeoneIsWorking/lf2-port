@@ -14,14 +14,20 @@
 #include "sprite_preview.h"
 
 class RmlUiRenderBackend : public Rml::RenderInterface {
-public:
+  public:
     explicit RmlUiRenderBackend(SDL_Renderer *renderer);
     void BeginFrame();
     void EndFrame();
     /* Output pixels per dp. Icons are rasterised for it, so a change drops the loaded textures. */
     void SetPixelsPerDp(float pixels);
-    lf2::ui::SpritePreview &sprite_preview() { return preview; }
-    int SharedDeviceTexturesLoaded() const { return shared_device_textures_loaded; }
+    lf2::ui::SpritePreview &sprite_preview()
+    {
+        return preview;
+    }
+    int SharedDeviceTexturesLoaded() const
+    {
+        return shared_device_textures_loaded;
+    }
 
     Rml::CompiledGeometryHandle CompileGeometry(Rml::Span<const Rml::Vertex> vertices,
                                                 Rml::Span<const int> indices) override;
@@ -29,13 +35,12 @@ public:
     void RenderGeometry(Rml::CompiledGeometryHandle handle, Rml::Vector2f translation,
                         Rml::TextureHandle texture) override;
     Rml::TextureHandle LoadTexture(Rml::Vector2i &, const Rml::String &) override;
-    Rml::TextureHandle GenerateTexture(Rml::Span<const Rml::byte> source,
-                                       Rml::Vector2i dimensions) override;
+    Rml::TextureHandle GenerateTexture(Rml::Span<const Rml::byte> source, Rml::Vector2i dimensions) override;
     void ReleaseTexture(Rml::TextureHandle handle) override;
     void EnableScissorRegion(bool enable) override;
     void SetScissorRegion(Rml::Rectanglei region) override;
 
-private:
+  private:
     struct Geometry {
         std::unique_ptr<SDL_Vertex[]> vertices;
         int vertex_count = 0;

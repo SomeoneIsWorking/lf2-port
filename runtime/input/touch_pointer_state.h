@@ -1,4 +1,5 @@
-#pragma once
+#ifndef LF2_TOUCH_POINTER_STATE_H
+#define LF2_TOUCH_POINTER_STATE_H
 
 #include <cstdint>
 
@@ -46,3 +47,5 @@ template <typename Emit> inline void cancel_pointer(PointerState &state, Emit em
 }
 
 } // namespace lf2::touch
+
+#endif

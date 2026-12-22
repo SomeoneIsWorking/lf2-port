@@ -801,7 +801,7 @@ static void h_fscanf(void)
         size_t out = 0;
         for (const char *c = gstr(ARG(1)); *c && out + 2 < sizeof escaped; ++c) {
             if (*c == '\n' || *c == '\r') escaped[out++] = '\\';
-            escaped[out++] = *c == '\n' ? 'n' : *c == '\r' ? 'r' : *c;
+            escaped[out++] = (char)(*c == '\n' ? 'n' : *c == '\r' ? 'r' : *c);
         }
         escaped[out] = '\0';
         lf2_log_writef(LF2_LOG_INFO, "imports", "fscanf[%08x] -> %d fmt=\"%s\"", ARG(0), n, escaped);
@@ -981,7 +981,7 @@ static void h_mmioAscend(void)
     const uint32_t ck = ARG(1);
     if (fh) {
         const uint32_t end = LD32(ck + 12) + LD32(ck + 4);
-        fseek(fh, (long)(end + (end & 1)), SEEK_SET);
+        fseek(fh, (long)end + (long)(end & 1), SEEK_SET);
     }
     ret_stdcall(3, MMSYSERR_NOERROR);
 }

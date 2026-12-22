@@ -60,7 +60,8 @@ static int validate_data_manifest(const char *root, const char *manifest, char *
         if (!value) continue;
         value += 5;
         while (*value == ' ' || *value == '\t') ++value;
-        value[strcspn(value, "#\r\n")] = 0;
+        char *end = strpbrk(value, "#\r\n");
+        if (end) *end = 0;
         size_t length = strlen(value);
         while (length && (value[length - 1] == ' ' || value[length - 1] == '\t')) value[--length] = 0;
         for (char *cursor = value; *cursor; ++cursor)

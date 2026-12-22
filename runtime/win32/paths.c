@@ -115,10 +115,8 @@ char *lf2_read_text(const char *host_path, size_t *length)
 {
     FILE *raw = fopen(host_path, "rb");
     if (!raw) return NULL;
-    fseek(raw, 0, SEEK_END);
-    const long size = ftell(raw);
-    rewind(raw);
-    if (size < 0) {
+    const long size = fseek(raw, 0, SEEK_END) == 0 ? ftell(raw) : -1;
+    if (size < 0 || fseek(raw, 0, SEEK_SET) != 0) {
         fclose(raw);
         return NULL;
     }

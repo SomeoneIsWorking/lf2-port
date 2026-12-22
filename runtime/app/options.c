@@ -101,8 +101,9 @@ float opt_light_intensity(void)
     if (value_light_intensity < 0.0f) {
         const char *v = lf2_environment_get(LF2_ENV_HD2D_KEY);
         const char *c = v && *v ? v : config_get("light_intensity");
-        value_light_intensity = c && *c ? (float)atof(c) : 1.48f;
-        if (value_light_intensity <= 0.0f || value_light_intensity > 8.0f) value_light_intensity = 1.48f;
+        value_light_intensity = c && *c ? strtof(c, NULL) : 1.48f;
+        /* Written so that a file saying "nan" falls back too. */
+        if (!(value_light_intensity > 0.0f && value_light_intensity <= 8.0f)) value_light_intensity = 1.48f;
     }
     return value_light_intensity;
 }

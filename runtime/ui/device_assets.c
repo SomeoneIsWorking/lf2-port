@@ -28,7 +28,7 @@
     X(DPAD_RIGHT, lf2_glyph_dpad_right_svg, "pad_dpad_right.svg")
 
 #define X(tail, symbol, file)                                                                                          \
-    extern const unsigned char symbol[];                                                                               \
+    extern const unsigned char(symbol)[];                                                                              \
     extern const unsigned int symbol##_len;
 DEVICE_ASSETS(X)
 #undef X
@@ -38,7 +38,7 @@ static const struct {
     const unsigned char *data;
     const unsigned int *size;
 } ASSETS[DEVICE_ASSET_COUNT] = {
-#define X(tail, symbol, name) [DEVICE_ASSET_##tail] = {name, symbol, &symbol##_len},
+#define X(tail, symbol, name) [DEVICE_ASSET_##tail] = {(name), (symbol), &symbol##_len},
     DEVICE_ASSETS(X)
 #undef X
 };
@@ -103,9 +103,8 @@ SDL_Surface *device_asset_rasterize(DeviceAsset asset, int width, int height)
     }
     if (!loaded) return NULL;
 
-    SDL_Surface *argb = loaded->format == SDL_PIXELFORMAT_ARGB8888
-                            ? loaded
-                            : SDL_ConvertSurface(loaded, SDL_PIXELFORMAT_ARGB8888);
+    SDL_Surface *argb =
+        loaded->format == SDL_PIXELFORMAT_ARGB8888 ? loaded : SDL_ConvertSurface(loaded, SDL_PIXELFORMAT_ARGB8888);
     if (argb != loaded) SDL_DestroySurface(loaded);
     if (!argb) return NULL;
     return argb;

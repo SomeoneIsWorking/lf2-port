@@ -23,15 +23,16 @@ static int failures;
 
 static void check(int ok, const char *what, const char *detail)
 {
-    if (!ok) { printf("  FAIL  %s -- %s\n", what, detail); failures++; }
-    else       printf("  ok    %s\n", what);
+    if (!ok) {
+        printf("  FAIL  %s -- %s\n", what, detail);
+        failures++;
+    } else printf("  ok    %s\n", what);
 }
 
 /* ---- the previous implementation, reproduced as the control ----
  * Nearest-neighbour source pick, and the cursor round-tripped through a byte offset at
  * the end of each slice, which is what discarded the fraction. */
-static void legacy_add(int16_t *out, int frames, const MixSrc *src,
-                       uint32_t *pos_bytes, int looping, float gain)
+static void legacy_add(int16_t *out, int frames, const MixSrc *src, uint32_t *pos_bytes, int looping, float gain)
 {
     const int bps = (src->bits / 8) * src->channels;
     double cursor = (double)*pos_bytes / (double)bps;
@@ -40,7 +41,10 @@ static void legacy_add(int16_t *out, int frames, const MixSrc *src,
     for (int f = 0; f < frames; f++) {
         const uint32_t off = (uint32_t)cursor * (uint32_t)bps;
         if (off + (uint32_t)bps > src->frames * (uint32_t)bps) {
-            if (looping) { cursor = 0; continue; }
+            if (looping) {
+                cursor = 0;
+                continue;
+            }
             break;
         }
         for (int c = 0; c < OUT_CH; c++) {
@@ -56,7 +60,7 @@ static void legacy_add(int16_t *out, int frames, const MixSrc *src,
         }
         cursor += step;
     }
-    *pos_bytes = (uint32_t)cursor * (uint32_t)bps;    /* <-- the fraction dies here */
+    *pos_bytes = (uint32_t)cursor * (uint32_t)bps; /* <-- the fraction dies here */
 }
 
 /* ---- signal helpers ---- */
@@ -71,11 +75,15 @@ static MixSrc *make_sine(int rate, double hz, uint32_t frames, int bits)
         if (bits == 8) pcm[i] = (uint8_t)(128 + (int)(v * 100.0));
         else {
             const int16_t q = (int16_t)(v * 20000.0);
-            pcm[i * 2]     = (uint8_t)((uint16_t)q & 0xff);
+            pcm[(size_t)i * 2] = (uint8_t)((uint16_t)q & 0xff);
             pcm[i * 2 + 1] = (uint8_t)((uint16_t)q >> 8);
         }
     }
-    s->pcm = pcm; s->frames = frames; s->bits = bits; s->channels = 1; s->rate = rate;
+    s->pcm = pcm;
+    s->frames = frames;
+    s->bits = bits;
+    s->channels = 1;
+    s->rate = rate;
     return s;
 }
 
@@ -86,9 +94,11 @@ static double freq_of(const int16_t *buf, int frames, int rate)
 {
     int crossings = 0, sign = 0;
     for (int f = 0; f < frames; f++) {
-        const int v = buf[f * OUT_CH];
+        const int v = buf[(size_t)f * OUT_CH];
         int s = 0;
-        if (v > 2000) s = 1; else if (v < -2000) s = -1; else continue;
+        if (v > 2000) s = 1;
+        else if (v < -2000) s = -1;
+        else continue;
         if (sign && s != sign) crossings++;
         sign = s;
     }
@@ -113,10 +123,13 @@ static int slicing_is_transparent(int rate)
 
     cur = 0.0;
     for (int off = 0; off < frames; off += 512)
-        mixer_add(many + off * OUT_CH, 512, OUT_CH, OUT_RATE, s, &cur, 0, 1.0f);
+        mixer_add(many + (size_t)off * OUT_CH, 512, OUT_CH, OUT_RATE, s, &cur, 0, 1.0f);
 
     const int same = memcmp(one, many, (size_t)frames * OUT_CH * sizeof(int16_t)) == 0;
-    free(one); free(many); free((void *)s->pcm); free(s);
+    free(one);
+    free(many);
+    free((void *)s->pcm);
+    free(s);
     return same;
 }
 
@@ -133,11 +146,13 @@ static int legacy_slicing_is_transparent(int rate)
     legacy_add(one, frames, s, &pos, 0, 1.0f);
 
     pos = 0;
-    for (int off = 0; off < frames; off += 512)
-        legacy_add(many + off * OUT_CH, 512, s, &pos, 0, 1.0f);
+    for (int off = 0; off < frames; off += 512) legacy_add(many + (size_t)off * OUT_CH, 512, s, &pos, 0, 1.0f);
 
     const int same = memcmp(one, many, (size_t)frames * OUT_CH * sizeof(int16_t)) == 0;
-    free(one); free(many); free((void *)s->pcm); free(s);
+    free(one);
+    free(many);
+    free((void *)s->pcm);
+    free(s);
     return same;
 }
 
@@ -151,15 +166,16 @@ static double measured_freq(int rate, double hz, int legacy)
 
     if (legacy) {
         uint32_t pos = 0;
-        for (int off = 0; off < frames; off += 512)
-            legacy_add(out + off * OUT_CH, 512, s, &pos, 0, 1.0f);
+        for (int off = 0; off < frames; off += 512) legacy_add(out + (size_t)off * OUT_CH, 512, s, &pos, 0, 1.0f);
     } else {
         double cur = 0.0;
         for (int off = 0; off < frames; off += 512)
-            mixer_add(out + off * OUT_CH, 512, OUT_CH, OUT_RATE, s, &cur, 0, 1.0f);
+            mixer_add(out + (size_t)off * OUT_CH, 512, OUT_CH, OUT_RATE, s, &cur, 0, 1.0f);
     }
     const double f = freq_of(out, frames, OUT_RATE);
-    free(out); free((void *)s->pcm); free(s);
+    free(out);
+    free((void *)s->pcm);
+    free(s);
     return f;
 }
 
@@ -167,7 +183,7 @@ int main(void)
 {
     printf("mixer tests\n");
 
-    check(music_decode_frame_limit(48000) == 48000u * 600u, "music decode is bounded to ten minutes",
+    check(music_decode_frame_limit(48000) == (size_t)48000 * 600, "music decode is bounded to ten minutes",
           "complete-track decoder limit drifted");
     check(music_decode_frame_limit(0) == 0, "invalid music sample rate has no allocation budget",
           "invalid sample rate produced an allocation budget");
@@ -175,7 +191,7 @@ int main(void)
     /* The rates the game actually uses, from LF2_AUDIO_DEBUG over a real run. 22050 is
      * included deliberately: it is the one that always worked, so it must pass on the
      * legacy control too, and it is the reason the bug looked like "some sounds". */
-    const int rates[] = { 11025, 16000, 21000, 22050, 38400, 44100 };
+    const int rates[] = {11025, 16000, 21000, 22050, 38400, 44100};
 
     puts("\n  slicing transparency (mix in one call == mix in slices)");
     for (size_t i = 0; i < sizeof rates / sizeof *rates; i++) {
@@ -201,15 +217,21 @@ int main(void)
         MixSrc *s = calloc(1, sizeof *s);
         uint8_t *pcm = malloc(n);
         memset(pcm, 128, n);
-        s->pcm = pcm; s->frames = n; s->bits = 8; s->channels = 1; s->rate = 22050;
+        s->pcm = pcm;
+        s->frames = n;
+        s->bits = 8;
+        s->channels = 1;
+        s->rate = 22050;
         int16_t out[256 * OUT_CH];
         memset(out, 0, sizeof out);
         double cur = 0.0;
         mixer_add(out, 256, OUT_CH, OUT_RATE, s, &cur, 0, 1.0f);
         int quiet = 1;
-        for (int i = 0; i < 256 * OUT_CH; i++) if (out[i] != 0) quiet = 0;
+        for (int i = 0; i < 256 * OUT_CH; i++)
+            if (out[i] != 0) quiet = 0;
         check(quiet, "8-bit 128 is silence", "constant 128 produced non-zero output");
-        free(pcm); free(s);
+        free(pcm);
+        free(s);
     }
 
     /* THE CONTROL. If these pass, the checks above prove nothing and this suite is
@@ -218,7 +240,7 @@ int main(void)
     {
         int legacy_caught = 0;
         for (size_t i = 0; i < sizeof rates / sizeof *rates; i++) {
-            if (rates[i] == OUT_RATE) continue;       /* step 1.0: legacy is correct here */
+            if (rates[i] == OUT_RATE) continue; /* step 1.0: legacy is correct here */
             if (!legacy_slicing_is_transparent(rates[i])) legacy_caught++;
         }
         char det[160];
@@ -229,8 +251,7 @@ int main(void)
 
         /* And 22050 must be identical under both, or the diagnosis "only 22050 worked"
          * was wrong. */
-        check(legacy_slicing_is_transparent(OUT_RATE),
-              "legacy mixer is correct at 22050 Hz (matching the symptom)",
+        check(legacy_slicing_is_transparent(OUT_RATE), "legacy mixer is correct at 22050 Hz (matching the symptom)",
               "legacy failed even at 22050, so the reported symptom is unexplained");
 
         /* Reported, not asserted. If the legacy mixer already reproduced 440 Hz, then it
@@ -238,9 +259,8 @@ int main(void)
          * which is a fact about where to look next, not a test failure. */
         puts("\n  legacy pitch, for comparison (does the old mixer get pitch right?)");
         for (size_t i = 0; i < sizeof rates / sizeof *rates; i++)
-            printf("    %5d Hz source -> %.1f Hz out (legacy)   %.1f Hz out (current)\n",
-                   rates[i], measured_freq(rates[i], 440.0, 1),
-                   measured_freq(rates[i], 440.0, 0));
+            printf("    %5d Hz source -> %.1f Hz out (legacy)   %.1f Hz out (current)\n", rates[i],
+                   measured_freq(rates[i], 440.0, 1), measured_freq(rates[i], 440.0, 0));
     }
 
     printf("\n%s (%d failures)\n", failures ? "FAILED" : "PASSED", failures);

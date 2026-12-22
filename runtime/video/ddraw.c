@@ -1241,7 +1241,7 @@ static void surf_Blt(uint32_t self)
         .sb = sb,
         .flags = flags,
         .caller = LD32(R(ESP)),
-        .has_fill = flags & DDBLT_COLORFILL,
+        .has_fill = (flags & DDBLT_COLORFILL) != 0,
         .fill = (flags & DDBLT_COLORFILL) && ARG(5) ? LD32(ARG(5) + DDBLTFX_FILLCOLOR) : 0,
     };
     blt_trace_log(&trace);

@@ -43,7 +43,7 @@ enum { JOINED_MASK = 0x00451288 };
  * more, and why filling in a record and setting the joined-players mask was never going to
  * be enough on its own. */
 enum { PLAYER_PTRS = 404, TABLE_N = 400, OBJ_STRIDE = 0x420 };
-enum { EXISTS = 0x00458b04 };          /* this+4: one byte per object index, 1 = exists */
+enum { EXISTS = 0x00458b04 }; /* this+4: one byte per object index, 1 = exists */
 
 /* this+2004: a pointer to the object-data registry -- an array of pointers to per-object
  * data blocks, with its entry count at a fixed (large) offset from the base. Field 1780 of
@@ -65,14 +65,17 @@ enum { DATA_ID = 1780, DATA_TYPE = 1784, DATA_TYPE_CHARACTER = 0 };
  * not offer it. Named by id because that is what it is -- not an offset that happened to
  * work. */
 enum { DATA_ID_TEMPLATE = 0 };
-enum { BTN_CUR = 205 };                /* obj+205..211: this frame's seven buttons */
+enum { BTN_CUR = 205 }; /* obj+205..211: this frame's seven buttons */
 
 /* Where a fighter stands: the three ints and the three doubles the game's own spawn site
  * copies from another object. Carried as a value so a fighter can be REBUILT in the place
  * it already occupied, which is what cycling a character during selection needs -- taking
  * the position from a live fighter again each time would walk the preview across the stage
  * one press at a time. */
-struct coop_pos { uint32_t i16, i20, i24; double d88, d96, d104; };
+struct coop_pos {
+    uint32_t i16, i20, i24;
+    double d88, d96, d104;
+};
 
 /* ---- coop.c: the mechanism ---- */
 
@@ -80,8 +83,8 @@ struct coop_pos { uint32_t i16, i20, i24; double d88, d96, d104; };
 uint32_t coop_data_for_id(uint32_t self, int id);
 
 /* The game's roster of playable characters, in registry order. Returns how many, or -1. */
-int  coop_roster(uint32_t self, int ids[], int max);
-int  coop_random_character(uint32_t self, long seed);
+int coop_roster(uint32_t self, int ids[], int max);
+int coop_random_character(uint32_t self, long seed);
 
 void coop_pos_from(uint32_t ref, double dx, struct coop_pos *p);
 
@@ -94,11 +97,11 @@ void coop_build(uint32_t self, int dst, int id, const struct coop_pos *p, int se
 void coop_spawn(uint32_t self, int dst, int id, int posref, int sel);
 
 /* Is a MATCH on screen -- as opposed to character selection, which shares its mode? */
-int  coop_match_running(uint32_t self);
+int coop_match_running(uint32_t self);
 
 /* Join `slot` as a player: a fighter, its device selector and its bit in the joined mask.
  * `pos_out` receives where it was built, for a caller that will rebuild it in place. */
-int  coop_join(uint32_t self, int slot, int id, struct coop_pos *pos_out, int watch);
+int coop_join(uint32_t self, int slot, int id, struct coop_pos *pos_out, int watch);
 
 /* The inverse, field for field -- and refused for a slot this port did not fill. */
 void coop_leave(uint32_t self, int slot, const char *why);
@@ -106,26 +109,24 @@ void coop_leave(uint32_t self, int slot, const char *why);
 /* A late joiner's character selection: a flashing fighter, left/right to cycle, attack to
  * lock in. `tick` is given the device's buttons this frame and last, so every press in it
  * is an edge. */
-int  coop_select_begin(uint32_t self, int slot, int dev);
-void coop_select_tick(uint32_t self, int slot, const unsigned char btn[7],
-                      const unsigned char prev[7]);
+int coop_select_begin(uint32_t self, int slot, int dev);
+void coop_select_tick(uint32_t self, int slot, const unsigned char btn[7], const unsigned char prev[7]);
 
-int  coop_selecting(int slot);         /* withhold this slot's buttons from its fighter */
-int  coop_hud_preview(int slot);       /* hud.c: raise this slot for the HUD pass alone */
-int  coop_owns(int slot);              /* this port put the fighter there, so it may remove it */
-void coop_reset(void);                 /* the game proper was left */
+int coop_selecting(int slot);   /* withhold this slot's buttons from its fighter */
+int coop_hud_preview(int slot); /* hud.c: raise this slot for the HUD pass alone */
+int coop_owns(int slot);        /* this port put the fighter there, so it may remove it */
+void coop_reset(void);          /* the game proper was left */
 
 /* ---- coop_debug.c: the instruments ---- */
 
-int  coop_entry_live(uint32_t p);      /* is this record something other than the idle default */
+int coop_entry_live(uint32_t p); /* is this record something other than the idle default */
 void coop_watch_latch(int dst, uint32_t obj);
 void coop_spawn_watch(uint32_t self);
 void coop_refs_scan(uint32_t self);
 void coop_pair_diff(uint32_t self, int i, int j);
 void coop_table_dump(uint32_t self);
 void coop_registry_dump(uint32_t self);
-void coop_debug_tick(uint32_t self);   /* every LF2_COOP_* probe, once per gather */
-
+void coop_debug_tick(uint32_t self); /* every LF2_COOP_* probe, once per gather */
 
 /* ---- the stage's background layers ----
  *
@@ -167,10 +168,12 @@ void coop_debug_tick(uint32_t self);   /* every LF2_COOP_* probe, once per gathe
  * Each background record is 612 dwords (2448 bytes) and each layer field a 30-entry array.
  * The two per-BACKGROUND fields below are addressed the same way but with no layer index.
  */
-enum { BG_REGISTRY = 0x00458b00 + 2004,
-       BG_INDEX = 0x0044d024,
-       BG_RANDOM = 0x0044d028 }; /* pre-fight "Random Background" flag; fn_00429730
-                                  * replaces BG_INDEX on confirm only while this is 1 */
+enum {
+    BG_REGISTRY = 0x00458b00 + 2004,
+    BG_INDEX = 0x0044d024,
+    BG_RANDOM = 0x0044d028
+}; /* pre-fight "Random Background" flag; fn_00429730
+    * replaces BG_INDEX on confirm only while this is 1 */
 
 /* THE TWO WORDS THE GAME ENTERS ITSELF THROUGH (issue #22).
  *
@@ -245,55 +248,57 @@ enum { SCREEN_MATCH = 0, SCREEN_CHARSELECT = 1, SCREEN_MODEMENU = 10 };
  * use -- indexing it like a dword array reads four layers into one.
  */
 enum { BG_STRIDE_DW = 612, BG_MAX_LAYERS = 30 };
-enum { BG_NAME_LEN = 30 };              /* the fscanf destinations are 30 bytes apart */
-enum { BG_LAYER_TRANSPARENCY = 81027484, /* -120 bg.dat's `transparency:`. This was called
-                                          * BG_LAYER_PIC and described as "the picture handed
-                                          * to the draw call" -- located by dump, named by
-                                          * guess. fn_0040c160 scans `transparency:` into it.
-                                          * The DRAW is unaffected: fn_0041a250 passes this
-                                          * field as its fourth argument either way, and
-                                          * background.c passes the same one. Only the name
-                                          * was wrong, and a wrong name is what sends the next
-                                          * reader looking for a picture handle. */
-       BG_LAYER_SPAN   = 81027604,      /* +0   bg.dat's `width:` -- the scroll span */
-       BG_LAYER_X      = 81027724,      /* +120 */
-       BG_LAYER_Y      = 81027844,      /* +240 -- appears verbatim in fn_0041a250 */
-       BG_LAYER_HEIGHT = 81027964,      /* +360 only the colour-fill path reads this */
-       BG_LAYER_LOOP   = 81028084,      /* +480 bg.dat's `loop:` -- repeat step, 0 = none */
-       BG_LAYER_C1     = 81028204,      /* +600 bg.dat's `c1:` -- first animation frame */
-       BG_LAYER_C2     = 81028324,      /* +720 bg.dat's `c2:` -- last animation frame */
-       BG_LAYER_CC     = 81028444,      /* +840 bg.dat's `cc:` -- the frame count, 0 = static */
-       BG_LAYER_ANIM   = 81028564,      /* +960 the live frame counter, stepped every draw */
-       BG_LAYER_TINT   = 81028684,      /* +1080 non-zero: a colour fill, not a picture */
-       BG_LAYER_OBJ    = 81028804 };    /* +1200 the object the draw call is made on */
-enum { BG_STAGE_WIDTH  = 81026480,      /* -1124, per background, not per layer */
-       BG_Z_MIN        = 81026484,      /* -1120 bg.dat's `zboundary:` -- the far edge of */
-       BG_Z_MAX        = 81026488,      /* -1116   the walkable floor, and the near edge   */
-       /* bg.dat's `perspective:`, two integers. NOT read anywhere else in this port, and it
-        * is here because fn_0040c160 parses it and no shipped bg.dat sets it -- which is a
-        * fact worth recording rather than a field worth using. A stage that did set it would
-        * be the one piece of depth the DATA states, so if a future stage format ever wants
-        * one, this is where the game already looks. */
-       BG_PERSPECTIVE_A = 81026492,     /* -1116+4 */
-       BG_PERSPECTIVE_B = 81026496,
-       BG_SHADOW_W     = 81026500,      /* -1104 bg.dat's `shadowsize:` */
-       BG_SHADOW_H     = 81026504,      /* -1100 */
-       BG_LAYER_COUNT  = 81026508,      /* -1096; fn_0041a250 loops on this count */
-       /* ---- the strings, in BYTES ---- */
-       BG_LAYER_NAME   = 81026512,      /* -1092 + layer*30: the layer's bitmap path, as
-                                         * written in bg.dat -- `bg\sys\gw\hill1.bmp`, with
-                                         * the game's own backslashes. 30 layers of 30 bytes
-                                         * is 900, and 81026512 + 900 is exactly
-                                         * BG_SHADOW_PATH, which is what makes BG_MAX_LAYERS
-                                         * 30 a fact about the record and not a guess. */
-       BG_SHADOW_PATH  = 81027412,      /* bg.dat's `shadow:` -- the ellipse bitmap's path */
-       BG_STAGE_NAME   = 81027452 };    /* bg.dat's `name:`, with every '_' ALREADY TURNED
-                                         * INTO A SPACE by fn_0040c160. So the record says
-                                         * "The Great Wall" where the file says
-                                         * "The_Great_Wall", and anything matching a file
-                                         * name against this has to put the underscores
-                                         * back. */
-enum { BG_CAMERA_X     = 0x00450bc4 };  /* the world camera, in stage coordinates */
+enum { BG_NAME_LEN = 30 }; /* the fscanf destinations are 30 bytes apart */
+enum {
+    BG_LAYER_TRANSPARENCY = 81027484, /* -120 bg.dat's `transparency:`. This was called
+                                       * BG_LAYER_PIC and described as "the picture handed
+                                       * to the draw call" -- located by dump, named by
+                                       * guess. fn_0040c160 scans `transparency:` into it.
+                                       * The DRAW is unaffected: fn_0041a250 passes this
+                                       * field as its fourth argument either way, and
+                                       * background.c passes the same one. Only the name
+                                       * was wrong, and a wrong name is what sends the next
+                                       * reader looking for a picture handle. */
+    BG_LAYER_SPAN = 81027604,         /* +0   bg.dat's `width:` -- the scroll span */
+    BG_LAYER_X = 81027724,            /* +120 */
+    BG_LAYER_Y = 81027844,            /* +240 -- appears verbatim in fn_0041a250 */
+    BG_LAYER_HEIGHT = 81027964,       /* +360 only the colour-fill path reads this */
+    BG_LAYER_LOOP = 81028084,         /* +480 bg.dat's `loop:` -- repeat step, 0 = none */
+    BG_LAYER_C1 = 81028204,           /* +600 bg.dat's `c1:` -- first animation frame */
+    BG_LAYER_C2 = 81028324,           /* +720 bg.dat's `c2:` -- last animation frame */
+    BG_LAYER_CC = 81028444,           /* +840 bg.dat's `cc:` -- the frame count, 0 = static */
+    BG_LAYER_ANIM = 81028564,         /* +960 the live frame counter, stepped every draw */
+    BG_LAYER_TINT = 81028684,         /* +1080 non-zero: a colour fill, not a picture */
+    BG_LAYER_OBJ = 81028804
+}; /* +1200 the object the draw call is made on */
+enum {
+    BG_STAGE_WIDTH = 81026480, /* -1124, per background, not per layer */
+    BG_Z_MIN = 81026484,       /* -1120 bg.dat's `zboundary:` -- the far edge of */
+    BG_Z_MAX = 81026488,       /* -1116   the walkable floor, and the near edge   */
+    /* bg.dat's `perspective:`, two integers. NOT read anywhere else in this port, and it
+     * is here because fn_0040c160 parses it and no shipped bg.dat sets it -- which is a
+     * fact worth recording rather than a field worth using. A stage that did set it would
+     * be the one piece of depth the DATA states, so if a future stage format ever wants
+     * one, this is where the game already looks. */
+    BG_PERSPECTIVE_A = 81026492, /* -1116+4 */
+    BG_PERSPECTIVE_B = 81026496,
+    BG_SHADOW_W = 81026500,    /* -1104 bg.dat's `shadowsize:` */
+    BG_SHADOW_H = 81026504,    /* -1100 */
+    BG_LAYER_COUNT = 81026508, /* -1096; fn_0041a250 loops on this count */
+    /* ---- the strings, in BYTES ---- */
+    BG_LAYER_NAME = 81026512,  /* -1092 + layer*30: the layer's bitmap path, as
+                                * written in bg.dat -- `bg\sys\gw\hill1.bmp`, with
+                                * the game's own backslashes. 30 layers of 30 bytes
+                                * is 900, and 81026512 + 900 is exactly
+                                * BG_SHADOW_PATH, which is what makes BG_MAX_LAYERS
+                                * 30 a fact about the record and not a guess. */
+    BG_SHADOW_PATH = 81027412, /* bg.dat's `shadow:` -- the ellipse bitmap's path */
+    /* bg.dat's `name:`, with every '_' ALREADY TURNED INTO A SPACE by fn_0040c160. So the record
+     * says "The Great Wall" where the file says "The_Great_Wall", and anything matching a file
+     * name against this has to put the underscores back. */
+    BG_STAGE_NAME = 81027452
+};
+enum { BG_CAMERA_X = 0x00450bc4 }; /* the world camera, in stage coordinates */
 /* A SECOND upper bound on the camera, applied by fn_0041b5d0 right after the stage-width one
  * and only when it is non-zero (0x0041bbad..0x0041bbba):
  *
@@ -303,23 +308,23 @@ enum { BG_CAMERA_X     = 0x00450bc4 };  /* the world camera, in stage coordinate
  * That is the stage-mode section lock -- what stops the camera partway along a stage until
  * the section is cleared. Like everything else in this game it is expressed against the 794
  * screen, so a wider view sees straight past it (issue #36). */
-enum { BG_CAMERA_LOCK  = 0x00450bb0 };
+enum { BG_CAMERA_LOCK = 0x00450bb0 };
 /* Its pair. fn_00437860 writes both from one stage-data field B: the camera lock is B-794
  * and this is B, the world x a fighter may walk to (claim C024, issue #43). Zero in VS mode,
  * and the game's object clamp tests `0 < walk` before applying it -- so a port that wrote a
  * non-zero value here in VS mode would invent a boundary the game does not have. */
-enum { BG_WALK_LOCK    = 0x00450bb4 };
+enum { BG_WALK_LOCK = 0x00450bb4 };
 /* The game's screen width, literal in fn_0041a250. Aliased to geom.h's rather than written
  * twice, so the port has ONE 794 and the offline geometry test is testing the same one. */
-enum { BG_SCREEN_W     = GEOM_SCREEN_W };
+enum { BG_SCREEN_W = GEOM_SCREEN_W };
 
 /* One layer field, or 0 when the index is out of range. Reads only; nothing here writes to
  * the game's own table. */
 uint32_t bg_layer_field(uint32_t field_const, int layer);
-uint32_t bg_stage_field(uint32_t field_const);   /* a per-background field (no layer index) */
-int      bg_layer_count(void);          /* the game's own layer count, clamped to BG_MAX_LAYERS */
-void     bg_table_report(void);         /* LF2_BG_TABLE=1: the loaded stage's layers */
-void     bg_geom_report(void);          /* LF2_STAGE_GEOM=1: what reached the frame */
+uint32_t bg_stage_field(uint32_t field_const); /* a per-background field (no layer index) */
+int bg_layer_count(void);                      /* the game's own layer count, clamped to BG_MAX_LAYERS */
+void bg_table_report(void);                    /* LF2_BG_TABLE=1: the loaded stage's layers */
+void bg_geom_report(void);                     /* LF2_STAGE_GEOM=1: what reached the frame */
 
 /* The loaded stage's own name, as bg.dat spells it -- underscores, not the spaces the record
  * holds -- or NULL when no stage is loaded. NULL and "" are different answers and both are
@@ -329,7 +334,7 @@ const char *bg_stage_name(void);
  * draws from. `-2` means the registry has not loaded; `-1` means it loaded but has no exact
  * `<name>` match. The distinction is what lets a diagnostic wait honestly rather than calling
  * a startup race an unknown stage. */
-int         bg_stage_index(const char *name);
+int bg_stage_index(const char *name);
 /* One layer's bitmap, without its directory: `hill1.bmp` out of `bg\sys\gw\hill1.bmp`. NULL
  * for an index the loaded stage does not have. */
 const char *bg_layer_name(int layer);
@@ -337,20 +342,20 @@ const char *bg_layer_name(int layer);
 /* The width the layer pass draws into -- the game's 794, or the widescreen composition.
  * background.c owns it; it is out here because a renderer wanting the stage's geometry
  * (issue #30) needs the same number the layers were placed against. */
-int      bg_view_width(void);
+int bg_view_width(void);
 
 /* The camera the WORLD IS DRAWN FROM, which is the game's shifted left by half the extra
  * width so a wider view is CENTRED on what the 4:3 view showed rather than extended to the
  * right (issue #39). Equal to the game's own camera at 794. It is a draw-time value on
  * purpose -- writing it back would feed the camera's own easing and drift; background.c says
  * why in full. */
-int      bg_draw_camera(void);
-void     bg_camera_report(void);   /* LF2_CAMERA=1: was the wide view actually re-centred? */
+int bg_draw_camera(void);
+void bg_camera_report(void); /* LF2_CAMERA=1: was the wide view actually re-centred? */
 
 /* The stage's own shadow: the size bg.dat's `shadowsize:` gives, and an identity for the
  * loaded stage so a learned object can be discarded when the stage changes. Both are read
  * from the background record the same way every other field is. */
-void     bg_shadow_size(int *w, int *h);
+void bg_shadow_size(int *w, int *h);
 uint32_t bg_shadow_stage(void);
 
 /* THE WALKABLE FLOOR, from bg.dat's `zboundary:` (issue #32).
@@ -364,6 +369,6 @@ uint32_t bg_shadow_stage(void);
  * Returns 0 and leaves the outputs alone when no stage is loaded or the pair is not a sane
  * band, because a lighting pass handed a floor from nowhere would light the whole screen as
  * ground. */
-int      bg_z_bounds(int *zmin, int *zmax);
+int bg_z_bounds(int *zmin, int *zmax);
 
 #endif

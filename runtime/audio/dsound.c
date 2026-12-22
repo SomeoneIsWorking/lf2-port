@@ -115,10 +115,8 @@ static void mix_dump_open(void)
                        path, getcwd(cwd, sizeof cwd) ? cwd : "?");
         return;
     }
-    unsigned char hdr[44] = {0};
-    memcpy(hdr, "RIFF", 4);
-    memcpy(hdr + 8, "WAVEfmt ", 8);
-    memcpy(hdr + 36, "data", 4);
+    unsigned char hdr[44] = {[0] = 'R', 'I', 'F', 'F', [8] = 'W',  'A', 'V', 'E',
+                             'f',       'm', 't', ' ', [36] = 'd', 'a', 't', 'a'};
     hdr[16] = 16;
     hdr[20] = 1;
     hdr[22] = MIX_CHANNELS;
@@ -512,7 +510,8 @@ static void sb_Play(uint32_t self)
         const uint32_t now = pcm_sum(b);
         if (now != b->sum) {
             static long n;
-            if (++n <= 20 || n % 100 == 0)
+            n++;
+            if (n <= 20 || n % 100 == 0)
                 lf2_log_writef(LF2_LOG_INFO, "dsound",
                                "*** PCM CLOBBERED before play: buf bytes=%u at %08x "
                                "(sum %08x -> %08x), occurrence %ld\n",

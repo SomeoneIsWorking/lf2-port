@@ -17,8 +17,8 @@ int com_cur_iface, com_cur_method;
  * pointers; the surfaces themselves live in guest memory. */
 enum { MAX_OBJECTS = 8192 };
 static struct {
-    uint32_t self;
     void *host;
+    uint32_t self;
     int iface;
 } objects[MAX_OBJECTS];
 static int nobjects;

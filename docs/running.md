@@ -70,14 +70,9 @@ Clang-Tidy, structure limits, and portable configuration. Touched C/C++ uses the
 tracked clang-format and clang-tidy policy. Maintainer evidence uses Clang
 without rejecting GCC or AppleClang for users.
 
-`check_cpp_quality.py` supplies a regex-looking literal filename to
-`--line-filter`, hiding diagnostics. Without that filter the
-`clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling` checker
-rejects bounded standard `memcpy`, `memset`, and formatted I/O and recommends
-optional Annex K APIs unavailable on the supported libc. This remains an open
-lint-policy/tooling boundary; the filtered green result is not full lint
-evidence. No checker exclusion or replacement byte-copy loop was introduced to
-hide it.
+`check_cpp_quality.py` covers every tracked source under `runtime/`, `tests/` and `src/`. A source
+left out needs its reason in that script, and a check left out needs one in `.clang-tidy`, which the
+pre-release check reads too, so the two agree.
 
 ### Separately built oracle target
 

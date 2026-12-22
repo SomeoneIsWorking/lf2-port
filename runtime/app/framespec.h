@@ -28,7 +28,7 @@ enum { FRAMESPEC_ITEM_MAX = 64 };
 static inline int framespec_matches(const char *spec, long frame, framespec_resolve_fn resolve)
 {
     if (!spec) return 0;
-    for (const char *c = spec; *c; ) {
+    for (const char *c = spec; *c;) {
         if (*c == '@') {
             /* Copy the item out: the resolver takes a NUL-terminated name and the spec may
              * hold several. An item longer than the buffer is truncated rather than allowed to
@@ -51,7 +51,7 @@ static inline int framespec_matches(const char *spec, long frame, framespec_reso
         } else {
             char *end = NULL;
             const long v = strtol(c, &end, 10);
-            if (end == c) break;          /* not a number and not an anchor: stop */
+            if (end == c) break; /* not a number and not an anchor: stop */
             if (v == frame) return 1;
             c = end;
         }

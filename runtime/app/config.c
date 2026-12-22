@@ -66,12 +66,14 @@ void config_load(void)
     if (!f) return; /* no file is a valid, default state */
     char line[8192];
     while (fgets(line, sizeof line, f)) {
-        char name[32];
-        int consumed = 0;
-        if (sscanf(line, "%31s%n", name, &consumed) != 1 || name[0] == '#') continue;
-        char *value = line + consumed;
+        char *end = strpbrk(line, "\r\n");
+        if (end) *end = 0;
+        char *name = line;
+        while (*name == ' ' || *name == '\t') ++name;
+        char *value = strpbrk(name, " \t");
+        if (!value || *name == '#') continue;
+        *value++ = 0;
         while (*value == ' ' || *value == '\t') ++value;
-        value[strcspn(value, "\r\n")] = 0;
         if (*value) (void)config_set(name, value);
     }
     fclose(f);

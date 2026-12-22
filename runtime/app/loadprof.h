@@ -18,7 +18,7 @@
 enum { LP_BLT, LP_STRETCH, LP_PRESENT, LP_FILL, LP_N };
 
 /* Enabled by LF2_LOAD_PROF=1. Zero cost otherwise: the flag is read once. */
-int  loadprof_on(void);
+int loadprof_on(void);
 void loadprof_add(int slot, unsigned long long ns);
 unsigned long long loadprof_now_ns(void);
 void loadprof_report(void);
@@ -26,11 +26,13 @@ void loadprof_report(void);
 /* The slot is mutable: a function can discover partway through which section it really is
  * (surf_Blt turns out to be a colour fill), and charging that time to the wrong bucket is
  * how a profile lies. */
-#define LOADPROF_SCOPE(slot) \
-    const int _lp_on = loadprof_on(); \
-    const unsigned long long _lp_t0 = _lp_on ? loadprof_now_ns() : 0ull; \
+#define LOADPROF_SCOPE(slot)                                                                                           \
+    const int _lp_on = loadprof_on();                                                                                  \
+    const unsigned long long _lp_t0 = _lp_on ? loadprof_now_ns() : 0ull;                                               \
     int _lp_slot = (slot)
-#define LOADPROF_END() \
-    do { if (_lp_on) loadprof_add(_lp_slot, loadprof_now_ns() - _lp_t0); } while (0)
+#define LOADPROF_END()                                                                                                 \
+    do {                                                                                                               \
+        if (_lp_on) loadprof_add(_lp_slot, loadprof_now_ns() - _lp_t0);                                                \
+    } while (0)
 
 #endif

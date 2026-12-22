@@ -55,8 +55,7 @@ int main(void)
             stagelight_vector((float)az, (float)el, v);
             const float len = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
             if (len > 0.9999f && len < 1.0001f) continue;
-            printf("  FAIL  az %d el %d gives a length of %.6f, not 1\n",
-                   az, el, (double)len);
+            printf("  FAIL  az %d el %d gives a length of %.6f, not 1\n", az, el, (double)len);
             failures++;
             checks++;
             goto lengths_done;
@@ -161,8 +160,7 @@ lengths_done:
         eqf("the default angles give the x hd2d.c had rounded to -0.25", v[0], -0.2569f, 0.0005f);
         eqf("...the y it had rounded to 0.94", v[1], 0.9397f, 0.0005f);
         eqf("...the z it had rounded to 0.22", v[2], 0.2257f, 0.0005f);
-        ok("the default light comes from the LEFT, as every LF2 stage's art is shaded",
-           v[0] < 0.0f);
+        ok("the default light comes from the LEFT, as every LF2 stage's art is shaded", v[0] < 0.0f);
         ok("...and from well above the floor", v[1] > 0.9f);
     }
 
@@ -174,7 +172,7 @@ lengths_done:
      * both read as a rendering bug a long way from the light. */
     {
         float across, up;
-        const float flat[3] = { 1.0f, 0.0f, 0.0f };
+        const float flat[3] = {1.0f, 0.0f, 0.0f};
         stagelight_shadow(flat, &across, &up);
         ok("a horizontal light gives a finite shadow shear", across > -1000.0f && across < 1000.0f);
         ok("...and it is not NaN", across == across && up == up);
@@ -206,11 +204,9 @@ lengths_done:
 
         /* Airborne: the WHOLE quad moves by the lift, feet included. */
         stagelight_shadow_quad(across, up, 86.0f, 195.0f, 40.0f, 80.0f, 300.0f, r);
-        eqf("a jump carries the foot edge across by lift * across",
-            r[6], 86.0f + 25.0f * across, 0.001f);
+        eqf("a jump carries the foot edge across by lift * across", r[6], 86.0f + 25.0f * across, 0.001f);
         eqf("...and up by lift * up", r[5], 300.0f - 25.0f * up, 0.001f);
-        eqf("...and the head by the same, so the shadow keeps its shape",
-            r[1] - q[1], -25.0f * up, 0.001f);
+        eqf("...and the head by the same, so the shadow keeps its shape", r[1] - q[1], -25.0f * up, 0.001f);
 
         /* A second, wider authored frame keeps its own contact span as well. This prevents a
          * projection that happens to fit the first silhouette from becoming the contract. */
@@ -230,12 +226,9 @@ lengths_done:
            shadowcaster_should_cast(0, SHADOWCASTER_HEAVY_WEAPON));
         ok("a thrown item is a physical caster without an ellipse",
            shadowcaster_should_cast(0, SHADOWCASTER_THROWN_ITEM));
-        ok("a drink is a physical caster without an ellipse",
-           shadowcaster_should_cast(0, SHADOWCASTER_DRINK));
-        ok("an effect is not promoted merely because it is a world draw",
-           !shadowcaster_should_cast(0, 3));
-        ok("the game's ellipse remains authoritative for any object type",
-           shadowcaster_should_cast(1, 3));
+        ok("a drink is a physical caster without an ellipse", shadowcaster_should_cast(0, SHADOWCASTER_DRINK));
+        ok("an effect is not promoted merely because it is a world draw", !shadowcaster_should_cast(0, 3));
+        ok("the game's ellipse remains authoritative for any object type", shadowcaster_should_cast(1, 3));
     }
 
     printf("stage light: %d checks, %d failure(s)\n", checks, failures);

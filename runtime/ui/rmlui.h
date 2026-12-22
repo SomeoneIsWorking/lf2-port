@@ -14,11 +14,11 @@ extern "C" {
 
 /* Initialise RmlUi on the port's SDL renderer/window and load the settings document.
  * Returns 0 and says why when it could not; safe to call repeatedly. */
-int  rmlui_init(SDL_Renderer *r, SDL_Window *w);
+int rmlui_init(SDL_Renderer *r, SDL_Window *w);
 void rmlui_shutdown(void);
 
 /* Active-document state and lifecycle. */
-int  rmlui_active(void);
+int rmlui_active(void);
 void rmlui_open(void);
 void rmlui_close(void);
 
@@ -29,7 +29,7 @@ void rmlui_render(void);
 
 /* Feed an SDL event to the active document. All physical input is consumed while visible;
  * non-input window and quit events remain available to the host. */
-int  rmlui_event(SDL_Event *e);
+int rmlui_event(SDL_Event *e);
 
 #ifdef __cplusplus
 }

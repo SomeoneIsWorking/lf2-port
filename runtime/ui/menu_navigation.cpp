@@ -82,7 +82,7 @@ void focus(Rml::Element *element)
 
 } // namespace
 
-const MenuPage &menu_page(const std::string &id)
+const MenuPage &menu_page(std::string_view id) noexcept
 {
     const auto at = std::find_if(PAGES.begin(), PAGES.end(), [&](const MenuPage &page) { return id == page.id; });
     return at == PAGES.end() ? PAGES.front() : *at;

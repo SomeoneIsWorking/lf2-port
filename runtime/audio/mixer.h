@@ -10,11 +10,11 @@
 #include <stdint.h>
 
 typedef struct {
-    const uint8_t *pcm;       /* interleaved PCM, host memory */
-    uint32_t       frames;    /* number of frames available */
-    int            bits;      /* 8 (unsigned, 128 = silence) or 16 (signed) */
-    int            channels;
-    int            rate;      /* Hz */
+    const uint8_t *pcm; /* interleaved PCM, host memory */
+    uint32_t frames;    /* number of frames available */
+    int bits;           /* 8 (unsigned, 128 = silence) or 16 (signed) */
+    int channels;
+    int rate; /* Hz */
 } MixSrc;
 
 /* Adds `frames` output frames of `src` into `out` (interleaved int16 at `out_rate`),
@@ -26,7 +26,7 @@ typedef struct {
  * phase every time and is audible.
  *
  * Returns 1 if the source is still playing, 0 once a non-looping source is exhausted. */
-int mixer_add(int16_t *out, int frames, int out_channels, int out_rate,
-              const MixSrc *src, double *cursor, int looping, float gain);
+int mixer_add(int16_t *out, int frames, int out_channels, int out_rate, const MixSrc *src, double *cursor, int looping,
+              float gain);
 
 #endif

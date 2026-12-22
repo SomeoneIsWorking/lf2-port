@@ -4,7 +4,7 @@
 #include <stdlib.h>
 
 static const char *const ENVIRONMENT_NAMES[] = {
-#define LF2_ENVIRONMENT_KEY(symbol, name) [LF2_ENV_##symbol] = name,
+#define LF2_ENVIRONMENT_KEY(symbol, name) [LF2_ENV_##symbol] = (name),
 #include "environment_keys.inc"
 #undef LF2_ENVIRONMENT_KEY
 };

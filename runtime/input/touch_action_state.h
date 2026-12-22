@@ -1,4 +1,5 @@
-#pragma once
+#ifndef LF2_TOUCH_ACTION_STATE_H
+#define LF2_TOUCH_ACTION_STATE_H
 
 #include "touch_layout.h"
 
@@ -38,3 +39,5 @@ template <typename Emit> inline void cancel_actions(ActionState &state, Emit emi
 }
 
 } // namespace lf2::touch
+
+#endif

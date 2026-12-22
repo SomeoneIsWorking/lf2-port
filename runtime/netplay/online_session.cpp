@@ -333,7 +333,7 @@ class Attempt {
             hostwin_pump();
             const std::uint8_t local = input_sample_local() & 0x7fU;
             const lucent::rollback::Status status = session_->tick(std::span<const std::uint8_t>{&local, 1});
-            link_->send(kRollbackKind, session_->message_for(0));
+            link().send(kRollbackKind, session_->message_for(0));
             if (runtime_->quit()) {
                 return false;
             }
@@ -393,20 +393,20 @@ class Attempt {
         std::copy(session_id_.begin(), session_id_.end(), hello.session_id);
         std::copy(executable_.begin(), executable_.end(), hello.executable_sha256);
         std::copy(port_.begin(), port_.end(), hello.port_sha256);
-        link_->send(kHelloKind, encode(hello));
+        link().send(kHelloKind, encode(hello));
     }
 
     // false once the link is gone.
     bool pump(std::chrono::milliseconds wait)
     {
-        link_->pump(wait);
-        while (std::optional<lucent::p2p::LinkMessage> message = link_->take()) {
+        link().pump(wait);
+        while (std::optional<lucent::p2p::LinkMessage> message = link().take()) {
             take(*message);
             if (failed_) {
                 return false;
             }
         }
-        if (link_->broken() || link_->silent()) {
+        if (link().broken() || link().silent()) {
             lf2_log_write(LF2_LOG_ERROR, "online", "the peer's link broke or went silent; the session is over");
             fail("The other player's connection went quiet");
             return false;
@@ -473,7 +473,7 @@ class Attempt {
             out.put(page.first);
             out.put(page.second);
         }
-        link_->send(kSyncKind, out.body());
+        link().send(kSyncKind, out.body());
         lf2_log_writef(LF2_LOG_INFO, "online", "offering this game's state: %zu logic pages", pages.size());
     }
 
@@ -499,7 +499,10 @@ class Attempt {
         std::uint32_t image_size = 0;
         std::uint32_t page_count = 0;
         std::optional<std::span<const std::uint8_t>> image;
-        if (host_ || !in.get(image_size) || !(image = in.get_bytes(image_size)) || !in.get(page_count)) {
+        if (!host_ && in.get(image_size)) {
+            image = in.get_bytes(image_size);
+        }
+        if (!image || !in.get(page_count)) {
             refuse("The host's state did not read");
             return;
         }
@@ -532,7 +535,7 @@ class Attempt {
         for (const std::uint32_t address : wanted) {
             out.put(address);
         }
-        link_->send(kSyncKind, out.body());
+        link().send(kSyncKind, out.body());
         lf2_log_writef(LF2_LOG_INFO, "online", "taking the host's state: %zu of %u pages differ", wanted.size(),
                        page_count);
         if (wanted.empty()) {
@@ -562,7 +565,7 @@ class Attempt {
                 out.put(wanted[i]);
                 out.put_bytes(RollbackState::page(wanted[i]));
             }
-            link_->send(kSyncKind, out.body());
+            link().send(kSyncKind, out.body());
         }
     }
 
@@ -576,7 +579,10 @@ class Attempt {
         for (std::uint32_t i = 0; i < count; ++i) {
             std::uint32_t address = 0;
             std::optional<std::span<const std::uint8_t>> bytes;
-            if (!in.get(address) || !(bytes = in.get_bytes(kStatePageSize))) {
+            if (in.get(address)) {
+                bytes = in.get_bytes(kStatePageSize);
+            }
+            if (!bytes) {
                 refuse("The host's pages did not read");
                 return;
             }
@@ -592,7 +598,7 @@ class Attempt {
     {
         Writer out{SyncStep::Loaded};
         out.put(state_->hash());
-        link_->send(kSyncKind, out.body());
+        link().send(kSyncKind, out.body());
     }
 
     void take_loaded(Reader &in)
@@ -609,7 +615,7 @@ class Attempt {
             refuse("The friend's game did not take this one's state");
             return;
         }
-        link_->send(kSyncKind, Writer{SyncStep::Play}.body());
+        link().send(kSyncKind, Writer{SyncStep::Play}.body());
         start_play();
     }
 
@@ -640,8 +646,8 @@ class Attempt {
         if (link_ && !failed_) {
             Writer out{SyncStep::Refuse};
             out.put_bytes({reinterpret_cast<const std::uint8_t *>(why.data()), why.size()});
-            link_->send(kSyncKind, out.body());
-            link_->pump(0ms);
+            link().send(kSyncKind, out.body());
+            link().pump(0ms);
         }
         fail(why);
     }
@@ -669,6 +675,12 @@ class Attempt {
                            static_cast<long long>(session_->resimulated_frames()));
             next_report_ += kHashReportFrames;
         }
+    }
+
+    // The connected peer's link; it throws when there is none, which no caller past connecting meets.
+    lucent::p2p::ReliableLink &link()
+    {
+        return link_.value();
     }
 
     lucent::content::Sha256 executable_;

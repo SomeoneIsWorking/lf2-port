@@ -19,10 +19,10 @@
 namespace lf2::installer {
 namespace {
 
-constexpr std::size_t kMaximumInstallerBytes = 128u * 1024u * 1024u;
-constexpr std::size_t kMaximumScriptBytes = 16u * 1024u * 1024u;
-constexpr std::size_t kMaximumFileBytes = 64u * 1024u * 1024u;
-constexpr std::uint64_t kMaximumExpandedBytes = 512u * 1024u * 1024u;
+constexpr std::size_t kMaximumInstallerBytes = std::size_t{128} * 1024 * 1024;
+constexpr std::size_t kMaximumScriptBytes = std::size_t{16} * 1024 * 1024;
+constexpr std::size_t kMaximumFileBytes = std::size_t{64} * 1024 * 1024;
+constexpr std::uint64_t kMaximumExpandedBytes = std::uint64_t{512} * 1024 * 1024;
 constexpr std::size_t kMaximumFiles = 10000;
 constexpr std::size_t kMaximumPathBytes = 1024;
 constexpr std::size_t kFileTableRecord = 5;

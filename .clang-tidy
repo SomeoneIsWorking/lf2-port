@@ -1,9 +1,28 @@
+# Left out, each because the code cannot follow it, not because it finds too much:
+#
+# clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling
+#   Asks for memcpy_s, snprintf_s and the rest of C11 Annex K, which glibc, bionic, musl and macOS
+#   do not have.
+# bugprone-signed-bitwise
+#   C integer literals, enum constants and SDL's and Win32's flag macros are signed int, and this
+#   port's work is guest registers, packed colours and Win32 flags: `flags & DDBLT_KEYSRC` and
+#   `c & 0xff` are all it reports.
+# bugprone-easily-swappable-parameters
+#   Rectangles, colours and Win32 signatures are runs of neighbouring ints (x, y, w, h).
+# bugprone-unchecked-string-to-number-conversion
+#   Its C findings are sscanf and fscanf calls whose field count is checked, which it cannot see, and
+#   LF2_* maintainer overrides, where text that is no number means zero. A number from the player's
+#   settings is range-checked where it is read.
 Checks: >
   -*,
   clang-analyzer-*,
   bugprone-*,
   performance-*,
   portability-*,
+  -clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling,
+  -bugprone-signed-bitwise,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-unchecked-string-to-number-conversion,
   -performance-enum-size,
   -performance-no-int-to-ptr
 WarningsAsErrors: '*'
@@ -11,3 +30,6 @@ HeaderFilterRegex: '.*/runtime/.*'
 ExcludeHeaderFilterRegex: '.*/third_party/.*'
 SystemHeaders: false
 FormatStyle: file
+CheckOptions:
+  # optional::value() is the checked access: it throws.
+  bugprone-unchecked-optional-access.IgnoreValueCalls: true

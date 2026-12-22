@@ -8,6 +8,7 @@
 #include "framelife.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 
 static int failures;
 
@@ -27,12 +28,22 @@ static void check_eq(long got, long want, const char *what)
     }
 }
 
+/* An index the later checks use to reach into the lists; a refused one ends the test here. */
+static int required(int index, const char *what)
+{
+    if (index < 0) {
+        printf("  FAIL  %s was refused\n", what);
+        exit(1);
+    }
+    return index;
+}
+
 /* One ordinary frame: record, present, and clear immediately. */
 static void ordinary_frames(void)
 {
     FrameLife f;
     fl_init(&f);
-    const int L = fl_list_add(&f);
+    const int L = required(fl_list_add(&f), "a display list");
     check_eq(L, 0, "the first list is index 0");
 
     f.n[L] = 40;
@@ -51,7 +62,7 @@ static void overlay_boundary(void)
 {
     FrameLife f;
     fl_init(&f);
-    const int L = fl_list_add(&f);
+    const int L = required(fl_list_add(&f), "a display list");
 
     check_eq(fl_overlay_at(&f, L), 0, "an empty list has nothing before the overlay");
     f.n[L] = 50;
@@ -74,7 +85,7 @@ static void pool_reuse(void)
     fl_init(&f);
 
     check_eq(fl_pool_claim(&f, 16, 32), -1, "an empty pool can serve nothing");
-    const int a = fl_pool_add(&f, 16, 32);
+    const int a = required(fl_pool_add(&f, 16, 32), "a pool texture");
     check_eq(a, 0, "the first texture is index 0");
     check_eq(f.pool_w[a], 32, "the width is bucketed up to 32");
     check_eq(f.pool_h[a], 32, "and so is the height");
@@ -82,13 +93,13 @@ static void pool_reuse(void)
 
     /* Two tiles in the SAME frame cannot share a texture: both are live at once. */
     check_eq(fl_pool_claim(&f, 16, 32), -1, "a busy texture is not offered to a second tile");
-    const int b = fl_pool_add(&f, 16, 32);
+    const int b = required(fl_pool_add(&f, 16, 32), "a pool texture");
     check_eq(b, 1, "so the second tile gets its own");
 
     /* A different string width must NOT need a new texture if a big enough one is free. */
     fl_clear(&f);
     check_eq(f.pool_busy[a], 0, "the frame reset releases the pool");
-    const int wide = fl_pool_add(&f, 900, 20);
+    const int wide = required(fl_pool_add(&f, 900, 20), "a pool texture");
     check_eq(f.pool_w[wide], 928, "928, the 32-grid bucket above 900");
     fl_clear(&f);
     check_eq(fl_pool_claim(&f, 880, 18), wide,

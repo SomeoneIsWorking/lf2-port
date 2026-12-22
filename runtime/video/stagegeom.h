@@ -30,13 +30,13 @@ typedef int (*StageLayerLookup)(void *ctx, const char *layer, int *span, int *st
 
 typedef struct {
     MeshVertex *v;
-    int         n;              /* vertices, a multiple of 3 */
-    int         solids;         /* how many solids contributed */
-    int         skipped_lines;  /* OBJ lines this loader does not read -- reported, not hidden */
-    char        error[512];     /* empty when ok; otherwise why, naming the file and line.
-                                 * Big enough that no message can be truncated mid-word: a
-                                 * refusal that says half of which key was wrong is a refusal
-                                 * the author has to guess at. */
+    int n;             /* vertices, a multiple of 3 */
+    int solids;        /* how many solids contributed */
+    int skipped_lines; /* OBJ lines this loader does not read -- reported, not hidden */
+    char error[512];   /* empty when ok; otherwise why, naming the file and line.
+                        * Big enough that no message can be truncated mid-word: a
+                        * refusal that says half of which key was wrong is a refusal
+                        * the author has to guess at. */
 } StageGeom;
 
 /* Load `dir`/`name`.stage. Returns 1 on success INCLUDING the no-file case, where g->n is 0 and
@@ -44,8 +44,7 @@ typedef struct {
  * with g->error saying where.
  *
  * Free with stagegeom_free. */
-int  stagegeom_load(const char *dir, const char *name,
-                    StageLayerLookup lookup, void *ctx, StageGeom *g);
+int stagegeom_load(const char *dir, const char *name, StageLayerLookup lookup, void *ctx, StageGeom *g);
 void stagegeom_free(StageGeom *g);
 
 #endif

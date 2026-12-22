@@ -43,6 +43,9 @@ void guest_init(void)
     ST32(TIB_BASE + 0x30, TIB_BASE + 0x1000);      /* PEB */
 }
 
+/* The DOS header, whose last word at 0x3c finds the PE header. */
+enum { IMAGE_HEADER_MIN = 0x40 };
+
 void guest_load_image(const char *exe_path)
 {
     FILE *fh = fopen(exe_path, "rb");
@@ -50,10 +53,16 @@ void guest_load_image(const char *exe_path)
         lf2_log_perror("guest", exe_path);
         abort();
     }
-    fseek(fh, 0, SEEK_END);
-    long n = ftell(fh);
-    rewind(fh);
+    const long n = fseek(fh, 0, SEEK_END) == 0 ? ftell(fh) : -1;
+    if (n < IMAGE_HEADER_MIN || fseek(fh, 0, SEEK_SET) != 0) {
+        lf2_log_writef(LF2_LOG_INFO, "guest", "%s is not a readable program image (%ld bytes)\n", exe_path, n);
+        abort();
+    }
     uint8_t *file = malloc((size_t)n);
+    if (!file) {
+        lf2_log_writef(LF2_LOG_INFO, "guest", "no memory for %s (%ld bytes)\n", exe_path, n);
+        abort();
+    }
     if (fread(file, 1, (size_t)n, fh) != (size_t)n) {
         lf2_log_writef(LF2_LOG_INFO, "guest", "short read\n");
         abort();
@@ -78,7 +87,7 @@ void guest_load_image(const char *exe_path)
     g_image_hi = base + (hdr_size ? hdr_size : 0x400);
 
     for (int i = 0; i < nsec; i++) {
-        const uint8_t *s = sec + i * 40;
+        const uint8_t *s = sec + (size_t)i * 40;
         const uint32_t vsize = *(uint32_t *)(s + 8);
         const uint32_t rva = *(uint32_t *)(s + 12);
         const uint32_t rsize = *(uint32_t *)(s + 16);
@@ -194,7 +203,7 @@ void import_stats_report(void)
 void host_import(uint32_t sentinel)
 {
     const uint32_t i = sentinel - IMPORT_SENTINEL;
-    if (i >= (uint32_t)nimports) {
+    if (i >= (uint32_t)nimports || i >= MAX_IMPORTS) {
         lf2_log_writef(LF2_LOG_INFO, "guest", "call to unknown import sentinel %08x\n", sentinel);
         abort();
     }

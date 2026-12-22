@@ -5,6 +5,7 @@
 #include <RmlUi/Core/ElementDocument.h>
 
 #include <string>
+#include <string_view>
 #include <vector>
 
 /* Which page of the port menu is open and which of its rows has the focus.
@@ -21,10 +22,12 @@ struct MenuPage {
     const char *fighter; /* whose face the page shows: sprite/sys/<fighter>_f.bmp */
 };
 
-const MenuPage &menu_page(const std::string &id);
+const MenuPage &menu_page(std::string_view id) noexcept;
 
 class MenuNavigation {
   public:
+    MenuNavigation() noexcept = default;
+
     [[nodiscard]] const MenuPage &page() const
     {
         return *page_;

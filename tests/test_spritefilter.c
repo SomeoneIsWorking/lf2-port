@@ -44,7 +44,8 @@ static int near_eq(float a, float b)
 static int chain_pick(const SpriteChain *c, float p, float auto_factor)
 {
     float x = p * spritechain_total_factor(c, auto_factor);
-    for (int i = c->count - 1; i >= 0; i--) x = (floorf(x) + 0.5f) / spritechain_pass_factor(&c->pass[i], auto_factor);
+    const int count = c->count < SPRITE_PASS_MAX ? c->count : SPRITE_PASS_MAX;
+    for (int i = count; i-- > 0;) x = (floorf(x) + 0.5f) / spritechain_pass_factor(&c->pass[i], auto_factor);
     return (int)floorf(x);
 }
 

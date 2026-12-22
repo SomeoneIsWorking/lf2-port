@@ -342,7 +342,7 @@ void fn_00419a60(void)
          * walked and punched while its player chose would be acting on both readings of the
          * same press. Zeroed rather than skipped, so the record does not keep the last
          * buttons it was given. */
-        if (in_game && coop_selecting(i)) memset(out, 0, sizeof out);
+        if (in_game && coop_selecting((int)i)) memset(out, 0, sizeof out);
 
         const uint32_t obj = LD32(self + PLAYER_PTRS + 4 * i);
         if (!obj) continue;

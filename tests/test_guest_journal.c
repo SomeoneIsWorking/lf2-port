@@ -71,7 +71,7 @@ int main(void)
     visited = 0;
     guest_journal_rewind(second, count_page, NULL);
     CHECK(visited == 2);
-    CHECK(bytes[0] == 2 && bytes[1] == 4 && bytes[page + 1] == 3 && bytes[2 * page] == 0);
+    CHECK(bytes[0] == 2 && bytes[1] == 4 && bytes[page + 1] == 3 && bytes[(size_t)2 * page] == 0);
 
     invalidated = 0;
     guest_journal_rewind(start, NULL, NULL);

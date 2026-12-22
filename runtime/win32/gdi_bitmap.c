@@ -63,6 +63,21 @@ static void rle8_decode(const uint8_t *src, size_t n, Bitmap *b, int flip)
     }
 }
 
+/* An all-zero 8-bit picture, or NULL when there is no memory for it. */
+static Bitmap *bitmap_create(int w, int rows, int bpp)
+{
+    Bitmap *b = SDL_calloc(1, sizeof *b);
+    if (!b) return NULL;
+    b->w = w;
+    b->h = rows;
+    b->bpp = bpp;
+    b->pitch = w;
+    b->pixels = SDL_calloc(1, (size_t)w * (size_t)rows);
+    if (b->pixels) return b;
+    SDL_free(b);
+    return NULL;
+}
+
 /* Load a Windows BMP. Rows are stored bottom-up and padded to four bytes. */
 Bitmap *bitmap_load_file(const char *path)
 {
@@ -84,7 +99,7 @@ Bitmap *bitmap_load_file(const char *path)
         (uint32_t)hdr[30] | ((uint32_t)hdr[31] << 8) | ((uint32_t)hdr[32] << 16) | ((uint32_t)hdr[33] << 24);
     const uint32_t clr_used =
         (uint32_t)hdr[46] | ((uint32_t)hdr[47] << 8) | ((uint32_t)hdr[48] << 16) | ((uint32_t)hdr[49] << 24);
-    if (bpp != 8 || w <= 0) {
+    if (bpp != 8 || w <= 0 || h == 0 || h == INT32_MIN) {
         fclose(fh);
         return NULL;
     }
@@ -92,12 +107,11 @@ Bitmap *bitmap_load_file(const char *path)
     const int flip = h > 0; /* positive height means bottom-up */
     const int rows = flip ? h : -h;
 
-    Bitmap *b = SDL_calloc(1, sizeof *b);
-    b->w = w;
-    b->h = rows;
-    b->bpp = bpp;
-    b->pitch = w;
-    b->pixels = SDL_calloc(1, (size_t)w * (size_t)rows);
+    Bitmap *b = bitmap_create(w, rows, bpp);
+    if (!b) {
+        fclose(fh);
+        return NULL;
+    }
 
     const uint32_t ncolours = clr_used ? clr_used : 256u;
     fseek(fh, 54, SEEK_SET);
@@ -112,9 +126,9 @@ Bitmap *bitmap_load_file(const char *path)
     fseek(fh, (long)data_off, SEEK_SET);
 
     if (compression == 1) { /* BI_RLE8 */
-        const size_t n = (size_t)(file_size - (long)data_off);
-        uint8_t *raw = SDL_malloc(n);
-        const size_t got = fread(raw, 1, n, fh);
+        const size_t n = file_size > (long)data_off ? (size_t)(file_size - (long)data_off) : 0;
+        uint8_t *raw = n ? SDL_malloc(n) : NULL;
+        const size_t got = raw ? fread(raw, 1, n, fh) : 0;
         rle8_decode(raw, got, b, flip);
         SDL_free(raw);
         fclose(fh);
@@ -123,7 +137,7 @@ Bitmap *bitmap_load_file(const char *path)
 
     const size_t src_pitch = ((size_t)w + 3u) & ~3u;
     uint8_t *row = SDL_malloc(src_pitch);
-    for (int y = 0; y < rows; y++) {
+    for (int y = 0; row && y < rows; y++) {
         if (fread(row, 1, src_pitch, fh) != src_pitch) break;
         memcpy(b->pixels + (size_t)(flip ? rows - 1 - y : y) * (size_t)w, row, (size_t)w);
     }
@@ -150,7 +164,7 @@ static int name_matches(uint32_t entry_name, const char *want)
         const uint32_t ch = LD16(p + 2 + i * 2);
         const unsigned char w = (unsigned char)want[i];
         if (!w || ch > 0xff) return 0;
-        if (SDL_toupper(ch) != SDL_toupper(w)) return 0;
+        if (SDL_toupper((int)ch) != SDL_toupper(w)) return 0;
     }
     return want[len] == 0;
 }
@@ -219,12 +233,8 @@ static Bitmap *dib_load(uint32_t p, uint32_t size)
     const int rows = flip ? h : -h;
     const size_t src_pitch = ((size_t)w + 3u) & ~3u;
     if (compression != 1 && (uint64_t)src_pitch * (uint32_t)rows > payload) return NULL;
-    Bitmap *b = SDL_calloc(1, sizeof *b);
-    b->w = w;
-    b->h = rows;
-    b->bpp = bpp;
-    b->pitch = w;
-    b->pixels = SDL_calloc(1, (size_t)w * (size_t)rows);
+    Bitmap *b = bitmap_create(w, rows, bpp);
+    if (!b) return NULL;
 
     const uint32_t pal = p + hdr;
     for (uint32_t i = 0; i < ncolours && i < 256; i++)

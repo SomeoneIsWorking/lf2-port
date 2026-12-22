@@ -14,7 +14,7 @@ namespace lf2::ui {
 inline constexpr const char *kSpritePreviewSource = "sprite-preview";
 
 class SpritePreview {
-public:
+  public:
     SpritePreview() = default;
     SpritePreview(const SpritePreview &) = delete;
     SpritePreview &operator=(const SpritePreview &) = delete;
@@ -24,9 +24,12 @@ public:
      * be drawn, as under the classic renderer, which has no sprite filters. */
     bool draw(const SpriteChain &chain, float pixels_per_dp);
     /* The last one drawn, engine-owned; NULL before the first draw. */
-    SDL_Texture *texture() const { return texture_; }
+    SDL_Texture *texture() const
+    {
+        return texture_;
+    }
 
-private:
+  private:
     SDL_Surface *sheet_ = nullptr;
     bool sheet_tried_ = false;
     SDL_Texture *texture_ = nullptr;

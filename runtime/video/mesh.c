@@ -667,8 +667,8 @@ static void selftest(void)
         SDL_ReleaseGPUTransferBuffer(DEV, dl);
         return;
     }
-    const unsigned char *near_px = px + ((H / 2) * W + W / 4) * 4;    /* left half: both cover */
-    const unsigned char *far_px = px + ((H / 2) * W + 3 * W / 4) * 4; /* right half: far only */
+    const unsigned char *near_px = px + (size_t)((H / 2) * W + W / 4) * 4;    /* left half: both cover */
+    const unsigned char *far_px = px + (size_t)((H / 2) * W + 3 * W / 4) * 4; /* right half: far only */
     const int near_is_red = near_px[0] > near_px[2];
     const int far_is_blue = far_px[2] > far_px[0];
 
@@ -762,7 +762,7 @@ static void selftest_texture(void)
     unsigned char px[TW * TH * 4];
     for (int y = 0; y < TH; y++)
         for (int x = 0; x < TW; x++) {
-            unsigned char *p = px + (y * TW + x) * 4;
+            unsigned char *p = px + (size_t)(y * TW + x) * 4;
             const int left = x < TW / 2;
             p[0] = (unsigned char)(left ? 255 : 0);
             p[1] = (unsigned char)(left ? 0 : 255);

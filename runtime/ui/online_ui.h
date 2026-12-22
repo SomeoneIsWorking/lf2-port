@@ -16,6 +16,8 @@ class OnlinePage {
   public:
     static constexpr int kLobbyRows = 6;
 
+    OnlinePage() noexcept = default;
+
     [[nodiscard]] static std::string markup();
     void bind(Rml::DataModelConstructor &model);
     // Every frame the menu is up, after its input, with the page the menu shows.

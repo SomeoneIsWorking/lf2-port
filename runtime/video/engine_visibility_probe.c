@@ -99,8 +99,8 @@ static int read_samples(SDL_Renderer *renderer, SDL_Texture *frame, int width, i
 
     for (int i = 0; i < count; i++) {
         const uint32_t *row =
-            (const uint32_t *)((const uint8_t *)argb->pixels + (size_t)xy[i * 2 + 1] * (size_t)argb->pitch);
-        rgb[i] = row[xy[i * 2]] & 0x00ffffffu;
+            (const uint32_t *)((const uint8_t *)argb->pixels + (size_t)xy[(size_t)i * 2 + 1] * (size_t)argb->pitch);
+        rgb[i] = row[xy[(size_t)i * 2]] & 0x00ffffffu;
     }
     if (argb != surface) SDL_DestroySurface(argb);
     SDL_DestroySurface(surface);

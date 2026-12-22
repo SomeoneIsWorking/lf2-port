@@ -132,9 +132,9 @@ static void shield_icon(SDL_Renderer *renderer, float cx, float cy, float span, 
 
     /* Shield body */
     const SDL_FRect upper = {left, top, right - left, mid - top};
-    SDL_SetRenderDrawColor(renderer, red, green, blue, (Uint8)(alpha * 0.6f));
+    SDL_SetRenderDrawColor(renderer, red, green, blue, (Uint8)((float)alpha * 0.6f));
     SDL_RenderFillRect(renderer, &upper);
-    fill_triangle(renderer, left, mid, right, mid, cx, bot, red, green, blue, (Uint8)(alpha * 0.6f));
+    fill_triangle(renderer, left, mid, right, mid, cx, bot, red, green, blue, (Uint8)((float)alpha * 0.6f));
 
     /* Shield outline and central crest */
     SDL_SetRenderDrawColor(renderer, red, green, blue, alpha);

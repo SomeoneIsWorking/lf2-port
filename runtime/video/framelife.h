@@ -52,7 +52,9 @@ static inline void fl_init(FrameLife *f)
         f->n[i] = 0;
         f->overlay_from[i] = -1;
     }
-    for (i = 0; i < FL_POOL_MAX; i++) { f->pool_busy[i] = 0; }
+    for (i = 0; i < FL_POOL_MAX; i++) {
+        f->pool_busy[i] = 0;
+    }
 }
 
 /* A new destination surface. Returns its index, or -1 when there is no room. render.c keeps
@@ -81,7 +83,10 @@ static inline void fl_clear(FrameLife *f)
 
 /* Presentation consumes the display list immediately. Any records LF2 emits after its
  * mid-update present therefore build the next ordinary frame into an already-empty list. */
-static inline void fl_frame_reset(FrameLife *f) { fl_clear(f); }
+static inline void fl_frame_reset(FrameLife *f)
+{
+    fl_clear(f);
+}
 
 /* The port is about to draw its own UI over a LIVE frame -- the controls hint on a menu the
  * game is still updating. The boundary does not move once set: the hint marks itself on every
@@ -112,7 +117,10 @@ static inline int fl_overlay_at(const FrameLife *f, int list)
  * sizes: every tile in a frame is live at the same moment, uploaded and then drawn with the
  * draw free to be deferred, so no two tiles can share a texture within a frame.
  */
-static inline int fl_pool_bucket(int v) { return (v + 31) & ~31; }
+static inline int fl_pool_bucket(int v)
+{
+    return (v + 31) & ~31;
+}
 
 /* Claim the smallest free texture that fits, so a 16x32 glyph does not take the one texture a
  * 900-pixel string needs. Returns its index, or -1 if a new one must be created. */

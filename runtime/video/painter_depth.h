@@ -7,6 +7,9 @@
 #ifndef LF2_PAINTER_DEPTH_H
 #define LF2_PAINTER_DEPTH_H
 
-static inline float painter_depth(int ordinal, int count) { return 1.0f - (float)(ordinal + 1) / (float)(count + 1); }
+static inline float painter_depth(int ordinal, int count)
+{
+    return 1.0f - (float)(ordinal + 1) / (float)(count + 1);
+}
 
 #endif

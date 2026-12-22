@@ -97,12 +97,13 @@ static inline int geom_compose_width(int win_w, int win_h, int wide_max)
  * Negative x is correct and deliberate: a window the composition cannot be squeezed into
  * (because the view floored at 794) shows the MIDDLE of the picture rather than a squashed
  * whole one. */
-static inline void geom_compose_rect(int win_w, int win_h, int comp_w, int comp_h,
-                                     float *x, float *y, float *w, float *h)
+static inline void geom_compose_rect(int win_w, int win_h, int comp_w, int comp_h, float *x, float *y, float *w,
+                                     float *h)
 {
     const float s = geom_world_scale(win_w, win_h);
     const float dw = (float)comp_w * s, dh = (float)comp_h * s;
-    *w = dw; *h = dh;
+    *w = dw;
+    *h = dh;
     *x = ((float)win_w - dw) * 0.5f;
     *y = ((float)win_h - dh) * 0.5f;
 }
@@ -116,8 +117,8 @@ static inline void geom_compose_rect(int win_w, int win_h, int comp_w, int comp_
  * wrong VERTICALLY in a tall window (the picture was centred with 265 rows above it at 1080
  * and the pointer's y was never moved to match) and would have been wrong in both axes the
  * moment a scale existed. */
-static inline void geom_window_to_compose(int win_w, int win_h, int comp_w, int comp_h,
-                                          float wx, float wy, float *cx, float *cy)
+static inline void geom_window_to_compose(int win_w, int win_h, int comp_w, int comp_h, float wx, float wy, float *cx,
+                                          float *cy)
 {
     float rx, ry, rw, rh;
     geom_compose_rect(win_w, win_h, comp_w, comp_h, &rx, &ry, &rw, &rh);
@@ -165,9 +166,9 @@ static inline void geom_window_to_compose(int win_w, int win_h, int comp_w, int 
  */
 static inline float geom_layer_depth(int span, int stage_width)
 {
-    if (stage_width <= GEOM_SCREEN_W) return 0.0f;   /* no pan: nothing is observable */
+    if (stage_width <= GEOM_SCREEN_W) return 0.0f; /* no pan: nothing is observable */
     const float r = (float)(span - GEOM_SCREEN_W) / (float)(stage_width - GEOM_SCREEN_W);
-    if (r <= 0.0f) return 0.0f;                      /* never moves: infinitely far */
+    if (r <= 0.0f) return 0.0f; /* never moves: infinitely far */
     return 1.0f / r;
 }
 
@@ -205,8 +206,7 @@ static inline float geom_layer_depth(int span, int stage_width)
  * is what a layer that never moves does. Reading it as "at the fighters' plane" would make
  * every stage's sky pan with the fight.
  */
-static inline void geom_stage_project(int camera, float x, float jump, float row, float depth,
-                                      float *sx, float *sy)
+static inline void geom_stage_project(int camera, float x, float jump, float row, float depth, float *sx, float *sy)
 {
     *sx = x - ((depth > 0.0f) ? (float)camera / depth : 0.0f);
     *sy = row - jump;
@@ -220,15 +220,14 @@ static inline void geom_stage_project(int camera, float x, float jump, float row
  * Wall's road3, in FRONT of the fighters) to 535 (Forbidden Tower's sky), which no fixed pair
  * of planes covers without wasting most of the buffer's precision on emptiness. This puts the
  * fighters' plane at exactly 0.5 and keeps resolution where the geometry actually is. */
-static inline void geom_stage_clip(int camera, int view_w, int view_h,
-                                   float x, float jump, float row, float depth,
+static inline void geom_stage_clip(int camera, int view_w, int view_h, float x, float jump, float row, float depth,
                                    float *cx, float *cy, float *cz)
 {
     float sx = 0, sy = 0;
     geom_stage_project(camera, x, jump, row, depth, &sx, &sy);
     *cx = (view_w > 0) ? (2.0f * sx / (float)view_w - 1.0f) : 0.0f;
     *cy = (view_h > 0) ? (1.0f - 2.0f * sy / (float)view_h) : 0.0f;
-    *cz = (depth > 0.0f) ? depth / (depth + 1.0f) : 1.0f;   /* unknown depth: the far plane */
+    *cz = (depth > 0.0f) ? depth / (depth + 1.0f) : 1.0f; /* unknown depth: the far plane */
 }
 
 /* ---- A SCALED DISPLAY, AND THE POINTER ON ONE (issue #56) ----
@@ -246,9 +245,8 @@ static inline void geom_stage_clip(int camera, int view_w, int view_h,
  * whole meaning of "not upscaled" -- a port that composed from the point size would pass a
  * round-trip test just as happily while drawing a 1080p frame onto a 4K panel, so the
  * invariant is stated across densities, not within one. */
-static inline void geom_pointer_to_compose(int pix_w, int pix_h, int comp_w, int comp_h,
-                                           float density, float px, float py,
-                                           float *cx, float *cy)
+static inline void geom_pointer_to_compose(int pix_w, int pix_h, int comp_w, int comp_h, float density, float px,
+                                           float py, float *cx, float *cy)
 {
     if (!(density > 0.0f)) density = 1.0f;
     geom_window_to_compose(pix_w, pix_h, comp_w, comp_h, px * density, py * density, cx, cy);
@@ -278,7 +276,7 @@ enum { GEOM_ALIGN_CENTRE = 0, GEOM_ALIGN_LEFT = 1 };
 
 static inline int geom_screen_offset_x(int comp_w, int align)
 {
-    if (comp_w <= GEOM_SCREEN_W) return 0;      /* nothing spare: there is nowhere to move */
+    if (comp_w <= GEOM_SCREEN_W) return 0; /* nothing spare: there is nowhere to move */
     if (align == GEOM_ALIGN_LEFT) return 0;
     return (comp_w - GEOM_SCREEN_W) / 2;
 }
@@ -365,8 +363,8 @@ static inline int geom_camera_max(int stage_width, int view, int lock)
  * would catch it. */
 static inline int geom_walk_max(int walk, int camera_max, int view)
 {
-    if (view <= GEOM_SCREEN_W) return walk;     /* the game's own answer, unaltered */
-    const int edge = camera_max + view;         /* the screen's right edge, in world x */
+    if (view <= GEOM_SCREEN_W) return walk; /* the game's own answer, unaltered */
+    const int edge = camera_max + view;     /* the screen's right edge, in world x */
     return edge > walk ? edge : walk;
 }
 
@@ -395,7 +393,7 @@ static inline int geom_draw_camera(int camera, int view)
  */
 enum { GEOM_OVERLAY_ITEMS = 6, GEOM_OV_X0 = 3, GEOM_OV_X1 = 307 };
 
-static const int GEOM_OV_ROW_Y[GEOM_OVERLAY_ITEMS + 1] = { 16, 39, 64, 87, 111, 137, 163 };
+static const int GEOM_OV_ROW_Y[GEOM_OVERLAY_ITEMS + 1] = {16, 39, 64, 87, 111, 137, 163};
 
 /* The x band is the whole panel rather than each label's own left edge: the list is drawn on
  * a slant, and a player aiming at it should not have to hit the glyphs. The y alone identifies
@@ -420,8 +418,7 @@ static inline int geom_overlay_item_at(int x, int y)
  * native width instead of the 200 that shipped, and changing a game nobody asked to change is
  * not a fix. At view 794 every constant is bit-for-bit what it was.
  */
-enum { GEOM_PAN_LEFT_X = 200, GEOM_PAN_RIGHT_X = 600,
-       GEOM_PAN_NEAR = 200, GEOM_PAN_FAR = 400, GEOM_PAN_FULL = 100 };
+enum { GEOM_PAN_LEFT_X = 200, GEOM_PAN_RIGHT_X = 600, GEOM_PAN_NEAR = 200, GEOM_PAN_FAR = 400, GEOM_PAN_FULL = 100 };
 
 static inline int geom_pan_scaled(int px, int view)
 {
@@ -441,8 +438,8 @@ static inline int geom_pan_falloff(int sx, int centre, int near, int far)
 static inline void geom_pan(int sx, int view, int *left, int *right)
 {
     const int near = geom_pan_scaled(GEOM_PAN_NEAR, view);
-    const int far  = geom_pan_scaled(GEOM_PAN_FAR, view);
-    *left  = geom_pan_falloff(sx, geom_pan_scaled(GEOM_PAN_LEFT_X, view),  near, far);
+    const int far = geom_pan_scaled(GEOM_PAN_FAR, view);
+    *left = geom_pan_falloff(sx, geom_pan_scaled(GEOM_PAN_LEFT_X, view), near, far);
     *right = geom_pan_falloff(sx, geom_pan_scaled(GEOM_PAN_RIGHT_X, view), near, far);
 }
 

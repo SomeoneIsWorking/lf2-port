@@ -6,14 +6,13 @@ static float samp_at(const MixSrc *s, uint32_t i, int ch)
 {
     const int sc = (ch < s->channels) ? ch : 0;
     const uint32_t off = i * (uint32_t)((s->bits / 8) * s->channels);
-    if (s->bits == 8)
-        return (float)(((int32_t)s->pcm[off + (uint32_t)sc] - 128) << 8);
+    if (s->bits == 8) return (float)(((int32_t)s->pcm[off + (uint32_t)sc] - 128) << 8);
     const uint8_t *p = s->pcm + off + (uint32_t)(sc * 2);
     return (float)(int16_t)((uint16_t)p[0] | ((uint16_t)p[1] << 8));
 }
 
-int mixer_add(int16_t *out, int frames, int out_channels, int out_rate,
-              const MixSrc *src, double *cursor, int looping, float gain)
+int mixer_add(int16_t *out, int frames, int out_channels, int out_rate, const MixSrc *src, double *cursor, int looping,
+              float gain)
 {
     if (!src || !src->pcm || src->frames == 0 || out_rate <= 0) return 0;
     if (src->bits != 8 && src->bits != 16) return 0;
@@ -33,16 +32,14 @@ int mixer_add(int16_t *out, int frames, int out_channels, int out_rate,
             *cursor -= (double)src->frames;
             if (*cursor < 0) *cursor = 0;
             i0 = (uint32_t)*cursor;
-            if (i0 + 1 >= src->frames) return 0;   /* shorter than one pair */
+            if (i0 + 1 >= src->frames) return 0; /* shorter than one pair */
         }
 
         const float frac = (float)(*cursor - (double)i0);
         for (int c = 0; c < out_channels; c++) {
-            const float v = samp_at(src, i0, c) * (1.0f - frac)
-                          + samp_at(src, i0 + 1, c) * frac;
+            const float v = samp_at(src, i0, c) * (1.0f - frac) + samp_at(src, i0 + 1, c) * frac;
             int32_t acc = out[f * out_channels + c] + (int32_t)(v * gain);
-            out[f * out_channels + c] = (int16_t)(acc > 32767 ? 32767 :
-                                                  acc < -32768 ? -32768 : acc);
+            out[f * out_channels + c] = (int16_t)(acc > 32767 ? 32767 : acc < -32768 ? -32768 : acc);
         }
         *cursor += step;
     }

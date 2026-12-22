@@ -53,7 +53,7 @@ static inline float stagelight_clamp_elevation(float el)
 static inline float stagelight_wrap_azimuth(float az)
 {
     while (az < -180.0f) az += 360.0f;
-    while (az >  180.0f) az -= 360.0f;
+    while (az > 180.0f) az -= 360.0f;
     return az;
 }
 
@@ -81,7 +81,7 @@ static inline void stagelight_vector(float az_deg, float el_deg, float out[3])
  * (-0.2569, 0.9397, 0.2257). Rounded, so nobody would ever notice it was a copy rather than a
  * derivation, and nothing would notice if it stopped agreeing. */
 #define STAGELIGHT_AZ_DEFAULT (-48.7f)
-#define STAGELIGHT_EL_DEFAULT ( 70.0f)
+#define STAGELIGHT_EL_DEFAULT (70.0f)
 
 /* Where a point at height h above the floor casts its shadow, per unit of height, in the
  * stage's own axes: h * (-Lx/Ly, -Lz/Ly).
@@ -99,7 +99,7 @@ static inline void stagelight_shadow(const float dir[3], float *across, float *u
 {
     const float y = dir[1] < 0.05f ? 0.05f : dir[1];
     *across = -dir[0] / y;
-    *up     =  dir[2] / y;
+    *up = dir[2] / y;
 }
 
 /* THE SHADOW QUAD, laid on the ground: a sprite's silhouette projected along the light.
@@ -120,17 +120,21 @@ static inline void stagelight_shadow(const float dir[3], float *across, float *u
  * This is here and not in a renderer because it was a renderer-local copy of exactly this
  * arithmetic that once drifted from the light while its comment said they agreed. Both paths
  * that lay a shadow down include this header. */
-static inline void stagelight_shadow_quad(float across, float up, float x, float y,
-                                          float w, float h, float ground_y, float out[8])
+static inline void stagelight_shadow_quad(float across, float up, float x, float y, float w, float h, float ground_y,
+                                          float out[8])
 {
     const float top_h = ground_y - y;
     const float bottom_h = ground_y - (y + h);
     const float top_x = top_h * across, top_y = ground_y - top_h * up;
     const float bottom_x = bottom_h * across, bottom_y = ground_y - bottom_h * up;
-    out[0] = x + top_x;         out[1] = top_y;    /* head, top-left     */
-    out[2] = x + w + top_x;     out[3] = top_y;    /* head, top-right    */
-    out[4] = x + w + bottom_x;  out[5] = bottom_y; /* foot, bottom-right */
-    out[6] = x + bottom_x;      out[7] = bottom_y; /* foot, bottom-left  */
+    out[0] = x + top_x;
+    out[1] = top_y; /* head, top-left     */
+    out[2] = x + w + top_x;
+    out[3] = top_y; /* head, top-right    */
+    out[4] = x + w + bottom_x;
+    out[5] = bottom_y; /* foot, bottom-right */
+    out[6] = x + bottom_x;
+    out[7] = bottom_y; /* foot, bottom-left  */
 }
 
 #endif

@@ -34,9 +34,14 @@ static inline void rmlui_lifecycle_close(RmlUiLifecycle *l)
 }
 
 /* Zero is never a live token because the first open advances the generation. */
-static inline unsigned rmlui_lifecycle_frame_begin(const RmlUiLifecycle *l) { return l->active ? l->generation : 0; }
+static inline unsigned rmlui_lifecycle_frame_begin(const RmlUiLifecycle *l)
+{
+    return l->active ? l->generation : 0;
+}
 
 static inline int rmlui_lifecycle_frame_continues(const RmlUiLifecycle *l, unsigned token)
-{ return token != 0 && l->active && l->generation == token; }
+{
+    return token != 0 && l->active && l->generation == token;
+}
 
 #endif

@@ -86,13 +86,17 @@ static inline void spritechain_clear(SpriteChain *c)
 }
 
 static inline int spritechain_active(const SpriteChain *c)
-{ return c->count > 0 || c->smooth || c->inner || c->outline; }
+{
+    return c->count > 0 || c->smooth || c->inner || c->outline;
+}
 
 /* True when this quad must carry the per-draw sampling uniform (and so draw alone). Host tiles
  * are outline-font and SVG coverage, already rasterised at output scale and sampled linearly;
  * the chain is about guest pixel art. */
 static inline int spritechain_needs_own_draw(const SpriteChain *c, int is_object, int host_argb)
-{ return spritechain_active(c) && is_object && !host_argb; }
+{
+    return spritechain_active(c) && is_object && !host_argb;
+}
 
 /* What an AUTO factor resolves to for one quad: the round magnification of the quad's source
  * span onto its destination, which is the view's world scale measured where it applies. Never
@@ -293,7 +297,9 @@ static inline void spritechain_format(const SpriteChain *c, char *buf, size_t n)
  * coarsest reduction to the largest magnification with AUTO at the end, and it is here rather
  * than in settings_ui.cpp so the menu cannot drift from what parses. */
 static inline const char *spritechain_kind_label(const SpritePass *p)
-{ return p->kind == SPRITE_LINEAR ? "Smooth" : "Pixel"; }
+{
+    return p->kind == SPRITE_LINEAR ? "Smooth" : "Pixel";
+}
 
 static inline void spritechain_factor_label(const SpritePass *p, char *buf, size_t n)
 {

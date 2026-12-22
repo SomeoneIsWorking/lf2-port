@@ -71,15 +71,13 @@ static void test_scale(void)
      * window whose aspect is at least the game's, the drawn height IS the window's height, so
      * there are no black bands. The old design put 265 rows of black above and below a 1080p
      * window and that is what this now forbids. */
-    const int win[][2] = {{794, 550},  {1600, 550}, {1920, 1080}, {1280, 720},
-                          {2560, 1440}, {3840, 1975}};
+    const int win[][2] = {{794, 550}, {1600, 550}, {1920, 1080}, {1280, 720}, {2560, 1440}, {3840, 1975}};
     for (unsigned i = 0; i < sizeof win / sizeof win[0]; i++) {
         float x, y, w, h;
         const int cw = geom_compose_width(win[i][0], win[i][1], 4096);
         geom_compose_rect(win[i][0], win[i][1], cw, GEOM_SCREEN_H, &x, &y, &w, &h);
         char what[80];
-        snprintf(what, sizeof what, "%dx%d: the drawn height fills the window",
-                 win[i][0], win[i][1]);
+        snprintf(what, sizeof what, "%dx%d: the drawn height fills the window", win[i][0], win[i][1]);
         eqf(what, h, (float)win[i][1]);
         snprintf(what, sizeof what, "%dx%d: no black band above", win[i][0], win[i][1]);
         eqf(what, y, 0.0f);
@@ -120,9 +118,8 @@ static void test_screen_align(void)
      * is what keeps every byte-identity arm true at 794x550 whichever screen is up, and it is
      * the property to check rather than to assume. */
     eq("794 centred is 0", geom_screen_offset_x(794, GEOM_ALIGN_CENTRE), 0);
-    eq("794 left is 0",    geom_screen_offset_x(794, GEOM_ALIGN_LEFT), 0);
-    eq("narrower than the game is 0",
-       geom_screen_offset_x(700, GEOM_ALIGN_CENTRE), 0);
+    eq("794 left is 0", geom_screen_offset_x(794, GEOM_ALIGN_LEFT), 0);
+    eq("narrower than the game is 0", geom_screen_offset_x(700, GEOM_ALIGN_CENTRE), 0);
     /* And the two answers only ever differ where there IS width to spare. */
     eq("the two alignments agree at 794",
        geom_screen_offset_x(794, GEOM_ALIGN_CENTRE) == geom_screen_offset_x(794, GEOM_ALIGN_LEFT), 1);
@@ -140,15 +137,15 @@ static void test_unproject(void)
      *
      * Walked over the corners and the middle of the composition, not one sample, because an
      * error in the offset and an error in the scale look identical at the centre. */
-    const int win[][2] = { {794,550}, {1600,550}, {1920,1080}, {800,900}, {1280,720} };
+    const int win[][2] = {{794, 550}, {1600, 550}, {1920, 1080}, {800, 900}, {1280, 720}};
     for (unsigned i = 0; i < sizeof win / sizeof win[0]; i++) {
         const int ww = win[i][0], wh = win[i][1];
         const int cw = geom_compose_width(ww, wh, 4096);
         const float s = geom_world_scale(ww, wh);
         float rx, ry, rw, rh;
         geom_compose_rect(ww, wh, cw, GEOM_SCREEN_H, &rx, &ry, &rw, &rh);
-        const int pts[][2] = { {0,0}, {cw,0}, {0,GEOM_SCREEN_H}, {cw,GEOM_SCREEN_H},
-                               {cw/2,GEOM_SCREEN_H/2}, {3,16} };
+        const int pts[][2] = {{0, 0}, {cw, 0}, {0, GEOM_SCREEN_H}, {cw, GEOM_SCREEN_H}, {cw / 2, GEOM_SCREEN_H / 2},
+                              {3, 16}};
         for (unsigned j = 0; j < sizeof pts / sizeof pts[0]; j++) {
             /* project by hand, exactly as draw_list does: game point -> window pixel */
             const float sx = (float)pts[j][0] * s + rx;
@@ -156,11 +153,9 @@ static void test_unproject(void)
             float bx = 0, by = 0;
             geom_window_to_compose(ww, wh, cw, GEOM_SCREEN_H, sx, sy, &bx, &by);
             char what[96];
-            snprintf(what, sizeof what, "%dx%d: (%d,%d) survives the round trip in x",
-                     ww, wh, pts[j][0], pts[j][1]);
+            snprintf(what, sizeof what, "%dx%d: (%d,%d) survives the round trip in x", ww, wh, pts[j][0], pts[j][1]);
             eqf(what, bx, (float)pts[j][0]);
-            snprintf(what, sizeof what, "%dx%d: (%d,%d) survives the round trip in y",
-                     ww, wh, pts[j][0], pts[j][1]);
+            snprintf(what, sizeof what, "%dx%d: (%d,%d) survives the round trip in y", ww, wh, pts[j][0], pts[j][1]);
             eqf(what, by, (float)pts[j][1]);
         }
     }
@@ -174,8 +169,7 @@ static void test_unproject(void)
         float bx = 0, by = 0;
         geom_window_to_compose(1920, 1080, 978, GEOM_SCREEN_H, 100.0f, 540.0f, &bx, &by);
         eqf("1920x1080: the middle of the window is the middle of the 550 rows", by, 275.0f);
-        eq("passing the window row through unchanged would be 265 rows out",
-           (long)(540 - 275), 265);
+        eq("passing the window row through unchanged would be 265 rows out", (long)(540 - 275), 265);
         /* And it would run off the bottom for anything in the lower half of the window: row
          * 900 of 1080 is game row 458, but passed through it is 900 -- past the screen. */
         geom_window_to_compose(1920, 1080, 978, GEOM_SCREEN_H, 100.0f, 900.0f, &bx, &by);
@@ -222,8 +216,8 @@ static void test_density(void)
     /* Point sizes a player might have, and the densities a desktop actually offers: 100%,
      * 125%, 150%, 175% (fractional, and the one that catches integer-only arithmetic) and
      * 200%. */
-    const int pts[][2] = { {794,550}, {1280,720}, {1920,1080}, {1600,900} };
-    const float dens[] = { 1.0f, 1.25f, 1.5f, 1.75f, 2.0f };
+    const int pts[][2] = {{794, 550}, {1280, 720}, {1920, 1080}, {1600, 900}};
+    const float dens[] = {1.0f, 1.25f, 1.5f, 1.75f, 2.0f};
 
     for (unsigned i = 0; i < sizeof pts / sizeof pts[0]; i++) {
         const int pw = pts[i][0], ph = pts[i][1];
@@ -231,42 +225,43 @@ static void test_density(void)
 
         for (unsigned k = 0; k < sizeof dens / sizeof dens[0]; k++) {
             const float d = dens[k];
-            const int xw = (int)((float)pw * d + 0.5f);   /* the drawable SDL gives us */
+            const int xw = (int)((float)pw * d + 0.5f); /* the drawable SDL gives us */
             const int xh = (int)((float)ph * d + 0.5f);
             const int cw = geom_compose_width(xw, xh, WIDE_MAX);
             char what[128];
 
             /* THE FIELD OF VIEW IS THE SAME. If this moved, a HiDPI player would see more or
              * less of the stage than everyone else, which is a gameplay difference. */
-            snprintf(what, sizeof what,
-                     "%dx%d points at density %.2f composes %d wide, as at density 1",
-                     pw, ph, (double)d, base_cw);
+            snprintf(what, sizeof what, "%dx%d points at density %.2f composes %d wide, as at density 1", pw, ph,
+                     (double)d, base_cw);
             eq(what, cw, base_cw);
 
             /* THE WORLD SCALE IS THE DENSITY TIMES THE UNSCALED ONE. This is the assertion
              * that the extra pixels became resolution: the same world row is drawn `d` times
              * as tall, which is what "drawn at the panel's resolution" means. */
-            snprintf(what, sizeof what, "%dx%d at density %.2f scales the world by %.2fx",
-                     pw, ph, (double)d, (double)d);
+            snprintf(what, sizeof what, "%dx%d at density %.2f scales the world by %.2fx", pw, ph, (double)d,
+                     (double)d);
             eqf(what, geom_world_scale(xw, xh), geom_world_scale(pw, ph) * d);
 
             /* AND A CLICK LANDS IN THE SAME PLACE. The pointer arrives in POINTS at every
              * density, so the SAME point must give the SAME composition pixel. Walked over
              * the corners and the middle, because an offset error and a scale error agree at
              * the centre. */
-            const int probe[][2] = { {0,0}, {pw,0}, {0,ph}, {pw,ph},
-                                     {pw/2,ph/2}, {17,ph-3}, {pw-3,11} };
+            const int probe[][2] = {{0, 0}, {pw, 0}, {0, ph}, {pw, ph}, {pw / 2, ph / 2}, {17, ph - 3}, {pw - 3, 11}};
             for (unsigned j = 0; j < sizeof probe / sizeof probe[0]; j++) {
                 float bx = 0, by = 0, rx = 0, ry = 0;
-                geom_pointer_to_compose(xw, xh, cw, GEOM_SCREEN_H, d,
-                                        (float)probe[j][0], (float)probe[j][1], &bx, &by);
-                geom_pointer_to_compose(pw, ph, base_cw, GEOM_SCREEN_H, 1.0f,
-                                        (float)probe[j][0], (float)probe[j][1], &rx, &ry);
-                snprintf(what, sizeof what, "%dx%d density %.2f: point (%d,%d) lands where it "
-                         "does unscaled, in x", pw, ph, (double)d, probe[j][0], probe[j][1]);
+                geom_pointer_to_compose(xw, xh, cw, GEOM_SCREEN_H, d, (float)probe[j][0], (float)probe[j][1], &bx, &by);
+                geom_pointer_to_compose(pw, ph, base_cw, GEOM_SCREEN_H, 1.0f, (float)probe[j][0], (float)probe[j][1],
+                                        &rx, &ry);
+                snprintf(what, sizeof what,
+                         "%dx%d density %.2f: point (%d,%d) lands where it "
+                         "does unscaled, in x",
+                         pw, ph, (double)d, probe[j][0], probe[j][1]);
                 eqf1(what, bx, rx);
-                snprintf(what, sizeof what, "%dx%d density %.2f: point (%d,%d) lands where it "
-                         "does unscaled, in y", pw, ph, (double)d, probe[j][0], probe[j][1]);
+                snprintf(what, sizeof what,
+                         "%dx%d density %.2f: point (%d,%d) lands where it "
+                         "does unscaled, in y",
+                         pw, ph, (double)d, probe[j][0], probe[j][1]);
                 eqf1(what, by, ry);
             }
         }
@@ -279,21 +274,19 @@ static void test_density(void)
      * numbers, so the assertions above are not both trivially satisfied. */
     {
         float px, py, pwid, phgt, xx, xy, xw, xh;
-        geom_compose_rect(1920, 1080, geom_compose_width(1920, 1080, 4096), GEOM_SCREEN_H,
-                          &px, &py, &pwid, &phgt);
-        geom_compose_rect(3840, 2160, geom_compose_width(3840, 2160, 4096), GEOM_SCREEN_H,
-                          &xx, &xy, &xw, &xh);
+        geom_compose_rect(1920, 1080, geom_compose_width(1920, 1080, 4096), GEOM_SCREEN_H, &px, &py, &pwid, &phgt);
+        geom_compose_rect(3840, 2160, geom_compose_width(3840, 2160, 4096), GEOM_SCREEN_H, &xx, &xy, &xw, &xh);
         /* The two fill their own drawable -- that is test_scale's property, restated here only
          * so the ratio below is not being taken between two numbers that could both be wrong. */
         eqf1("composed from 1920 the picture is 1920 wide", pwid, 1920.0f);
-        eqf1("composed from 3840 the picture is 3840 wide", xw,   3840.0f);
+        eqf1("composed from 3840 the picture is 3840 wide", xw, 3840.0f);
         /* THE BUG: composing from the point size on a 4K panel would draw the FIRST of these
          * into a target the size of the SECOND, so every game pixel becomes a 2x2 block. The
          * numbers have to differ by exactly the density for that to be the failure it is. */
-        eqf1("and the two differ by the density, which is what an upscale would have hidden",
-             xw / pwid * 1000.0f, 2000.0f);
-        eq("the field of view is identical either way",
-           geom_compose_width(3840, 2160, 4096), geom_compose_width(1920, 1080, 4096));
+        eqf1("and the two differ by the density, which is what an upscale would have hidden", xw / pwid * 1000.0f,
+             2000.0f);
+        eq("the field of view is identical either way", geom_compose_width(3840, 2160, 4096),
+           geom_compose_width(1920, 1080, 4096));
     }
 
     /* A density of zero or a negative one is a broken SDL answer, not a reason to divide by
@@ -320,14 +313,12 @@ static void test_layer_depth(void)
 {
     /* THE ANCHOR. A layer whose span equals the stage width moves 1:1 with the camera, so it
      * is at the fighters' own plane -- depth exactly 1. Every stage has at least one. */
-    eqf("Great Wall road2 (span 2400, stage 2400) is at the fighters' plane",
-        geom_layer_depth(2400, 2400), 1.0f);
+    eqf("Great Wall road2 (span 2400, stage 2400) is at the fighters' plane", geom_layer_depth(2400, 2400), 1.0f);
     eqf("Brokeback Clif bc4 (1500/1500) likewise", geom_layer_depth(1500, 1500), 1.0f);
 
     /* THE FAR END. The Great Wall's sky barely moves at all: span 800 on a 2400 stage is a
      * scroll range of six pixels across the whole level. */
-    eqf("Great Wall sky (800/2400) is 1606/6 = 267 deep",
-        geom_layer_depth(800, 2400), 1606.0f / 6.0f);
+    eqf("Great Wall sky (800/2400) is 1606/6 = 267 deep", geom_layer_depth(800, 2400), 1606.0f / 6.0f);
     /* Six pixels of travel against a 1606-pixel pan. Written as the ratio rather than as 267.67
      * so the check states the DERIVATION and not a number copied out of a run -- an expectation
      * transcribed from the output it is checking cannot fail. */
@@ -337,19 +328,17 @@ static void test_layer_depth(void)
      * Village's layers are authored back to front and the depths must come out monotonically
      * DECREASING -- nothing in the arithmetic forces that, which is the point. */
     {
-        const int thv[] = { 800, 840, 852, 1255, 1350, 1400, 1520, 1600 };
+        const int thv[] = {800, 840, 852, 1255, 1350, 1400, 1520, 1600};
         float prev = 1e9f;
         for (unsigned i = 0; i < sizeof thv / sizeof thv[0]; i++) {
             const float d = geom_layer_depth(thv[i], 1600);
             char what[96];
-            snprintf(what, sizeof what,
-                     "Tai Hom Village layer %u (span %d) is nearer than the one behind it",
-                     i, thv[i]);
+            snprintf(what, sizeof what, "Tai Hom Village layer %u (span %d) is nearer than the one behind it", i,
+                     thv[i]);
             eq(what, d < prev, 1);
             prev = d;
         }
-        eqf("Tai Hom Village's backmost layer is 134 deep", geom_layer_depth(800, 1600),
-            806.0f / 6.0f);
+        eqf("Tai Hom Village's backmost layer is 134 deep", geom_layer_depth(800, 1600), 806.0f / 6.0f);
         eqf("and its frontmost is at the fighters' plane", geom_layer_depth(1600, 1600), 1.0f);
     }
 
@@ -366,11 +355,9 @@ static void test_layer_depth(void)
     /* THE TWO DEGENERATE CASES, which are real stages and not invented guards. Both return 0
      * for UNKNOWN, and the header says why a caller must not read that as "at the fighters'
      * plane": doing so would put every stage's sky into the fight. */
-    eqf("HK Coliseum (stage 794) has no pan, so no depth is observable",
-        geom_layer_depth(794, 794), 0.0f);
+    eqf("HK Coliseum (stage 794) has no pan, so no depth is observable", geom_layer_depth(794, 794), 0.0f);
     eqf("a stage narrower than the screen likewise", geom_layer_depth(700, 700), 0.0f);
-    eqf("a layer that never moves is infinitely far, reported as unknown",
-        geom_layer_depth(794, 2400), 0.0f);
+    eqf("a layer that never moves is infinitely far, reported as unknown", geom_layer_depth(794, 2400), 0.0f);
     eqf("and so is one whose span is below the screen", geom_layer_depth(600, 2400), 0.0f);
 
     /* AND THE NEGATIVE THAT KEEPS THE REST HONEST: two layers at different spans on the same
@@ -380,8 +367,7 @@ static void test_layer_depth(void)
      * confirmation. */
     eq("CUHK's sky and its front floor are at different depths",
        geom_layer_depth(967, 1600) != geom_layer_depth(1600, 1600), 1);
-    eq("and the sky is the further of the two",
-       geom_layer_depth(967, 1600) > geom_layer_depth(1600, 1600), 1);
+    eq("and the sky is the further of the two", geom_layer_depth(967, 1600) > geom_layer_depth(1600, 1600), 1);
 }
 
 /* ---- THE STAGE PROJECTION AGREES WITH THE GAME'S OWN LAYER PLACEMENT (issues #49, #62) ----
@@ -399,15 +385,15 @@ static void test_stage_projection(void)
 {
     /* Real stages, real layers. span, stage_width -- see tools/re/stage_gaps.py --depth. */
     const int layer[][2] = {
-        { 800, 2400 },   /* The Great Wall sky      -- barely moves */
-        { 1204, 2400 },  /* The Great Wall hill1 */
-        { 2330, 2400 },  /* The Great Wall road1    -- just behind the fighters */
-        { 2400, 2400 },  /* The Great Wall road2    -- the fighters' own plane */
-        { 2600, 2400 },  /* The Great Wall road3    -- IN FRONT of them */
-        { 967, 1600 },   /* CUHK sky */
-        { 1379, 1500 },  /* Brokeback Clif cliffs */
+        {800, 2400},  /* The Great Wall sky      -- barely moves */
+        {1204, 2400}, /* The Great Wall hill1 */
+        {2330, 2400}, /* The Great Wall road1    -- just behind the fighters */
+        {2400, 2400}, /* The Great Wall road2    -- the fighters' own plane */
+        {2600, 2400}, /* The Great Wall road3    -- IN FRONT of them */
+        {967, 1600},  /* CUHK sky */
+        {1379, 1500}, /* Brokeback Clif cliffs */
     };
-    const int cams[] = { 0, 1, 137, 706, 1606 };
+    const int cams[] = {0, 1, 137, 706, 1606};
 
     for (unsigned i = 0; i < sizeof layer / sizeof layer[0]; i++) {
         const int span = layer[i][0], stage = layer[i][1];
@@ -420,9 +406,8 @@ static void test_stage_projection(void)
             float sx = 0, sy = 0;
             geom_stage_project(cam, 0.0f, 0.0f, 0.0f, depth, &sx, &sy);
             char what[128];
-            snprintf(what, sizeof what,
-                     "span %d on a %d stage at camera %d: the quad lands where the layer does",
-                     span, stage, cam);
+            snprintf(what, sizeof what, "span %d on a %d stage at camera %d: the quad lands where the layer does", span,
+                     stage, cam);
             /* Within a pixel: geom_layer_offset truncates an integer divide and this does not,
              * which is a real disagreement of up to one pixel and not worth removing -- the
              * game's own layer is placed on the integer grid and a quad is not. */
@@ -458,14 +443,13 @@ static void test_stage_projection(void)
     /* CLIP SPACE: the depth ordering the depth test needs. Nearer must be SMALLER, monotonically,
      * across the whole range the shipped stages actually use -- 0.89 to 535. */
     {
-        const float depths[] = { 0.89f, 1.0f, 1.21f, 2.14f, 4.66f, 17.5f, 267.7f, 535.3f };
+        const float depths[] = {0.89f, 1.0f, 1.21f, 2.14f, 4.66f, 17.5f, 267.7f, 535.3f};
         float prev = -1.0f;
         for (unsigned i = 0; i < sizeof depths / sizeof depths[0]; i++) {
             float cx = 0, cy = 0, cz = 0;
             geom_stage_clip(0, 978, GEOM_SCREEN_H, 0, 0, 0, depths[i], &cx, &cy, &cz);
             char what[96];
-            snprintf(what, sizeof what, "depth %.2f is further in clip z than the one before it",
-                     (double)depths[i]);
+            snprintf(what, sizeof what, "depth %.2f is further in clip z than the one before it", (double)depths[i]);
             eq(what, cz > prev, 1);
             prev = cz;
             snprintf(what, sizeof what, "depth %.2f stays inside [0,1]", (double)depths[i]);
@@ -499,25 +483,24 @@ static void test_stage_projection(void)
 static void test_compose(void)
 {
     enum { WIDE_MAX = 4096 };
-    eq("compose 794x550 -> 794",   geom_compose_width(794, 550, WIDE_MAX), 794);
+    eq("compose 794x550 -> 794", geom_compose_width(794, 550, WIDE_MAX), 794);
     /* A window the game's own height and twice as wide is twice the WORLD at 1:1. */
     eq("compose 1600x550 -> 1600", geom_compose_width(1600, 550, WIDE_MAX), 1600);
     /* 1920x1080: the height scales by 1.963, so the world on screen is 1920/1.963 = 978.
      * That is LESS world than the 1920 this returned before issue #41, and deliberately so --
      * the extra pixels are being spent making the picture fill the window instead. */
     eq("compose 1920x1080 -> 978", geom_compose_width(1920, 1080, WIDE_MAX), 978);
-    eq("compose 1280x720 -> 978",  geom_compose_width(1280, 720, WIDE_MAX), 978);
+    eq("compose 1280x720 -> 978", geom_compose_width(1280, 720, WIDE_MAX), 978);
     /* Same aspect, same world, whatever the monitor: that is what a scale buys. */
     eq("compose 2560x1440 -> 978", geom_compose_width(2560, 1440, WIDE_MAX), 978);
     /* Narrower in aspect than the game: floors at 794 rather than showing less than the HUD. */
-    eq("compose 800x900 floors",   geom_compose_width(800, 900, WIDE_MAX), 794);
-    eq("compose 400x300 floors",   geom_compose_width(400, 300, WIDE_MAX), 794);
+    eq("compose 800x900 floors", geom_compose_width(800, 900, WIDE_MAX), 794);
+    eq("compose 400x300 floors", geom_compose_width(400, 300, WIDE_MAX), 794);
     /* And the build's own pitch limit still caps it. 32:9 at 550 rows asks for 1956. */
-    eq("compose 9000x550 clamps",  geom_compose_width(9000, 550, WIDE_MAX), WIDE_MAX);
+    eq("compose 9000x550 clamps", geom_compose_width(9000, 550, WIDE_MAX), WIDE_MAX);
     /* Cap BEFORE narrowing to int. INT_MAX:1 asks for over a trillion world columns; the old
      * cast wrapped that quotient before the cap could see it and returned a bogus width. */
-    eq("an extreme aspect saturates at WIDE_MAX before narrowing",
-       geom_compose_width(INT_MAX, 1, WIDE_MAX), WIDE_MAX);
+    eq("an extreme aspect saturates at WIDE_MAX before narrowing", geom_compose_width(INT_MAX, 1, WIDE_MAX), WIDE_MAX);
 }
 
 /* ---- the stage's parallax ---- */
@@ -525,8 +508,8 @@ static void test_parallax(void)
 {
     /* Brokeback Clif: stage 1500, the cliff layers span 1379, the floor spans 1500. */
     eq("floor is 1:1 with the camera", geom_layer_offset(1500, 1500, 300, 794), -300);
-    eq("a cliff moves less than the floor",
-       geom_layer_offset(1379, 1500, 300, 794), -(((1379 - 794) * 300) / (1500 - 794)));
+    eq("a cliff moves less than the floor", geom_layer_offset(1379, 1500, 300, 794),
+       -(((1379 - 794) * 300) / (1500 - 794)));
     /* A layer with no more picture than the view is pinned, not scrolled backwards. */
     eq("a layer narrower than the view is pinned", geom_layer_offset(700, 1500, 300, 794), 0);
     eq("a stage narrower than the view is pinned", geom_layer_offset(1379, 700, 300, 794), 0);
@@ -542,21 +525,16 @@ static void test_parallax(void)
         const float scale = 1975.0f / 550.0f;
         const float expected_step = -(float)(SPAN - VIEW) * scale / (float)(STAGE - VIEW);
         float previous = raster_place_x((float)geom_layer_offset(SPAN, STAGE, 0, VIEW),
-                                        geom_layer_offset_phase(SPAN, STAGE, 0, VIEW),
-                                        0.0f, scale, 0.0f);
+                                        geom_layer_offset_phase(SPAN, STAGE, 0, VIEW), 0.0f, scale, 0.0f);
         int integer_stalls = 0, integer_jumps = 0;
         int previous_integer = geom_layer_offset(SPAN, STAGE, 0, VIEW);
         for (int camera = 1; camera <= 32; camera++) {
             const int whole = geom_layer_offset(SPAN, STAGE, camera, VIEW);
-            const float placed = raster_place_x((float)whole,
-                                                geom_layer_offset_phase(SPAN, STAGE, camera, VIEW),
-                                                0.0f, scale, 0.0f);
-            const float expected_position =
-                -(float)(SPAN - VIEW) * (float)camera * scale / (float)(STAGE - VIEW);
-            eqf_exact("full-output parallax advances at one exact rate",
-                      placed - previous, expected_step);
-            eqf_exact("full-output parallax has the exact absolute position",
-                      placed, expected_position);
+            const float placed =
+                raster_place_x((float)whole, geom_layer_offset_phase(SPAN, STAGE, camera, VIEW), 0.0f, scale, 0.0f);
+            const float expected_position = -(float)(SPAN - VIEW) * (float)camera * scale / (float)(STAGE - VIEW);
+            eqf_exact("full-output parallax advances at one exact rate", placed - previous, expected_step);
+            eqf_exact("full-output parallax has the exact absolute position", placed, expected_position);
             integer_stalls += whole == previous_integer;
             integer_jumps += whole != previous_integer;
             previous = placed;
@@ -564,8 +542,8 @@ static void test_parallax(void)
         }
         eq("integer-only negative contains stalls", integer_stalls > 0, 1);
         eq("integer-only negative contains magnified jumps", integer_jumps > 0, 1);
-        eqf_exact("native output retains the game's integer raster",
-                  raster_place_x(-3.0f, -0.75f, 0.0f, 1.0f, 0.0f), -3.0f);
+        eqf_exact("native output retains the game's integer raster", raster_place_x(-3.0f, -0.75f, 0.0f, 1.0f, 0.0f),
+                  -3.0f);
         eq("parallax product does not overflow at a signed-int boundary",
            geom_layer_offset(INT_MAX, INT_MAX, INT_MAX, GEOM_SCREEN_W), -INT_MAX);
         eqf_exact("an exact boundary quotient has no invented phase",
@@ -577,7 +555,7 @@ static void test_parallax(void)
 static void test_camera(void)
 {
     /* No lock: the stage's own end, in view-width terms. */
-    eq("stage bound at 794",  geom_camera_max(1500, 794, 0), 1500 - 794);
+    eq("stage bound at 794", geom_camera_max(1500, 794, 0), 1500 - 794);
     eq("stage bound at 1100", geom_camera_max(1500, 1100, 0), 1500 - 1100);
     eq("a stage narrower than the view floors at 0", geom_camera_max(1500, 1920, 0), 0);
 
@@ -601,10 +579,10 @@ static void test_draw_camera(void)
     eq("794 is the game's own camera", geom_draw_camera(400, 794), 400);
     /* 1100 -> offset 153. Measured in play: the game's camera reached 400, drawn as 247. */
     eq("1100 shifts by half the extra", geom_draw_camera(400, 1100), 247);
-    eq("clamped at the stage's start",  geom_draw_camera(100, 1100), 0);
-    eq("camera 0 stays 0",              geom_draw_camera(0, 1920), 0);
+    eq("clamped at the stage's start", geom_draw_camera(100, 1100), 0);
+    eq("camera 0 stays 0", geom_draw_camera(0, 1920), 0);
     /* 1920 -> offset 563. */
-    eq("1920 shifts by 563",            geom_draw_camera(1000, 1920), 1000 - 563);
+    eq("1920 shifts by 563", geom_draw_camera(1000, 1920), 1000 - 563);
 }
 
 /* ---- the pre-fight overlay's rows ---- */
@@ -613,28 +591,28 @@ static void test_overlay_rows(void)
     /* Each item's OWN drawn y must resolve to that item. This is the Ghidra table checked
      * against the hit test -- if the two ever disagree, a click lands on a row the game is
      * not highlighting and nothing on screen says so. */
-    static const int drawn_y[GEOM_OVERLAY_ITEMS] = { 16, 39, 64, 87, 111, 137 };
+    static const int drawn_y[GEOM_OVERLAY_ITEMS] = {16, 39, 64, 87, 111, 137};
     for (int i = 0; i < GEOM_OVERLAY_ITEMS; i++) {
         char what[64];
         snprintf(what, sizeof what, "the y the game draws item %d at resolves to %d", i, i);
         eq(what, geom_overlay_item_at(150, drawn_y[i]), i);
     }
     /* The last row of each item, i.e. one before the next one's first. */
-    eq("38 is still item 0",  geom_overlay_item_at(150, 38), 0);
-    eq("63 is still item 1",  geom_overlay_item_at(150, 63), 1);
+    eq("38 is still item 0", geom_overlay_item_at(150, 38), 0);
+    eq("63 is still item 1", geom_overlay_item_at(150, 63), 1);
     eq("110 is still item 3", geom_overlay_item_at(150, 110), 3);
     eq("162 is still item 5", geom_overlay_item_at(150, 162), 5);
     /* Outside the panel, in both axes. */
-    eq("above the first row",  geom_overlay_item_at(150, 15), -1);
-    eq("below the last row",   geom_overlay_item_at(150, 163), -1);
-    eq("left of the panel",    geom_overlay_item_at(2, 25), -1);
-    eq("right of the panel",   geom_overlay_item_at(308, 25), -1);
+    eq("above the first row", geom_overlay_item_at(150, 15), -1);
+    eq("below the last row", geom_overlay_item_at(150, 163), -1);
+    eq("left of the panel", geom_overlay_item_at(2, 25), -1);
+    eq("right of the panel", geom_overlay_item_at(308, 25), -1);
 
     /* THE REGRESSION THIS EXISTS FOR. The old uniform 24-px step from 16 put the boundaries at
      * 40, 64, 88, 112, 136. Every y below is a row the game draws one item at and the old
      * formula resolved to another -- which is a click landing on the wrong menu entry. */
-    eq("39 is item 1, not 0 (old step said 0)",  geom_overlay_item_at(150, 39), 1);
-    eq("87 is item 3, not 2 (old step said 2)",  geom_overlay_item_at(150, 87), 3);
+    eq("39 is item 1, not 0 (old step said 0)", geom_overlay_item_at(150, 39), 1);
+    eq("87 is item 3, not 2 (old step said 2)", geom_overlay_item_at(150, 87), 3);
     eq("136 is item 4, not 5 (old step said 5)", geom_overlay_item_at(150, 136), 4);
 }
 
@@ -645,23 +623,28 @@ static void test_pan(void)
 
     /* At the game's own width the speakers are EXACTLY where the game put them. This is the
      * whole reason the constants are scaled rather than re-derived: view/4 would give 198. */
-    eq("left speaker at 794",  geom_pan_scaled(GEOM_PAN_LEFT_X, 794), 200);
+    eq("left speaker at 794", geom_pan_scaled(GEOM_PAN_LEFT_X, 794), 200);
     eq("right speaker at 794", geom_pan_scaled(GEOM_PAN_RIGHT_X, 794), 600);
-    eq("near radius at 794",   geom_pan_scaled(GEOM_PAN_NEAR, 794), 200);
-    eq("far radius at 794",    geom_pan_scaled(GEOM_PAN_FAR, 794), 400);
+    eq("near radius at 794", geom_pan_scaled(GEOM_PAN_NEAR, 794), 200);
+    eq("far radius at 794", geom_pan_scaled(GEOM_PAN_FAR, 794), 400);
 
     /* The falloff's own shape, at the game's numbers. */
-    geom_pan(200, 794, &l, &r);  eq("on the left speaker: full left", l, 100);
-    geom_pan(600, 794, &l, &r);  eq("on the right speaker: full right", r, 100);
+    geom_pan(200, 794, &l, &r);
+    eq("on the left speaker: full left", l, 100);
+    geom_pan(600, 794, &l, &r);
+    eq("on the right speaker: full right", r, 100);
     /* Continuous where the plateau meets the ramp. */
-    geom_pan(200 + 200, 794, &l, &r); eq("at the near radius the ramp starts at full", l, 100);
-    geom_pan(200 + 300, 794, &l, &r); eq("halfway down the ramp", l, 50);
-    geom_pan(200 + 400, 794, &l, &r); eq("at the far radius: silent", l, 0);
+    geom_pan(200 + 200, 794, &l, &r);
+    eq("at the near radius the ramp starts at full", l, 100);
+    geom_pan(200 + 300, 794, &l, &r);
+    eq("halfway down the ramp", l, 50);
+    geom_pan(200 + 400, 794, &l, &r);
+    eq("at the far radius: silent", l, 0);
 
     /* THE BUG THIS EXISTS FOR: a sound past screen x 1000 was SILENT in both ears, and at a
      * 1920 view that is the right 48% of the picture. */
     geom_pan(1200, 794, &l, &r);
-    eq("unscaled, x 1200 is silent in the left ear",  l, 0);
+    eq("unscaled, x 1200 is silent in the left ear", l, 0);
     eq("unscaled, x 1200 is silent in the right ear", r, 0);
     /* Scaled to a 1920 view, the same place on screen is audible. */
     geom_pan(1200, 1920, &l, &r);
@@ -673,7 +656,10 @@ static void test_pan(void)
         int silent = -1;
         for (int x = 0; x < view; x++) {
             geom_pan(x, view, &l, &r);
-            if (!l && !r) { silent = x; break; }
+            if (!l && !r) {
+                silent = x;
+                break;
+            }
         }
         char what[80];
         snprintf(what, sizeof what, "no on-screen x is silent at view %d", view);
@@ -685,9 +671,12 @@ static void test_pan(void)
         int silent = -1;
         const int near = GEOM_PAN_NEAR, far = GEOM_PAN_FAR;
         for (int x = 0; x < 1920; x++) {
-            const int ll = geom_pan_falloff(x, GEOM_PAN_LEFT_X,  near, far);
+            const int ll = geom_pan_falloff(x, GEOM_PAN_LEFT_X, near, far);
             const int rr = geom_pan_falloff(x, GEOM_PAN_RIGHT_X, near, far);
-            if (!ll && !rr) { silent = x; break; }
+            if (!ll && !rr) {
+                silent = x;
+                break;
+            }
         }
         /* 999, not the 1000 the reach of the right speaker suggests: the ramp is
          * (400 - d) * 100 / 200 in integers, so d = 399 already truncates to zero. The last
@@ -706,26 +695,30 @@ static void walk_bound(void)
      * under 794, and matching it there is not optional. */
     eq("at 794 the game's own B stands", geom_walk_max(900, 106, 794), 900);
     eq("even when B is under the screen and the game "
-                                              "itself shows stage past it", geom_walk_max(500, 0, 794), 500);
+       "itself shows stage past it",
+       geom_walk_max(500, 0, 794), 500);
     eq("and at the end of a stage", geom_walk_max(3200, 2406, 794), 3200);
 
     /* THE REPORTED CASE, with the numbers off the run that produced it: stage 1-1's first
      * section locks the camera at 106, so B = 900; the view is 978; B - view is negative so
      * the camera clamps at 0 and the screen's right edge is 978, not 900. */
     eq("a clamped camera widens the walk bound to the "
-                                              "screen's right edge", geom_walk_max(900, 0, 978), 978);
+       "screen's right edge",
+       geom_walk_max(900, 0, 978), 978);
 
     /* WHERE THE CAMERA CAN STILL REACH ITS BOUND, nothing changes -- the edge already IS B.
      * A build that widened unconditionally would move this one and no other. */
     eq("a camera that reached its bound needs no "
-                                                   "widening: 1022 + 978 is exactly B", geom_walk_max(2000, 1022, 978), 2000);
+       "widening: 1022 + 978 is exactly B",
+       geom_walk_max(2000, 1022, 978), 2000);
     eq("and past it, the edge wins", geom_walk_max(2000, 1100, 978), 2078);
 
     /* IT NEVER SHRINKS. The bound is the stage's own boundary and widening is the only
      * direction this is allowed to move it. */
     for (int view = 794; view <= 3840; view += 7)
         for (int cam = 0; cam <= 2000; cam += 311)
-            eq("the walk bound is never pulled in below the game's B", (geom_walk_max(900, cam, view) >= 900) ? 1 : 0, 1);
+            eq("the walk bound is never pulled in below the game's B", (geom_walk_max(900, cam, view) >= 900) ? 1 : 0,
+               1);
 
     /* AND IT IS EXACTLY THE EDGE WHENEVER IT MOVES, so this cannot drift into a fudge. */
     for (int view = 795; view <= 3840; view += 13)

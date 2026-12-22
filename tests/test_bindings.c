@@ -5,21 +5,22 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define CHECK(condition) do { \
-    if (!(condition)) { \
-        fprintf(stderr, "test_bindings:%d: %s\n", __LINE__, #condition); \
-        return 1; \
-    } \
-} while (0)
+#define CHECK(condition)                                                                                               \
+    do {                                                                                                               \
+        if (!(condition)) {                                                                                            \
+            fprintf(stderr, "test_bindings:%d: %s\n", __LINE__, #condition);                                           \
+            return 1;                                                                                                  \
+        }                                                                                                              \
+    } while (0)
 
-#define CHECK_TEXT(actual, expected) do { \
-    const char *check_actual = (actual); \
-    if (strcmp(check_actual, (expected)) != 0) { \
-        fprintf(stderr, "test_bindings:%d: got '%s', expected '%s'\n", \
-                __LINE__, check_actual, (expected)); \
-        return 1; \
-    } \
-} while (0)
+#define CHECK_TEXT(actual, expected)                                                                                   \
+    do {                                                                                                               \
+        const char *check_actual = (actual);                                                                           \
+        if (strcmp(check_actual, (expected)) != 0) {                                                                   \
+            fprintf(stderr, "test_bindings:%d: got '%s', expected '%s'\n", __LINE__, check_actual, (expected));        \
+            return 1;                                                                                                  \
+        }                                                                                                              \
+    } while (0)
 
 int main(int argc, char **argv)
 {

@@ -139,7 +139,7 @@ void OnlinePage::bind(Rml::DataModelConstructor &model)
     });
     model.BindEventCallback("online_join", [this](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &args) {
         if (!args.empty()) {
-            join(std::stoi(args[0].Get<Rml::String>()));
+            join(args[0].Get<int>());
         }
     });
 }
@@ -209,10 +209,12 @@ void OnlinePage::update(Rml::DataModelHandle model, Rml::ElementDocument &docume
         netplay::online_refresh_lobbies();
     }
     const std::optional<int> focused = page == "lobbies" ? focused_join_row(document) : std::nullopt;
-    const std::string focused_id =
-        focused && *focused < static_cast<int>(lobbies_.size()) ? lobbies_[static_cast<std::size_t>(*focused)].id : "";
+    std::string focused_id;
+    if (focused && *focused < static_cast<int>(lobbies_.size())) {
+        focused_id = lobbies_[static_cast<std::size_t>(*focused)].id;
+    }
     lobbies_ = netplay::online_lobbies();
-    if (!focused_id.empty()) {
+    if (focused && !focused_id.empty()) {
         follow_focus(document, *focused, focused_id);
     }
     const int count = std::min(static_cast<int>(lobbies_.size()), kLobbyRows);
