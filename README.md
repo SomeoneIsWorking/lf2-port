@@ -78,9 +78,9 @@ the original pixel geometry.*
 
 *A 16:9 world view rather than a stretched 4:3 frame.*
 
-| In-game port menu | Native renderer and lighting controls |
-| --- | --- |
-| ![The in-game RmlUi port menu](docs/screenshots/port-menu-overview.png) | ![Native renderer and lighting controls](docs/screenshots/port-menu-graphics.png) |
+| Port menu | Lighting | Controls |
+| --- | --- | --- |
+| ![The port menu's first page](docs/screenshots/port-menu-overview.png) | ![The Lighting settings page](docs/screenshots/port-menu-lighting.png) | ![The Controls settings page](docs/screenshots/port-menu-controls.png) |
 
 These captures establish preserved host capabilities; they do not prove the
 new JIT execution path until the representative-gameplay gate passes.

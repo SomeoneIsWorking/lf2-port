@@ -45,12 +45,8 @@ def main() -> int:
         "down@match+340",
         "down@match+380",
         "down@match+420",
-        "down@match+460",
-        "down@match+500",
-        "down@match+540",
         "south@match+580",
         "down@match+620",
-        "down@match+660",
         "south@match+700",
     ]
     env = os.environ.copy()
@@ -87,7 +83,7 @@ def main() -> int:
         (run.returncode == 0, f"the game exited cleanly ({run.returncode})"),
         (f"LF2_VIRTUAL_PAD: {len(pad)} of {len(pad)} items fired" in run.stdout,
          "every route and RmlUi action fired"),
-        ("rmlui page: cheats" in run.stdout, "controller navigation opened the Cheats pane"),
+        ("rmlui page: cheats" in run.stdout, "controller navigation opened the Cheats page"),
         ("cheat: F6 Unlimited MP, 1 activation(s), key released" in run.stdout,
          "the typed RmlUi command produced one released F6 pulse"),
         (len(dumps) == 2, f"both guest-state snapshots were written ({len(dumps)})"),

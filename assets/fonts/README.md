@@ -1,6 +1,6 @@
 # Fonts
 
-Two faces, shipped **unmodified**, and both are compiled into the binary rather than looked
+Three faces, shipped **unmodified**, and all are compiled into the binary rather than looked
 up at runtime (`CMakeLists.txt` turns each into a byte array). There is no font search and no
 fallback: a port whose text silently changes depending on what the host happens to have
 installed is a port whose screenshots cannot be compared.
@@ -9,10 +9,14 @@ installed is a port whose screenshots cannot be compared.
 |---|---|---|
 | `LiberationSans-Regular.ttf` | the game's GDI text (`TextOutA`) | proportional, and metrically compatible with Arial — the face Windows would have used for a device context's default font, which is what the game's own layout was sized against |
 | `LiberationMono-Regular.ttf` | the game's own 8×16 bitmap-sheet text | that text is drawn on a **fixed 8-pixel cell**, so it needs a monospaced face; a proportional one clips inside the cell |
+| `DejaVuSans.ttf` | the port menu (`runtime/ui/menu.rcss`) | the game's own menu labels are drawn in Verdana; this is the freely licensed face with the same wide shapes |
 
 ## Licence
 
-Both are **SIL Open Font License 1.1** — `LICENSE-Liberation.txt`, copied here as the licence
+DejaVu Sans is under the Bitstream Vera and Arev licences — `LICENSE-DejaVu.txt` — which allow
+redistribution inside a program with that notice.
+
+The Liberation faces are **SIL Open Font License 1.1** — `LICENSE-Liberation.txt`, copied here as the licence
 requires. Redistribution is explicitly permitted:
 
 > Permission is hereby granted, free of charge, to any person obtaining a copy of the Font

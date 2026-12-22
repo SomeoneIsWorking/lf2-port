@@ -69,7 +69,7 @@ Success conditions:
   lobby, Firebase), and nothing for the
   player to install or set up.
 
-Contributing state items: S001–S003, S006–S011, S014–S015, S022–S023.
+Contributing state items: S001–S003, S006–S011, S014–S015, S022–S024.
 
 ## G003 — Deliver lawful, portable desktop and Android releases
 

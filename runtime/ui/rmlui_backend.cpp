@@ -1,6 +1,12 @@
 #include "rmlui_backend.h"
 #include "device_assets.h"
 
+extern "C" {
+#include "paths.h"
+}
+
+#include <RmlUi/Core/Core.h>
+
 RmlUiRenderBackend::RmlUiRenderBackend(SDL_Renderer *renderer) : renderer(renderer)
 {
     blend =
@@ -66,15 +72,16 @@ void RmlUiRenderBackend::RenderGeometry(Rml::CompiledGeometryHandle handle, Rml:
                        geometry->indices.get(), geometry->index_count);
 }
 
-Rml::TextureHandle RmlUiRenderBackend::LoadTexture(Rml::Vector2i &dimensions, const Rml::String &source)
+void RmlUiRenderBackend::SetPixelsPerDp(float pixels)
 {
-    const DeviceAsset asset = device_asset_from_source(source.c_str());
-    if (asset == DEVICE_ASSET_INVALID) return 0;
-    /* RmlUi draws directly in output pixels. Keep a 4x raster behind the 30dp column icon so
-     * resizing or a high-density output never magnifies the SVG's nominal 72px canvas. */
-    SDL_Surface *surface = device_asset_rasterize(asset, 120, 120);
-    if (!surface) return 0;
-    if (surface->format != SDL_PIXELFORMAT_RGBA32) {
+    if (pixels == pixels_per_dp) return;
+    pixels_per_dp = pixels;
+    Rml::ReleaseTextures(this);
+}
+
+Rml::TextureHandle RmlUiRenderBackend::Upload(SDL_Surface *surface, SDL_ScaleMode sampling, Rml::Vector2i &dimensions)
+{
+    if (surface && surface->format != SDL_PIXELFORMAT_RGBA32) {
         SDL_Surface *converted = SDL_ConvertSurface(surface, SDL_PIXELFORMAT_RGBA32);
         SDL_DestroySurface(surface);
         surface = converted;
@@ -83,19 +90,43 @@ Rml::TextureHandle RmlUiRenderBackend::LoadTexture(Rml::Vector2i &dimensions, co
         if (surface) SDL_DestroySurface(surface);
         return 0;
     }
-
     dimensions = {surface->w, surface->h};
     SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, surface);
     SDL_DestroySurface(surface);
     if (texture) {
         SDL_SetTextureBlendMode(texture, blend);
-        /* The shared SVGs are deliberately rasterized above their CSS size. Linear sampling
-         * preserves their antialiased vector edges when RmlUi reduces that texture; nearest
-         * sampling made the 120px source look like a low-resolution sprite at 30dp. */
-        SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_LINEAR);
-        shared_device_textures_loaded++;
+        SDL_SetTextureScaleMode(texture, sampling);
     }
     return reinterpret_cast<Rml::TextureHandle>(texture);
+}
+
+Rml::TextureHandle RmlUiRenderBackend::LoadTexture(Rml::Vector2i &dimensions, const Rml::String &source)
+{
+    /* Drawn afresh each frame into one engine-owned texture, so it is neither uploaded nor freed here. */
+    if (source.find(lf2::ui::kSpritePreviewSource) != Rml::String::npos) {
+        SDL_Texture *texture = preview.texture();
+        if (!texture) return 0;
+        dimensions = {texture->w, texture->h};
+        return reinterpret_cast<Rml::TextureHandle>(texture);
+    }
+
+    /* A fighter's face from the player's own files, sampled as the game samples its pixel art. */
+    static const Rml::String FIGHTER = "fighter/";
+    if (const size_t at = source.find(FIGHTER); at != Rml::String::npos) {
+        const Rml::String path = "sprite\\sys\\" + source.substr(at + FIGHTER.size());
+        return Upload(SDL_LoadBMP(lf2_host_path(path.c_str())), SDL_SCALEMODE_NEAREST, dimensions);
+    }
+
+    const DeviceAsset asset = device_asset_from_source(source.c_str());
+    if (asset == DEVICE_ASSET_INVALID) return 0;
+    /* The menu shows these at 24 to 30dp. Twice that in output pixels keeps the SVG's own edges
+     * through one linear reduction; a larger raster would skip texels and look rough. */
+    const float height = 60.0f * pixels_per_dp;
+    const Rml::TextureHandle texture = Upload(
+        device_asset_rasterize(asset, static_cast<int>(height * device_asset_aspect(asset)), static_cast<int>(height)),
+        SDL_SCALEMODE_LINEAR, dimensions);
+    if (texture) shared_device_textures_loaded++;
+    return texture;
 }
 
 Rml::TextureHandle RmlUiRenderBackend::GenerateTexture(Rml::Span<const Rml::byte> source, Rml::Vector2i dimensions)
@@ -119,7 +150,8 @@ Rml::TextureHandle RmlUiRenderBackend::GenerateTexture(Rml::Span<const Rml::byte
 
 void RmlUiRenderBackend::ReleaseTexture(Rml::TextureHandle handle)
 {
-    if (handle) SDL_DestroyTexture(reinterpret_cast<SDL_Texture *>(handle));
+    SDL_Texture *texture = reinterpret_cast<SDL_Texture *>(handle);
+    if (texture && texture != preview.texture()) SDL_DestroyTexture(texture);
 }
 
 void RmlUiRenderBackend::EnableScissorRegion(bool enable)

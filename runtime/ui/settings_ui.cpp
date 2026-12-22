@@ -1,9 +1,9 @@
-/* The RmlUi settings screen (issue #70). See rmlui.h for what this is and why it is C++.
+/* The port menu (issue #70, plan 0137). See rmlui.h for what this is and why it is C++.
  *
- * The document and its style are embedded here, font included (the port's committed
- * Liberation face, the same one its own text is drawn with), so the screen has no asset path
- * to find and no font the host happened to install. The build needs the C++ compiler, RmlUi
- * (third_party/RmlUi) and FreeType; everything else in this port is C and stays so.
+ * This file binds the menu to its owners: it reads and writes the options, bindings and cheats
+ * and runs the document's lifetime. menu_document.cpp holds the pages, menu.rcss their look, and
+ * menu_navigation.cpp the open page and its focus. Style and font are compiled in, so the menu
+ * has no asset path to find and no font the host happened to install.
  *
  * RMLUI_SDL_VERSION_MAJOR is set by CMakeLists.txt (third-party/RmlUi/Backends expects it).
  */
@@ -20,6 +20,9 @@
 #include <SDL3/SDL.h>
 
 #include "RmlUi_Platform_SDL.h"
+#include "device_assets.h"
+#include "menu_document.h"
+#include "menu_navigation.h"
 #include "rmlui_backend.h"
 #include "rmlui_input.h"
 #include "rmlui_lifecycle.h"
@@ -29,10 +32,12 @@ extern "C" {
 #include "config.h"
 #include "bindings.h"
 #include "cheats.h"
+#include "gamepad.h"
 #include "hd2d.h"
 #include "hostwin.h"
 #include "keyboard.h"
 #include "options.h"
+#include "sprite_presets.h"
 #include "update.h"
 }
 
@@ -49,193 +54,21 @@ extern "C" {
 #include <string>
 #include <vector>
 
-/* The port's committed font face, compiled in by CMakeLists.txt. */
-extern const unsigned char lf2_font_sans[];
-extern const unsigned int lf2_font_sans_len;
+/* The menu's font face, compiled in by CMakeLists.txt. */
+extern "C" {
+extern const unsigned char lf2_font_menu[];
+extern const unsigned int lf2_font_menu_len;
+}
 
-/* ---- the document, embedded ----
- *
- * The settings screen is small and its data few, so the whole thing -- markup, style, the
- * data-model hookup -- is one string. `data-model="settings"` binds the body to the model the
- * glue constructs below; the checkboxes write the engine/lighting booleans back to
- * options.c every frame the screen is up, and each key row shows the config's current binding
- * and starts a rebind when clicked (its next key press is the binding).
- */
-/* A flex body centres one modal window. The window owns a tab strip and
- * scrollable content pane, and every interactive element is a focusable
- * RmlUi control. */
-static const char SETTINGS_RML[] = R"RML(
-<rml>
-<head>
-<style>
-  *, *:before, *:after { box-sizing: border-box; }
-  body {
-    display: flex;
-    width: 100%;
-    height: 100%;
-    padding: 32dp;
-    font-family: lf2;
-    font-size: 16dp;
-    color: #e0dbc8;
-  }
-  window {
-    display: flex;
-    flex-flow: column;
-    position: relative;
-    width: 100%;
-    height: 100%;
-    max-width: 900dp;
-    max-height: 680dp;
-    margin: auto;
-    overflow: hidden;
-    border: 2dp #92875b;
-    border-radius: 14dp;
-    background-color: rgba(21, 22, 16, 94%);
-  }
-  tab-bar {
-    display: flex;
-    flex: 0 0 58dp;
-    height: 58dp;
-    padding: 8dp;
-    gap: 8dp;
-    border-bottom: 2dp #92875b;
-    background-color: rgba(217, 217, 217, 10%);
-  }
-  tab-bar button { flex: 1 1 0; }
-  content {
-    display: flex;
-    flex: 1 1 auto;
-    min-width: 0;
-    min-height: 0;
-    overflow: hidden;
-  }
-  pane {
-    display: flex;
-    flex-flow: column;
-    flex: 1 1 auto;
-    min-width: 0;
-    min-height: 0;
-    padding: 20dp 24dp;
-    gap: 8dp;
-    overflow: hidden auto;
-  }
-  pane > * { flex: 0 0 auto; }
-  .section-heading {
-    display: block;
-    padding-top: 8dp;
-    font-size: 20dp;
-    color: rgba(224, 219, 200, 55%);
-  }
-  button, select-button {
-    display: block;
-    text-align: center;
-    padding: 8dp 16dp;
-    border-radius: 14dp;
-    border: 1dp rgba(146, 135, 91, 55%);
-    background: rgba(17, 16, 10, 35%);
-    color: #e0dbc8;
-    focus: auto;
-    tab-index: auto;
-  }
-  button:hover, button:focus, button:focus-visible,
-  select-button:hover, select-button:focus, select-button:focus-visible {
-    background: rgba(204, 184, 119, 25%);
-    border: 2dp #c2a42d;
-  }
-  .danger { color: #ffb0a0; }
-  .setting-row, .binding-row, .device-heads {
-    display: flex;
-    align-items: center;
-    gap: 8dp;
-    min-height: 38dp;
-  }
-  .label { display: block; flex: 1 1 auto; min-width: 150dp; }
-  .setting-value { display: block; flex: 0 0 240dp; }
-  input[type=checkbox] { width: 24dp; height: 24dp; focus: auto; }
-  input[type=range] { width: 220dp; height: 28dp; focus: auto; }
-  input[type=range] slidertrack { height: 8dp; background: #403d31; }
-  input[type=range] sliderbar { width: 18dp; height: 24dp; margin-top: -8dp; background: #c2a42d; }
-  input[type=range] sliderarrowdec, input[type=range] sliderarrowinc { width: 0; height: 0; }
-  .range-value { display: block; width: 58dp; text-align: right; }
-  .key { flex: 0 0 128dp; }
-  .pass-kind, .pass-factor, .pass-drop { flex: 0 0 96dp; margin-left: 4dp; }
-  .cheat { display: flex; flex-flow: column; text-align: left; gap: 3dp; }
-  .cheat-title { display: block; color: #e0dbc8; }
-  .cheat-detail { display: block; color: rgba(224, 219, 200, 60%); font-size: 13dp; }
-  .device-heads .device { display: block; flex: 0 0 128dp; text-align: center; }
-  .device-icon { width: 30dp; height: 30dp; }
-  scrollbarvertical { width: 8dp; margin-left: 4dp; }
-  scrollbarvertical sliderbar { width: 8dp; min-height: 24dp; background: rgba(224,219,200,45%); }
-  scrollbarhorizontal { height: 0; }
-  @media (max-height: 560dp) {
-    body { padding: 12dp; }
-    window { border-radius: 8dp; }
-  }
-</style>
-</head>
-<body data-model="settings">
-  <window id="window">
-    <tab-bar>
-      <button id="game-tab" data-event-click="show_page('game')">GAME</button>
-      <button data-event-click="show_page('graphics')">GRAPHICS</button>
-      <button data-event-click="show_page('controls')">CONTROLS</button>
-      <button data-if="local_play" data-event-click="show_page('cheats')">CHEATS</button>
-      <!-- ONLINE_TAB -->
-    </tab-bar>
-    <content>
-      <pane data-if="page == 'game'">
-        <span class="section-heading">PORT MENU</span>
-        <button id="continue" data-event-click="close">CONTINUE</button>
-        <button data-if="can_drop && local_play" data-event-click="drop_out">DROP OUT</button>
-        <button data-if="in_match && local_play" data-event-click="leave_match">LEAVE MATCH</button>
-        <button data-if="updates" data-event-click="update">CHECK FOR UPDATES</button>
-        <button class="danger" data-if="quit_supported" data-event-click="quit">QUIT GAME</button>
-      </pane>
-      <pane data-if="page == 'graphics'">
-        <span class="section-heading">RENDERING</span>
-        <div class="setting-row"><span class="label">Fullscreen</span><button class="setting-value" data-event-click="toggle_fullscreen">{{fullscreen ? 'ON' : 'OFF'}}</button></div>
-        <div class="setting-row"><span class="label">Native renderer</span><button class="setting-value" data-event-click="toggle_engine">{{engine ? 'ON' : 'OFF'}}</button></div>
-        <div class="setting-row"><span class="label">Character shading and shadows</span><button class="setting-value" data-event-click="toggle_lighting">{{lighting ? 'ON' : 'OFF'}}</button></div>
-        <span class="section-heading">LIGHT DIRECTION</span>
-        <div class="setting-row"><span class="label">Angle</span><input class="setting-value" type="range" min="-180" max="180" step="5" data-value="light_angle"/><span class="range-value">{{light_angle}}°</span></div>
-        <div class="setting-row"><span class="label">Height</span><input class="setting-value" type="range" min="5" max="85" step="5" data-value="light_height"/><span class="range-value">{{light_height}}°</span></div>
-        <div class="setting-row"><span class="label">Intensity</span><input class="setting-value" type="range" min="25" max="300" step="5" data-value="light_pct"/><span class="range-value">{{light_pct}}%</span></div>
-        <span class="section-heading">SPRITE PASSES</span>
-        <!-- PASS_ROWS -->
-        <div class="setting-row" data-if="pass_count < pass_max"><span class="label">Add a pass</span><button class="setting-value" data-event-click="add_pass">ADD</button></div>
-        <div class="setting-row"><span class="label">Edge smoothing</span><button class="setting-value" data-event-click="toggle_aa">{{aa ? 'ON' : 'OFF'}}</button></div>
-        <div class="setting-row"><span class="label">Inner contour</span><button class="setting-value" data-event-click="toggle_inner">{{inner ? 'ON' : 'OFF'}}</button></div>
-        <div class="setting-row"><span class="label">Outline</span><button class="setting-value" data-event-click="cycle_outline">{{outline_name}}</button></div>
-      </pane>
-      <pane data-if="page == 'controls'">
-        <span class="section-heading">INPUT MAPPING</span>
-        <div class="device-heads"><span class="label"></span><span class="device"><img class="device-icon" src="device_keyboard.svg"/></span><span class="device"><img class="device-icon" src="device_gamepad.svg"/></span></div>
-        <div class="binding-row"><span class="label">Up</span><button class="key" data-event-click="capture_key('up')">{{key_up}}</button><button class="key" data-event-click="capture_pad('up')">{{pad_up}}</button></div>
-        <div class="binding-row"><span class="label">Down</span><button class="key" data-event-click="capture_key('down')">{{key_down}}</button><button class="key" data-event-click="capture_pad('down')">{{pad_down}}</button></div>
-        <div class="binding-row"><span class="label">Left</span><button class="key" data-event-click="capture_key('left')">{{key_left}}</button><button class="key" data-event-click="capture_pad('left')">{{pad_left}}</button></div>
-        <div class="binding-row"><span class="label">Right</span><button class="key" data-event-click="capture_key('right')">{{key_right}}</button><button class="key" data-event-click="capture_pad('right')">{{pad_right}}</button></div>
-        <div class="binding-row"><span class="label">Attack</span><button class="key" data-event-click="capture_key('attack')">{{key_attack}}</button><button class="key" data-event-click="capture_pad('attack')">{{pad_attack}}</button></div>
-        <div class="binding-row"><span class="label">Jump</span><button class="key" data-event-click="capture_key('jump')">{{key_jump}}</button><button class="key" data-event-click="capture_pad('jump')">{{pad_jump}}</button></div>
-        <div class="binding-row"><span class="label">Defend</span><button class="key" data-event-click="capture_key('defend')">{{key_defend}}</button><button class="key" data-event-click="capture_pad('defend')">{{pad_defend}}</button></div>
-        <span class="section-heading">TOUCH</span>
-        <div class="setting-row"><span class="label">Touch controls</span><button class="setting-value" data-event-click="toggle_touch_controls">{{touch_controls ? 'ON' : 'OFF'}}</button></div>
-      </pane>
-      <pane data-if="page == 'cheats'">
-        <span class="section-heading">CHEATS</span>
-        <!-- CHEAT_BUTTONS -->
-      </pane>
-      <!-- ONLINE_PANE -->
-    </content>
-  </window>
-</body>
-</rml>
-)RML";
+using lf2::ui::menu_focused;
+using lf2::ui::menu_page;
 
 static SDL_Renderer *g_R = nullptr;
 static SDL_Window *g_W = nullptr;
 static RmlUiRenderBackend *g_render = nullptr;
 static Rml::Context *g_ctx = nullptr;
 static Rml::ElementDocument *g_doc = nullptr;
+static lf2::ui::MenuNavigation g_navigation;
 static RmlUiLifecycle g_lifecycle;
 static int g_key_capture = -1;
 static int g_pad_capture = -1;
@@ -247,56 +80,6 @@ static int g_metrics_reported;
 #ifdef LF2_ONLINE
 static lf2::ui::OnlinePage g_online;
 #endif
-
-static std::string settings_document()
-{
-    std::string document = SETTINGS_RML;
-    const std::string marker = "<!-- CHEAT_BUTTONS -->";
-    std::string buttons;
-    size_t count = 0;
-    const CheatDescriptor *descriptors = cheats_descriptors(&count);
-    for (size_t i = 0; i < count; ++i) {
-        const CheatDescriptor &entry = descriptors[i];
-        buttons += "<button class=\"cheat\"";
-        if (entry.match_only) buttons += " data-if=\"in_match\"";
-        buttons += " data-event-click=\"activate_cheat('";
-        buttons += entry.id;
-        buttons += "')\"><span class=\"cheat-title\">";
-        buttons += entry.key;
-        buttons += " · ";
-        buttons += entry.label;
-        buttons += "</span><span class=\"cheat-detail\">";
-        buttons += entry.detail;
-        buttons += "</span></button>";
-    }
-    document.replace(document.find(marker), marker.size(), buttons);
-
-    /* THE PASS ROWS ARE GENERATED, one per pass the chain may hold, because how many that is
-     * belongs to spritefilter.h -- writing them out in the markup would put the cap in two
-     * places and let the menu drift from what parses. */
-    const std::string pass_marker = "<!-- PASS_ROWS -->";
-    std::string rows;
-    for (int i = 0; i < SPRITE_PASS_MAX; ++i) {
-        const std::string n = std::to_string(i);
-        rows += "<div class=\"setting-row\" data-if=\"pass_count > " + n + "\"><span class=\"label\">Pass " +
-                std::to_string(i + 1) + "</span><button class=\"pass-kind\" data-event-click=\"cycle_pass_kind('" + n +
-                "')\">{{pass_kind" + n + "}}</button><button class=\"pass-factor\" data-event-click=\"" +
-                "cycle_pass_factor('" + n + "')\">{{pass_factor" + n + "}}</button><button class=\"pass-drop\" " +
-                "data-event-click=\"remove_pass('" + n + "')\">REMOVE</button></div>";
-    }
-    document.replace(document.find(pass_marker), pass_marker.size(), rows);
-
-    const std::string tab_marker = "<!-- ONLINE_TAB -->";
-    const std::string pane_marker = "<!-- ONLINE_PANE -->";
-#ifdef LF2_ONLINE
-    document.replace(document.find(tab_marker), tab_marker.size(), lf2::ui::OnlinePage::tab_markup());
-    document.replace(document.find(pane_marker), pane_marker.size(), lf2::ui::OnlinePage::page_markup());
-#else
-    document.replace(document.find(tab_marker), tab_marker.size(), "");
-    document.replace(document.find(pane_marker), pane_marker.size(), "");
-#endif
-    return document;
-}
 
 static Rml::DataModelHandle &data_model()
 {
@@ -317,11 +100,27 @@ static float content_scale()
     return 1.0f;
 }
 
+/* Output pixels per dp. The game's 794x550 screen grows with the window, and the menu grows with
+ * it, so it always looks like one of the game's own. The display's content scale is the floor:
+ * a phone's rows stay large enough to touch. */
+static float menu_scale(int output_w, int output_h)
+{
+    const float fitted = std::min(static_cast<float>(output_w) / 794.0f, static_cast<float>(output_h) / 550.0f);
+    return std::max(content_scale(), fitted);
+}
+
+/* A button prompt: the picture of the control, and the key's name when that is a blank cap. */
+struct Prompt {
+    Rml::String glyph;
+    Rml::String letter;
+    bool wide = false;
+};
+
 /* ---- the data model ----
  *
- * Three booleans riding straight onto options.c (the renderer and character lighting read the
- * options on the next live game frame, issue #69), and the seven key rows as text over the
- * config's real bindings. */
+ * The options read and written through options.c (the renderer and character lighting read them
+ * on the next live game frame, issue #69), the bindings as text and pictures over the config's
+ * real ones, and what the open page shows about itself. */
 static struct {
     bool engine;
     bool fullscreen;
@@ -339,13 +138,26 @@ static struct {
      * to options.c on every live update, so the rules about what a chain may hold stay in
      * spritefilter.h -- the rows below only ask it to step a value and re-read the labels. */
     SpriteChain chain;
+    SpriteChain custom_chain; /* the player's own mix, kept while presets are tried */
+    bool has_custom = false;
+    Rml::String sprite_preset;
     int pass_count;
     int pass_max;
     bool aa;
     bool inner;
     Rml::String page;
+    Rml::String title;
+    Rml::String parent_title;
+    Rml::String portrait;
+    bool previewing = false; /* the Sprites page shows the filtered sprite in the portrait's place */
+    Rml::String help;
+    bool can_step; /* the focused row has a value Left and Right change */
+    bool pointer;  /* the player is using a mouse or a finger */
+    Prompt select;
+    Prompt back;
     Rml::String key_name[B_N];
     Rml::String pad_name[B_N];
+    Rml::String pad_glyph[B_N]; /* empty when the button has no picture */
     Rml::String pass_kind[SPRITE_PASS_MAX];
     Rml::String pass_factor[SPRITE_PASS_MAX];
     Rml::String outline_name;
@@ -353,6 +165,13 @@ static struct {
 
 static void refresh_sprite_rows(void)
 {
+    const int preset = sprite_preset_index(&M.chain);
+    if (preset < 0) {
+        M.custom_chain = M.chain;
+        M.has_custom = true;
+    }
+    M.sprite_preset = preset < 0 ? "Custom" : SPRITE_PRESETS[preset].name;
+    data_model().DirtyVariable("sprite_preset");
     M.pass_count = M.chain.count;
     M.pass_max = SPRITE_PASS_MAX;
     M.aa = M.chain.smooth != 0;
@@ -365,7 +184,7 @@ static void refresh_sprite_rows(void)
         data_model().DirtyVariable("pass_kind" + std::to_string(i));
         data_model().DirtyVariable("pass_factor" + std::to_string(i));
     }
-    M.outline_name = M.chain.outline ? std::to_string(M.chain.outline) + " PX" : "OFF";
+    M.outline_name = M.chain.outline ? std::to_string(M.chain.outline) + " px" : "Off";
     data_model().DirtyVariable("pass_count");
     data_model().DirtyVariable("aa");
     data_model().DirtyVariable("inner");
@@ -388,7 +207,80 @@ static void refresh_key_name(int b)
 static void refresh_pad_name(int b)
 {
     M.pad_name[b] = binding_pad_name(binding_pad_button(b));
+    M.pad_glyph[b] = device_asset_source(device_asset_for_pad_button(binding_pad_button(b)));
     data_model().DirtyVariable(std::string("pad_") + binding_action_id(b));
+    data_model().DirtyVariable(std::string("pad_glyph_") + binding_action_id(b));
+}
+
+/* The row says what to do while it waits for a button, in place of the button's picture. */
+static void show_pad_capture(int b, const char *text)
+{
+    M.pad_name[b] = text;
+    M.pad_glyph[b].clear();
+    data_model().DirtyVariable(std::string("pad_") + binding_action_id(b));
+    data_model().DirtyVariable(std::string("pad_glyph_") + binding_action_id(b));
+}
+
+static void cancel_capture(void)
+{
+    const int key = g_key_capture, pad = g_pad_capture;
+    g_key_capture = g_pad_capture = -1;
+    if (key >= 0) refresh_key_name(key);
+    if (pad >= 0) refresh_pad_name(pad);
+}
+
+template <typename T> static void set_variable(T &field, const T &value, const char *name)
+{
+    if (field == value) return;
+    field = value;
+    data_model().DirtyVariable(name);
+}
+
+static Prompt prompt_for(int action, RmlUiInputDevice device)
+{
+    Prompt prompt;
+    if (device == RmlUiInputDevice::Pointer) return prompt;
+    if (device == RmlUiInputDevice::Controller) {
+        const SDL_GamepadButton button = binding_pad_button(action);
+        prompt.glyph = device_asset_source(device_asset_for_pad_button(button));
+        if (!prompt.glyph.empty()) return prompt;
+        prompt.letter = binding_pad_name(button);
+    } else {
+        prompt.letter = binding_key_name(binding_key_vk(action));
+    }
+    prompt.wide = prompt.letter.size() > 1;
+    prompt.glyph = device_asset_source(prompt.wide ? DEVICE_ASSET_KEY_CAP_WIDE : DEVICE_ASSET_KEY_CAP);
+    return prompt;
+}
+
+static void set_prompt(Prompt &prompt, const Prompt &value, const std::string &name)
+{
+    set_variable(prompt.glyph, value.glyph, (name + "_glyph").c_str());
+    set_variable(prompt.letter, value.letter, (name + "_letter").c_str());
+    set_variable(prompt.wide, value.wide, (name + "_wide").c_str());
+}
+
+/* What the page shows about itself, its focused row and the device in use. */
+static void refresh_page(void)
+{
+    const lf2::ui::MenuPage &page = g_navigation.page();
+    if (M.page != page.id && lf2_environment_get(LF2_ENV_RMLUI_DEBUG))
+        lf2_log_writef(LF2_LOG_INFO, "settings_ui", "rmlui page: %s\n", page.id);
+    set_variable(M.page, Rml::String{page.id}, "page");
+    set_variable(M.title, Rml::String{page.title}, "title");
+    const bool nested = page.parent[0] != '\0' && menu_page(page.parent).parent[0] != '\0';
+    set_variable(M.parent_title, Rml::String{nested ? menu_page(page.parent).title : ""}, "parent_title");
+    const Rml::String face = page.fighter[0] ? "fighter/" + Rml::String{page.fighter} + "_f.bmp" : Rml::String{};
+    set_variable(M.portrait, M.previewing ? Rml::String{lf2::ui::kSpritePreviewSource} : face, "portrait");
+
+    const Rml::Element *focused = g_doc ? menu_focused(*g_doc) : nullptr;
+    set_variable(M.help, focused ? focused->GetAttribute<Rml::String>("help", "") : Rml::String{}, "help");
+    set_variable(M.can_step, focused && focused->HasAttribute("setting"), "can_step");
+
+    const RmlUiInputDevice device = rmlui_input_device();
+    set_variable(M.pointer, device == RmlUiInputDevice::Pointer, "pointer");
+    set_prompt(M.select, prompt_for(B_ATTACK, device), "select");
+    set_prompt(M.back, prompt_for(B_JUMP, device), "back");
 }
 
 static void model_load(void)
@@ -415,7 +307,6 @@ static void model_load(void)
     M.light_pct = (int)std::lround(intensity * 100.0f);
     M.chain = *opt_sprite_chain();
     refresh_sprite_rows();
-    M.page = "game";
     for (int b = 0; b < B_N; b++) {
         refresh_key_name(b);
         refresh_pad_name(b);
@@ -464,47 +355,82 @@ static void activate_focused(bool controller)
     g_dispatching_pad = false;
 }
 
-/* The tabs in strip order, as the document shows them. */
-static std::vector<std::string> visible_pages()
-{
-    std::vector<std::string> pages = {"game", "graphics", "controls"};
-    if (M.local_play) pages.push_back("cheats");
-#ifdef LF2_ONLINE
-    pages.push_back("online");
-#endif
-    return pages;
-}
-
 static void show_page(const std::string &page)
 {
-    M.page = page;
-    data_model().DirtyVariable("page");
-    if (lf2_environment_get(LF2_ENV_RMLUI_DEBUG))
-        lf2_log_writef(LF2_LOG_INFO, "settings_ui", "rmlui page: %s\n", M.page.c_str());
+    cancel_capture();
+    g_navigation.show(page);
 }
 
-/* Wraps at both ends, and focuses the new tab's button so Down enters its pane. */
 static void step_page(int direction)
 {
-    const std::vector<std::string> pages = visible_pages();
-    const auto at = std::find(pages.begin(), pages.end(), M.page);
-    const long index = at == pages.end() ? 0 : at - pages.begin();
-    const long count = static_cast<long>(pages.size());
-    show_page(pages[static_cast<size_t>(((index + direction) % count + count) % count)]);
-    if (!g_doc) return;
-    Rml::ElementList tabs;
-    g_doc->QuerySelectorAll(tabs, "tab-bar button");
-    for (Rml::Element *tab : tabs) {
-        if (tab->GetAttribute<Rml::String>("data-event-click", "") == "show_page('" + M.page + "')") {
-            tab->Focus(true);
-            break;
-        }
-    }
+    cancel_capture();
+    g_navigation.step_page(direction);
 }
 
-static void cancel_document()
+/* Back leaves the page, and the first page leaves the menu. */
+static void go_back()
 {
-    pause_menu_close();
+    cancel_capture();
+    if (!g_navigation.back()) pause_menu_close();
+}
+
+static void step_sprite_preset(int direction)
+{
+    const int preset = sprite_preset_index(&M.chain);
+    const int next = sprite_preset_step(preset < 0 ? SPRITE_PRESET_COUNT : preset, direction, M.has_custom);
+    if (next == SPRITE_PRESET_COUNT) M.chain = M.custom_chain;
+    else spritechain_parse(SPRITE_PRESETS[next].spec, &M.chain, nullptr, 0);
+}
+
+/* Moves one value of the menu by one step. Each setting's limits are its owner's. */
+static void step_setting(const std::string &setting, int direction)
+{
+    struct Toggle {
+        const char *name;
+        bool *value;
+    };
+    const Toggle toggles[] = {{"fullscreen", &M.fullscreen},
+                              {"engine", &M.engine},
+                              {"lighting", &M.lighting},
+                              {"touch_controls", &M.touch_controls}};
+    for (const Toggle &toggle : toggles) {
+        if (setting != toggle.name) continue;
+        *toggle.value = !*toggle.value;
+        data_model().DirtyVariable(setting);
+        return;
+    }
+    if (setting == "sprite_preset") step_sprite_preset(direction);
+    else if (setting == "aa") M.chain.smooth = !M.chain.smooth;
+    else if (setting == "inner") M.chain.inner = !M.chain.inner;
+    else if (setting == "outline")
+        M.chain.outline = (M.chain.outline + direction + SPRITE_OUTLINE_MAX + 1) % (SPRITE_OUTLINE_MAX + 1);
+    else if (setting == "light_angle") {
+        /* A full turn: past one end is the other. */
+        M.light_angle += 5 * direction;
+        if (M.light_angle > 180) M.light_angle -= 360;
+        else if (M.light_angle < -180) M.light_angle += 360;
+    } else if (setting == "light_height") M.light_height = std::clamp(M.light_height + 5 * direction, 5, 85);
+    else if (setting == "light_pct") M.light_pct = std::clamp(M.light_pct + 5 * direction, 25, 300);
+    refresh_sprite_rows();
+    data_model().DirtyVariable(setting);
+}
+
+static void move_focus(int dx, int dy)
+{
+    if (!g_doc) return;
+    if (dy != 0) {
+        g_navigation.move_row(*g_doc, dy);
+        return;
+    }
+    const Rml::Element *focused = menu_focused(*g_doc);
+    const Rml::String setting = focused ? focused->GetAttribute<Rml::String>("setting", "") : Rml::String{};
+    if (!setting.empty()) step_setting(setting, dx);
+    else g_navigation.move_cell(*g_doc, dx);
+}
+
+static void focus_hovered()
+{
+    g_navigation.focus_hovered(*g_ctx);
 }
 
 /* ---- the C API ---- */
@@ -523,7 +449,7 @@ int rmlui_init(SDL_Renderer *r, SDL_Window *w)
         lf2_log_writef(LF2_LOG_INFO, "settings_ui", "rmlui: Rml::Initialise failed\n");
         return 0;
     }
-    Rml::LoadFontFace(Rml::Span<const Rml::byte>((const Rml::byte *)lf2_font_sans, lf2_font_sans_len), "lf2",
+    Rml::LoadFontFace(Rml::Span<const Rml::byte>((const Rml::byte *)lf2_font_menu, lf2_font_menu_len), "lf2menu",
                       Rml::Style::FontStyle::Normal);
 
     g_ctx = Rml::CreateContext("settings", Rml::Vector2i(640, 480));
@@ -531,11 +457,6 @@ int rmlui_init(SDL_Renderer *r, SDL_Window *w)
         lf2_log_writef(LF2_LOG_INFO, "settings_ui", "rmlui: CreateContext failed\n");
         return 0;
     }
-    /* Use the display's expected content scale for dp layout and FreeType
-     * raster size. Pixel density only maps window points to drawable pixels and can be 1 on an X11
-     * desktop whose content scale is 2. */
-    g_ctx->SetDensityIndependentPixelRatio(content_scale());
-
     auto ctor = g_ctx->CreateDataModel("settings");
     if (!ctor) {
         lf2_log_writef(LF2_LOG_INFO, "settings_ui", "rmlui: CreateDataModel failed\n");
@@ -567,50 +488,54 @@ int rmlui_init(SDL_Renderer *r, SDL_Window *w)
         ctor.Bind("pass_factor" + std::to_string(i), &M.pass_factor[i]);
     }
     ctor.Bind("page", &M.page);
+    ctor.Bind("title", &M.title);
+    ctor.Bind("parent_title", &M.parent_title);
+    ctor.Bind("portrait", &M.portrait);
+    ctor.Bind("sprite_preset", &M.sprite_preset);
+    ctor.Bind("previewing", &M.previewing);
+    ctor.Bind("help", &M.help);
+    ctor.Bind("can_step", &M.can_step);
+    ctor.Bind("pointer", &M.pointer);
+    for (const auto &[name, prompt] : {std::pair{"select", &M.select}, std::pair{"back", &M.back}}) {
+        ctor.Bind(std::string(name) + "_glyph", &prompt->glyph);
+        ctor.Bind(std::string(name) + "_letter", &prompt->letter);
+        ctor.Bind(std::string(name) + "_wide", &prompt->wide);
+    }
     for (int b = 0; b < B_N; b++) {
         ctor.Bind(std::string("key_") + binding_action_id(b), &M.key_name[b]);
         ctor.Bind(std::string("pad_") + binding_action_id(b), &M.pad_name[b]);
+        ctor.Bind(std::string("pad_glyph_") + binding_action_id(b), &M.pad_glyph[b]);
     }
     ctor.BindEventCallback("capture_key", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &args) {
         if (args.empty()) return;
         const int b = button_from_id(args[0].Get<Rml::String>());
         if (b < 0) return;
+        cancel_capture();
         g_key_capture = b;
-        g_pad_capture = -1;
-        M.key_name[b] = "PRESS KEY";
+        M.key_name[b] = "Press a key";
         data_model().DirtyVariable(std::string("key_") + binding_action_id(b));
     });
     ctor.BindEventCallback("capture_pad", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &args) {
         if (args.empty()) return;
         const int b = button_from_id(args[0].Get<Rml::String>());
         if (b < 0) return;
+        cancel_capture();
         g_pad_capture = b;
-        g_key_capture = -1;
         g_pad_capture_armed = !g_dispatching_pad;
         rmlui_input_block_until_release();
-        M.pad_name[b] = g_pad_capture_armed ? "PRESS BUTTON" : "RELEASE BUTTON";
-        data_model().DirtyVariable(std::string("pad_") + binding_action_id(b));
+        show_pad_capture(b, g_pad_capture_armed ? "Press a button" : "Let go first");
     });
     ctor.BindEventCallback("show_page", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &args) {
         if (args.empty()) return;
         show_page(args[0].Get<Rml::String>());
     });
-    ctor.BindEventCallback("toggle_engine", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &) {
-        M.engine = !M.engine;
-        data_model().DirtyVariable("engine");
+    /* The arrows sit inside a row that steps forward when chosen, so the press must stop here. */
+    ctor.BindEventCallback("step_setting", [](Rml::DataModelHandle, Rml::Event &event, const Rml::VariantList &args) {
+        if (args.size() < 2) return;
+        event.StopPropagation();
+        step_setting(args[0].Get<Rml::String>(), args[1].Get<int>());
     });
-    ctor.BindEventCallback("toggle_fullscreen", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &) {
-        M.fullscreen = !M.fullscreen;
-        data_model().DirtyVariable("fullscreen");
-    });
-    ctor.BindEventCallback("toggle_lighting", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &) {
-        M.lighting = !M.lighting;
-        data_model().DirtyVariable("lighting");
-    });
-    ctor.BindEventCallback("toggle_touch_controls", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &) {
-        M.touch_controls = !M.touch_controls;
-        data_model().DirtyVariable("touch_controls");
-    });
+    ctor.BindEventCallback("back", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &) { go_back(); });
     /* THE PASS ROWS. Every one of these steps a value and asks spritefilter.h to keep the
      * chain legal -- the menu holds no rule of its own, so a cap or a spelling can change in
      * one place and the menu follows. */
@@ -633,18 +558,6 @@ int rmlui_init(SDL_Renderer *r, SDL_Window *w)
     });
     ctor.BindEventCallback("add_pass", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &) {
         spritechain_add_pass(&M.chain);
-        refresh_sprite_rows();
-    });
-    ctor.BindEventCallback("toggle_aa", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &) {
-        M.chain.smooth = !M.chain.smooth;
-        refresh_sprite_rows();
-    });
-    ctor.BindEventCallback("toggle_inner", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &) {
-        M.chain.inner = !M.chain.inner;
-        refresh_sprite_rows();
-    });
-    ctor.BindEventCallback("cycle_outline", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &) {
-        M.chain.outline = M.chain.outline >= SPRITE_OUTLINE_MAX ? 0 : M.chain.outline + 1;
         refresh_sprite_rows();
     });
     ctor.BindEventCallback("activate_cheat", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &args) {
@@ -670,8 +583,7 @@ int rmlui_init(SDL_Renderer *r, SDL_Window *w)
     ctor.BindEventCallback(
         "quit", [](Rml::DataModelHandle, Rml::Event &, const Rml::VariantList &) { hostwin_request_quit(); });
 
-    const std::string document = settings_document();
-    g_doc = g_ctx->LoadDocumentFromMemory(document, "settings");
+    g_doc = g_ctx->LoadDocumentFromMemory(lf2::ui::menu_document(), "settings");
     if (!g_doc) {
         lf2_log_writef(LF2_LOG_INFO, "settings_ui", "rmlui: LoadDocumentFromMemory failed\n");
         return 0;
@@ -717,10 +629,15 @@ void rmlui_open(void)
     g_open_count++;
     g_key_capture = g_pad_capture = -1;
     rmlui_input_reset();
+    if (gamepad_start_index() >= 0) rmlui_input_set_device(RmlUiInputDevice::Controller);
+#ifdef __ANDROID__
+    else if (!gamepad_any_connected()) rmlui_input_set_device(RmlUiInputDevice::Pointer);
+#endif
     model_load();
     if (g_doc) {
         g_doc->Show();
-        if (Rml::Element *first = g_doc->GetElementById("continue")) first->Focus();
+        g_navigation.open();
+        refresh_page();
     }
 }
 
@@ -745,6 +662,8 @@ void rmlui_render(void)
     if (M.local_play != local_play) {
         M.local_play = local_play;
         data_model().DirtyVariable("local_play");
+        /* A session that starts under the menu takes the cheats away with the page they are on. */
+        if (!local_play && M.page == "cheats") show_page("menu");
     }
     /* The context follows the render output, so the panel stays centred however the window
      * is sized or resized. */
@@ -754,12 +673,14 @@ void rmlui_render(void)
         const Rml::Vector2i d = g_ctx->GetDimensions();
         if (d.x != ow || d.y != oh) g_ctx->SetDimensions(Rml::Vector2i(ow, oh));
     }
-    const float display_scale = content_scale();
-    if (display_scale != g_ctx->GetDensityIndependentPixelRatio())
-        g_ctx->SetDensityIndependentPixelRatio(display_scale);
+    const float scale = menu_scale(ow, oh);
+    if (scale != g_ctx->GetDensityIndependentPixelRatio()) {
+        g_ctx->SetDensityIndependentPixelRatio(scale);
+        g_render->SetPixelsPerDp(scale);
+    }
 
-    const RmlUiInputCallbacks callbacks = {activate_focused, cancel_document, step_page};
-    if (g_doc) rmlui_input_update(*g_ctx, *g_doc, callbacks);
+    const RmlUiInputCallbacks callbacks = {activate_focused, go_back, move_focus, step_page, focus_hovered};
+    if (g_doc) rmlui_input_update(*g_ctx, callbacks);
     /* Cancel/Continue is allowed to close the document from rmlui_input_update.  That callback
      * invalidates this UI frame: updating or rendering it after Hide() produced the one-frame
      * close glitch from issue #94. */
@@ -767,6 +688,14 @@ void rmlui_render(void)
 #ifdef LF2_ONLINE
     if (g_doc) g_online.update(data_model(), *g_doc, M.page);
 #endif
+    const bool sprites = std::string{g_navigation.page().id} == "sprites";
+    set_variable(M.previewing, sprites && g_render->sprite_preview().draw(M.chain, scale), "previewing");
+    /* The first update shows the open page's rows; the focus can only land on them after it, and
+     * the page then describes the row it landed on. */
+    refresh_page();
+    g_ctx->Update();
+    if (g_doc) g_navigation.settle(*g_doc);
+    refresh_page();
     g_ctx->Update();
     if (!rmlui_lifecycle_frame_continues(&g_lifecycle, frame)) return;
     g_render_frames++;
@@ -779,7 +708,7 @@ void rmlui_render(void)
         lf2_log_writef(LF2_LOG_INFO, "settings_ui",
                        "rmlui metrics: %dx%d window points -> %dx%d drawable pixels, content scale "
                        "%.2f, body font %.1fpx\n",
-                       window_w, window_h, pixel_w, pixel_h, display_scale,
+                       window_w, window_h, pixel_w, pixel_h, static_cast<double>(content_scale()),
                        g_doc ? static_cast<double>(g_doc->GetComputedValues().font_size()) : 0.0);
         g_metrics_reported = 1;
     }
@@ -810,8 +739,7 @@ int rmlui_event(SDL_Event *e)
     if (g_pad_capture >= 0 && (e->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || e->type == SDL_EVENT_GAMEPAD_BUTTON_UP)) {
         if (e->type == SDL_EVENT_GAMEPAD_BUTTON_UP && !g_pad_capture_armed) {
             g_pad_capture_armed = true;
-            M.pad_name[g_pad_capture] = "PRESS BUTTON";
-            data_model().DirtyVariable(std::string("pad_") + binding_action_id(g_pad_capture));
+            show_pad_capture(g_pad_capture, "Press a button");
         } else if (e->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && g_pad_capture_armed) {
             binding_set_pad_button(g_pad_capture, (SDL_GamepadButton)e->gbutton.button);
             config_save();
@@ -845,13 +773,7 @@ int rmlui_event(SDL_Event *e)
         return 1;
     }
 
-    /* Conventional raw keyboard activation remains available even when Return and Space are
-     * not player-action bindings. Configured actions take the device-independent path above. */
-    if (e->type == SDL_EVENT_KEY_DOWN &&
-        (e->key.scancode == SDL_SCANCODE_RETURN || e->key.scancode == SDL_SCANCODE_SPACE)) {
-        activate_focused(false);
-        return 1;
-    }
+    if (e->type == SDL_EVENT_FINGER_DOWN) rmlui_input_set_device(RmlUiInputDevice::Pointer);
     if (rmlui_input_pointer_event(*g_ctx, *g_R, *e)) return 1;
 
     SDL_Event copy = *e;

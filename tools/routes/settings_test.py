@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Prove mapped controller navigation reaches the RmlUi controls page."""
+"""Prove mapped controller navigation reaches the port menu's Controls page."""
 
 from __future__ import annotations
 
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -30,8 +31,8 @@ def main() -> int:
     output = OUTPUT
     output.mkdir(parents=True, exist_ok=True)
     pad = (
-        "start@modemenu+60,down@modemenu+100,down@modemenu+140,"
-        "down@modemenu+180,down@modemenu+220,south@modemenu+260"
+        "start@modemenu+60,down@modemenu+100,south@modemenu+140,down@modemenu+180,"
+        "down@modemenu+220,down@modemenu+260,south@modemenu+300"
     )
     env = os.environ.copy()
     env.update(
@@ -75,7 +76,7 @@ def main() -> int:
             "the fourth controller never bound, so this run cannot test it",
         ),
         (
-            "LF2_VIRTUAL_PAD4: 6 of 6 items fired\n" in text,
+            "LF2_VIRTUAL_PAD4: 7 of 7 items fired\n" in text,
             "only controller slot four carried the navigation script",
             "the fourth controller did not fire every scripted action",
         ),
@@ -87,8 +88,8 @@ def main() -> int:
         (
             "rmlui input: controller attack\n" in text
             and "rmlui page: controls\n" in text,
-            "mapped controller Confirm activated the Controls tab",
-            "controller Confirm did not activate the Controls tab",
+            "mapped controller Confirm opened the Controls page",
+            "controller Confirm did not open the Controls page",
         ),
         (
             "1 settings open(s)" in report and "rendered frame(s)" in report,
@@ -96,9 +97,11 @@ def main() -> int:
             "the RmlUi shutdown report did not prove one rendered opening",
         ),
         (
-            "2 shared SVG device texture(s) loaded" in report,
-            "keyboard and gamepad SVG textures came from shared embedded assets",
-            "both shared device textures were not loaded",
+            # The two column pictures, then the seven default buttons.
+            (loaded := re.search(r"(\d+) shared SVG device texture", report)) is not None
+            and int(loaded.group(1)) >= 9,
+            "device and button SVG textures came from shared embedded assets",
+            "the Controls page's shared device and button textures were not loaded",
         ),
     )
     failed = False

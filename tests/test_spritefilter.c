@@ -17,6 +17,7 @@
  *   - a chain's passes must COMPOSE: appending `nearest:2` after `nearest:1/2` must not undo
  *     the halving, which is the whole point of quantising inside every pass.
  */
+#include "sprite_presets.h"
 #include "spritefilter.h"
 
 #include <math.h>
@@ -33,7 +34,10 @@ static void ok(const char *what, int cond)
     printf("FAIL %s\n", what);
 }
 
-static int near_eq(float a, float b) { return fabsf(a - b) < 1e-4f; }
+static int near_eq(float a, float b)
+{
+    return fabsf(a - b) < 1e-4f;
+}
 
 /* quad.frag's nearest_run() plus its floor() at the art: which SOURCE TEXEL a fragment at
  * position `p` source texels ends up sampling, under a chain of nearest passes. */
@@ -239,6 +243,23 @@ int main(void)
         ok("coverage falls monotonically away from the corner", monotone);
         ok("a zero footprint is a hard cut, not a NaN",
            near_eq(spritechain_edge_coverage(0.6f, 0.1f, 0.5f, 0.5f, 0.0f, 0.0f), 0.0f));
+    }
+
+    {
+        /* Every preset parses, is its own look, and is recognised again after the config file. */
+        for (int i = 0; i < SPRITE_PRESET_COUNT; i++) {
+            SpriteChain c;
+            ok(SPRITE_PRESETS[i].name,
+               spritechain_parse(SPRITE_PRESETS[i].spec, &c, NULL, 0) && sprite_preset_index(&c) == i);
+        }
+        SpriteChain own;
+        spritechain_parse("aa,outline:2", &own, NULL, 0);
+        ok("a mix of the player's own is no preset", sprite_preset_index(&own) == -1);
+        ok("stepping wraps through the presets", sprite_preset_step(SPRITE_PRESET_COUNT - 1, 1, 0) == 0 &&
+                                                     sprite_preset_step(0, -1, 0) == SPRITE_PRESET_COUNT - 1);
+        ok("the player's own mix is a place of its own",
+           sprite_preset_step(SPRITE_PRESET_COUNT - 1, 1, 1) == SPRITE_PRESET_COUNT &&
+               sprite_preset_step(SPRITE_PRESET_COUNT, 1, 1) == 0);
     }
 
     if (failures) {

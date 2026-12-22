@@ -1,7 +1,7 @@
 ---
 id: 137
 title: Little Fighter 2: a custom UI replacing the Dusklight-derived menus
-status: planned
+status: done
 created: 2026-12-21
 ---
 
@@ -25,6 +25,33 @@ X-Men Legends II, Little Fighter 2 and zelda3d-revamped.
 - Generic art (button prompts, device icons) still comes from `port-assets`.
 - Shown as frames from the running game, one option at a time; after two rejected options, a
   numbered sheet of choices.
+
+## The design, 2026-12-22
+
+- The first page is LF2's own pre-fight popup: a double blue frame with one centred column of
+  choices. It sits over the running match, which stays visible around it.
+- Every other page is LF2's Character Selection sheet: navy panel, label bands and black value
+  wells, a fighter's portrait read at run time from the player's own files, and the help text of the
+  selected row under it.
+- Pages: Settings opens Display, Lighting, Sprites and Controls; Cheats and Play online open from
+  the first page, and Open games from Play online. Back returns to the row that opened the page.
+- The Sprites page previews a fighter's sprite with the settings as they are now, so a change is seen
+  while it is made (asked for 2026-12-22). It is drawn by the game's own sprite passes.
+- The Sprites page starts with a Preset row (asked for 2026-12-22): Original, Smooth, Contour, Outlined,
+  Comic, Soft and Chunky. Changing a row below it makes a Custom look, kept while presets are tried.
+- Button hints use the `port-assets` glyphs of the device last used. The menu scales with the window
+  and the display, and the touch buttons hide while it is open.
+- Owners: `runtime/ui/menu_document` (pages and rows), `menu_navigation` (page tree and focus),
+  `menu.rcss` (look), `settings_ui` and `online_ui` (data),
+  `sprite_preview` over `runtime/video/engine_preview` (the preview), `runtime/video/sprite_presets.h`.
+
+## Shown
+
+- Every page at 1600x900; the first page over a match at 1920x1080; 794x550, 780x360 and 390x844.
+- Mouse and keyboard through a real X11 window, touch through finger events, and a controller
+  through the routes in `tools/routes`.
+- The Sprites preview and every preset at 1920x1080, 780x360 and 390x844.
+- Use on an Android phone is not shown yet; state item S024 stays partial for it.
 
 ## Done when
 

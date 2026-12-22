@@ -111,7 +111,7 @@ performance for the affected region.
 - `LF2_STATE_HASH` logs one `frame-state` line per logic frame with the logic
   and media digests (`runtime/netplay/frame_state.h`); two runs with the same
   inputs must log identical lines.
-- The port menu's ONLINE page hosts a game, copies its code, pastes a friend's and lists open games
+- The port menu's Play online page hosts a game, copies its code and pastes a friend's; Open games under it lists games to join
   (`runtime/ui/online_ui.cpp`). A friend's game takes the host's state, and both then play through
   the rollback engine, each logging a final state hash every 60 frames. Config `lobby_server <url>`
   adds a self-hosted lobby server, `nostr_lobbies off` drops the public Nostr relays, and

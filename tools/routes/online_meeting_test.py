@@ -45,21 +45,25 @@ def pad_script(buttons: tuple[str, ...], anchor: str, first: int, every: int, co
     return ",".join(f"{buttons[i % len(buttons)]}@{anchor}+{first + i * every}" for i in range(count))
 
 
-# The port menu: open it, up to the ONLINE tab, open the page, then down its rows.
-MENU = ["start@modemenu+60", "up@modemenu+90", "south@modemenu+120"]
-# Host: HOST, then down past Your code and Join by code to the listing switch, turned on.
-HOST_MENU = MENU + ["down@modemenu+150", "south@modemenu+180", "down@modemenu+210", "down@modemenu+240",
+# The port menu: open it, up past Quit game to Play online, and open that page.
+MENU = ["start@modemenu+40", "up@modemenu+60", "up@modemenu+80", "south@modemenu+100"]
+# Host: Host a game, then down past Your code and Join by code to List my game, turned on.
+HOST_MENU = MENU + ["south@modemenu+180", "down@modemenu+210", "down@modemenu+240",
                     "down@modemenu+270", "south@modemenu+300"]
-# Friend: once its page shows an open game, down past Host, Your code, Join by code, the listing
-# switch and Refresh to that game, and join it.
-FRIEND_MENU = MENU + [f"down@lobbies+{30 + 30 * i}" for i in range(6)] + ["south@lobbies+230"]
+# Friend: up from Host a game to Open games at the page's end, opened once the list has had time to
+# arrive. It then opens on the first listed game, and the friend joins it.
+OPEN_GAMES = MENU + ["up@modemenu+125", "south@modemenu+300"]
+FRIEND_MENU = OPEN_GAMES + ["south@lobbies+230"]
+# --held-listing: nothing is listed yet, so the page opens on Refresh, its only row; once the game is
+# listed above it, down wraps to the game.
+HELD_MENU = OPEN_GAMES + ["down@lobbies+30", "south@lobbies+230"]
 # --leaving-game: a decoy is listed ahead of the host's game and leaves once the friend has
-# focused a row. `other`: one more down, to the host's game, which must keep focus as it moves up.
+# focused a row. `other`: one down, to the host's game, which must keep focus as it moves up.
 # `focused`: the decoy itself, whose row the host's game then takes. Either way the friend joins
 # the host's game once the list has shrunk.
 LEAVING_MENU = {
-    "other": MENU + [f"down@lobbies+{30 + 30 * i}" for i in range(7)] + ["south@lobbyleft+60"],
-    "focused": MENU + [f"down@lobbies+{30 + 30 * i}" for i in range(6)] + ["south@lobbyleft+60"],
+    "other": OPEN_GAMES + ["down@lobbies+60", "south@lobbyleft+60"],
+    "focused": OPEN_GAMES + ["south@lobbyleft+60"],
 }
 # Once both play, the host starts a VS match as player 1: VS mode, its fighter and team, then the
 # computer players, the stage and the start, as leave_match_test.py does for one player.
@@ -273,8 +277,9 @@ def main() -> int:
             port = friend_port if name == "friend" else LOBBY_PORT
             settings[name].write_text(f"lobby_server http://{lobby_address}:{port}\nnostr_lobbies off\n")
         friend_pad = PADS["friend"]
-        if options.leaving_game:
-            friend_pad = ",".join(LEAVING_MENU[options.leaving_game] + FRIEND_MATCH) + "," + FRIEND_MOVES
+        if options.leaving_game or options.held_listing:
+            menu = LEAVING_MENU[options.leaving_game] if options.leaving_game else HELD_MENU
+            friend_pad = ",".join(menu + FRIEND_MATCH) + "," + FRIEND_MOVES
         processes.append(host.start(command, game, {**env, **frames("host"), "LF2_VIRTUAL_PAD": PADS["host"],
                                                                 "LF2_CONFIG": str(settings["host"]),
                                                                 "XDG_CONFIG_HOME": str(homes["host"])}, host_log))

@@ -63,9 +63,10 @@ void script_report(void);
  * They live beside script_when because they are its callers, and the parsing used to be
  * re-run on every poll, which perf measured at a fifth of a run's CPU (issue #110). */
 
-/* Scripted-input hold length in presented frames, shared by the key and click scripts:
- * long enough for the game to see a discrete press, short enough not to auto-repeat. */
-enum { SCRIPT_HOLD_FRAMES = 8 };
+/* Scripted-input hold length in presented frames, shared by the key, click and pad scripts:
+ * long enough for the game to see a discrete press, short enough that a loaded machine at half
+ * speed does not reach the menu's 0.32 s auto-repeat delay. */
+enum { SCRIPT_HOLD_FRAMES = 4 };
 
 /* True when any of LF2_KEY_SCRIPT / LF2_AUTOKEY is configured. */
 int input_script_key_configured(void);

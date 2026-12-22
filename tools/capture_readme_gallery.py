@@ -93,15 +93,15 @@ RUNS = (
         pad_actions=(
             "start@modemenu+60",
             "down@modemenu+140",
-            "down@modemenu+180",
+            "south@modemenu+180",
             "down@modemenu+220",
             "south@modemenu+260",
         ),
         candidates=(
-            # The document opens on GAME before the first scripted Down. Opening emits the
-            # metrics line; explicit tab changes emit ``rmlui page: ...`` below.
+            # The menu opens on its first page. Opening emits the metrics line; every page
+            # change emits ``rmlui page: ...``.
             Candidate("port-menu-overview.png", "@modemenu+96", 1920, 1080, "rmlui metrics:"),
-            Candidate("port-menu-graphics.png", "@modemenu+316", 1920, 1080, "rmlui page: graphics"),
+            Candidate("port-menu-lighting.png", "@modemenu+316", 1920, 1080, "rmlui page: lighting"),
         ),
         quit_after=420,
         timeout_seconds=300,
@@ -112,7 +112,8 @@ RUNS = (
         window_size="1920x1080",
         pad_actions=(
             "start@modemenu+60",
-            "down@modemenu+140",
+            "down@modemenu+100",
+            "south@modemenu+140",
             "down@modemenu+180",
             "down@modemenu+220",
             "down@modemenu+260",

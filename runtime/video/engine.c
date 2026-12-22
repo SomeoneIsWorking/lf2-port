@@ -15,6 +15,8 @@
 #include "hd2d.h"
 #include "stagelight.h"
 #include "engine_lighting.h"
+#include "engine_preview.h"
+#include "engine_sprite.h"
 #include "options.h"
 #include "spritefilter.h"
 #include "engine_textures.h"
@@ -99,10 +101,6 @@ static int vbuf_cap;
 static int init_done, init_ok;
 static const char *init_why = "not attempted";
 static long stat_frames, stat_quads, stat_batches, stat_dropped;
-
-typedef struct {
-    float x, y, depth, u, v, r, g, b, a;
-} QuadVertex;
 
 void engine_surface_dirty(uint32_t pixels)
 {
@@ -347,6 +345,7 @@ int engine_init(SDL_Renderer *r)
     }
 
     engine_textures_init(DEV);
+    engine_preview_init(R, DEV, PIPE[BLEND_ALPHA], SMP, DEPTH_FORMAT);
     init_ok = 1;
     init_why = "ready";
     GPUShaderSource selected;
@@ -592,10 +591,6 @@ static int gvbuf_reserve(int bytes)
     return 1;
 }
 
-/* The fragment uniform quad.frag declares: f_data, f_rect, f_pass[SPRITE_PASS_MAX],
- * f_outline, f_cut -- four floats each, and the pass array is the chain's own cap. */
-enum { QUAD_UNIFORM_PASS0 = 8, QUAD_UNIFORM_FLOATS = QUAD_UNIFORM_PASS0 + 4 * SPRITE_PASS_MAX + 8 };
-
 /* ---- the draw ----------------------------------------------------------------------------- */
 
 /* The object-sprite sampling chain (issue #112), read per frame so a menu change is live. The
@@ -606,80 +601,6 @@ static SpriteChain sprite_chain;
 static void sprite_filter_begin_frame(void)
 {
     sprite_chain = *opt_sprite_chain();
-}
-
-/* The AUTO factor of one quad: its magnification, which is the view's world scale measured
- * where it applies. Zero spans (a degenerate quad) fall back to 1 inside the helper. */
-static float quad_auto_factor(const EngineQuad *q)
-{
-    return spritechain_auto_factor(q->source_w, q->source_h, q->w, q->h);
-}
-
-/* An outline lives OUTSIDE the art, so the quad that carries one has to be bigger than the
- * frame: the geometry and its uv both grow by the outline's width, converted from chain pixels
- * to source texels and then to destination pixels. The uv rect the shader clamps against stays
- * the ORIGINAL frame, which is what makes the new margin read as empty rather than as a smear
- * of the border texel. Nothing moves for a quad with no outline. */
-static void quad_grow_for_outline(EngineQuad *e)
-{
-    const float m = spritechain_margin_texels(&sprite_chain, quad_auto_factor(e));
-    if (m <= 0.0f || e->sw <= 0 || e->sh <= 0) return;
-    const float span_w = e->source_w;
-    const float span_h = e->source_h;
-    if (span_w <= 0.0f || span_h <= 0.0f) return;
-    const float ex = m * e->w / span_w, ey = m * e->h / span_h;
-    const float du = m / (float)e->sw, dv = m / (float)e->sh;
-    e->x -= ex;
-    e->y -= ey;
-    e->w += 2.0f * ex;
-    e->h += 2.0f * ey;
-    const float su = e->u0 <= e->u1 ? 1.0f : -1.0f, sv = e->v0 <= e->v1 ? 1.0f : -1.0f;
-    e->u0 -= su * du;
-    e->u1 += su * du;
-    e->v0 -= sv * dv;
-    e->v1 += sv * dv;
-}
-
-/* The fragment uniform a filtered object sprite carries: the chain, the quad's authoritative
- * source rectangle in sheet texels, and the outline. Integer source bounds are passed directly:
- * texel-centre UV endpoints span extent-1 and cannot be inverted back into a rectangle. */
-static void sprite_uniform(const EngineQuad *q, float *flags)
-{
-    const float autof = quad_auto_factor(q);
-    flags[0] = 1.0f;
-    flags[1] = (float)sprite_chain.count;
-    flags[2] = (float)sprite_chain.smooth;
-    flags[3] = (float)sprite_chain.outline;
-    flags[4] = q->source_x;
-    flags[5] = q->source_y;
-    flags[6] = q->source_w;
-    flags[7] = q->source_h;
-    for (int p = 0; p < sprite_chain.count; p++) {
-        flags[QUAD_UNIFORM_PASS0 + p * 4] = spritechain_pass_factor(&sprite_chain.pass[p], autof);
-        flags[QUAD_UNIFORM_PASS0 + p * 4 + 1] = (float)sprite_chain.pass[p].kind;
-    }
-    const int outline_at = QUAD_UNIFORM_PASS0 + 4 * SPRITE_PASS_MAX;
-    flags[outline_at + 0] = sprite_chain.outline_rgb[0];
-    flags[outline_at + 1] = sprite_chain.outline_rgb[1];
-    flags[outline_at + 2] = sprite_chain.outline_rgb[2];
-    flags[outline_at + 3] = 1.0f;
-    flags[outline_at + 4] = (float)spritechain_linear_cut(&sprite_chain);
-    flags[outline_at + 5] = (float)sprite_chain.inner;
-}
-
-static void emit(QuadVertex *v, const EngineQuad *q, float depth)
-{
-    const float x0 = q->x, y0 = q->y, x1 = q->x + q->w, y1 = q->y + q->h;
-    const QuadVertex a = {x0, y0, depth, q->u0, q->v0, q->r, q->g, q->b, q->a};
-    const QuadVertex b = {x1, y0, depth, q->u1, q->v0, q->r, q->g, q->b, q->a};
-    const QuadVertex c = {x1, y1, depth, q->u1, q->v1, q->r, q->g, q->b, q->a};
-    const QuadVertex d = {x0, y1, depth, q->u0, q->v1, q->r, q->g, q->b, q->a};
-    v[0] = a;
-    v[1] = b;
-    v[2] = c;
-    v[3] = a;
-    v[4] = c;
-    v[5] = d;
 }
 
 SDL_Texture *engine_draw(const EngineQuad *q, int n, const EngineGeom *g, int ng, int w, int h)
@@ -716,9 +637,9 @@ SDL_Texture *engine_draw(const EngineQuad *q, int n, const EngineGeom *g, int ng
     for (int i = 0; i < n; i++) {
         EngineQuad e = q[i];
         if (spritechain_needs_own_draw(&sprite_chain, e.is_object, e.host_argb != NULL)) {
-            quad_grow_for_outline(&e);
+            engine_sprite_grow(&sprite_chain, engine_sprite_auto_factor(&e), &e);
         }
-        emit(vp + (size_t)i * 6, &e, painter_depth(i, n));
+        engine_sprite_vertices(vp + (size_t)i * 6, &e, painter_depth(i, n));
     }
     SDL_UnmapGPUTransferBuffer(DEV, vxfer);
 
@@ -882,7 +803,7 @@ SDL_Texture *engine_draw(const EngineQuad *q, int n, const EngineGeom *g, int ng
          * cannot be batch-level state. Only object sprites carry a chain; everything else
          * takes the shader's original single-tap path (issue #112). */
         float flags[QUAD_UNIFORM_FLOATS] = {t ? 1.0f : 0.0f};
-        if (own) sprite_uniform(&q[i], flags);
+        if (own) engine_sprite_uniform(&sprite_chain, engine_sprite_auto_factor(&q[i]), &q[i], flags);
         SDL_PushGPUVertexUniformData(cmd, 0, view, sizeof view);
         SDL_PushGPUFragmentUniformData(cmd, 0, flags, sizeof flags);
         SDL_DrawGPUPrimitives(pass, (Uint32)((j - i) * 6), 1, (Uint32)(i * 6), 0);
@@ -957,6 +878,7 @@ void engine_report(void)
 void engine_shutdown(void)
 {
     if (!DEV) return;
+    engine_preview_shutdown();
     engine_textures_shutdown();
     targets_release();
     if (vbuf) {

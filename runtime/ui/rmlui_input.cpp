@@ -34,6 +34,8 @@ struct ActionState {
 std::array<ActionState, B_N> actions;
 bool block_until_release = true;
 int pending_page_step = 0;
+bool pending_hover = false;
+RmlUiInputDevice last_device = RmlUiInputDevice::Keyboard;
 
 /* LB/RB and Page Up/Down step tabs unless a game action is bound to them. */
 int page_step_for_button(SDL_GamepadButton button)
@@ -70,6 +72,24 @@ void latch_action(int action, bool controller)
 {
     actions[action].latched = true;
     actions[action].latched_controller = controller;
+    last_device = controller ? RmlUiInputDevice::Controller : RmlUiInputDevice::Keyboard;
+}
+
+/* Keys that work in the menu whatever the game's keys are, unless one is bound to an action. */
+int fallback_key_action(SDL_Scancode key)
+{
+    switch (key) {
+    case SDL_SCANCODE_UP: return B_UP;
+    case SDL_SCANCODE_DOWN: return B_DOWN;
+    case SDL_SCANCODE_LEFT: return B_LEFT;
+    case SDL_SCANCODE_RIGHT: return B_RIGHT;
+    case SDL_SCANCODE_RETURN:
+    case SDL_SCANCODE_KP_ENTER:
+    case SDL_SCANCODE_SPACE: return B_ATTACK;
+    case SDL_SCANCODE_BACKSPACE:
+    case SDL_SCANCODE_AC_BACK: return B_JUMP;
+    default: return -1;
+    }
 }
 
 int fallback_pad_action(SDL_GamepadButton button)
@@ -87,43 +107,21 @@ int fallback_pad_action(SDL_GamepadButton button)
     }
 }
 
-void move_focus(Rml::Context &context, Rml::ElementDocument &document, bool forward)
+void dispatch_action(int action, bool controller, Rml::Context &context, const RmlUiInputCallbacks &callbacks)
 {
-    Rml::Element *from = context.GetFocusElement();
-    if (!from) return;
-    if (Rml::Element *next = document.FindNextTabElement(from, forward)) {
-        context.ProcessMouseLeave();
-        next->Focus(true);
-        next->ScrollIntoView(Rml::ScrollAlignment::Nearest);
-    }
-}
-
-void key_tap(Rml::Context &context, Rml::Input::KeyIdentifier key)
-{
-    context.ProcessMouseLeave();
-    context.ProcessKeyDown(key, 0);
-    context.ProcessKeyUp(key, 0);
-}
-
-void dispatch_action(int action, bool controller, Rml::Context &context, Rml::ElementDocument &document,
-                     const RmlUiInputCallbacks &callbacks)
-{
+    last_device = controller ? RmlUiInputDevice::Controller : RmlUiInputDevice::Keyboard;
     if (lf2_environment_get(LF2_ENV_RMLUI_DEBUG))
         lf2_log_writef(LF2_LOG_INFO, "rmlui_input", "rmlui input: %s %s\n", controller ? "controller" : "keyboard",
                        binding_action_id(action));
 
+    if (action != B_DEFEND) context.ProcessMouseLeave();
     switch (action) {
-    case B_UP: move_focus(context, document, false); break;
-    case B_DOWN: move_focus(context, document, true); break;
-    case B_LEFT: key_tap(context, Rml::Input::KI_LEFT); break;
-    case B_RIGHT: key_tap(context, Rml::Input::KI_RIGHT); break;
-    case B_ATTACK:
-        context.ProcessMouseLeave();
-        if (callbacks.activate) callbacks.activate(controller);
-        break;
-    case B_JUMP:
-        if (callbacks.cancel) callbacks.cancel();
-        break;
+    case B_UP: callbacks.move(0, -1); break;
+    case B_DOWN: callbacks.move(0, 1); break;
+    case B_LEFT: callbacks.move(-1, 0); break;
+    case B_RIGHT: callbacks.move(1, 0); break;
+    case B_ATTACK: callbacks.activate(controller); break;
+    case B_JUMP: callbacks.cancel(); break;
     default: break;
     }
 }
@@ -172,9 +170,13 @@ bool rmlui_input_note_event(const SDL_Event &event)
             if (event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat) latch_action(action, false);
         }
         if (!mapped) {
-            const int step = page_step_for_key(event.key.key);
-            if (step == 0) return false;
-            if (event.type == SDL_EVENT_KEY_DOWN) pending_page_step = step;
+            if (const int step = page_step_for_key(event.key.key); step != 0) {
+                if (event.type == SDL_EVENT_KEY_DOWN) pending_page_step = step;
+                return true;
+            }
+            const int fallback = fallback_key_action(event.key.scancode);
+            if (fallback < 0) return false;
+            if (event.type == SDL_EVENT_KEY_DOWN) latch_action(fallback, false);
             return true;
         }
         return mapped;
@@ -220,6 +222,10 @@ bool rmlui_input_pointer_event(Rml::Context &context, SDL_Renderer &renderer, co
     }
 
     const int modifiers = RmlSDL::GetKeyModifierState();
+    if (mapped.type == SDL_EVENT_MOUSE_MOTION || mapped.type == SDL_EVENT_MOUSE_BUTTON_DOWN) {
+        last_device = RmlUiInputDevice::Pointer;
+        pending_hover = true;
+    }
     switch (mapped.type) {
     case SDL_EVENT_MOUSE_MOTION:
         context.ProcessMouseMove(static_cast<int>(std::floor(mapped.motion.x)),
@@ -243,8 +249,22 @@ bool rmlui_input_pointer_event(Rml::Context &context, SDL_Renderer &renderer, co
     }
 }
 
-void rmlui_input_update(Rml::Context &context, Rml::ElementDocument &document, const RmlUiInputCallbacks &callbacks)
+RmlUiInputDevice rmlui_input_device()
 {
+    return last_device;
+}
+
+void rmlui_input_set_device(RmlUiInputDevice device)
+{
+    last_device = device;
+}
+
+void rmlui_input_update(Rml::Context &context, const RmlUiInputCallbacks &callbacks)
+{
+    if (pending_hover) {
+        pending_hover = false;
+        callbacks.hover();
+    }
     const DeviceState devices = read_devices();
     const bool any_held = std::any_of(devices.held.begin(), devices.held.end(), [](bool held) { return held; });
     if (block_until_release) {
@@ -261,7 +281,7 @@ void rmlui_input_update(Rml::Context &context, Rml::ElementDocument &document, c
         const int step = pending_page_step;
         pending_page_step = 0;
         context.ProcessMouseLeave();
-        if (callbacks.step_page) callbacks.step_page(step);
+        callbacks.step_page(step);
     }
 
     const double now = now_seconds();
@@ -280,6 +300,6 @@ void rmlui_input_update(Rml::Context &context, Rml::ElementDocument &document, c
         const bool controller = state.latched ? state.latched_controller : devices.controller[action];
         state.latched = false;
         state.previous = devices.held[action];
-        if (fire) dispatch_action(action, controller, context, document, callbacks);
+        if (fire) dispatch_action(action, controller, context, callbacks);
     }
 }

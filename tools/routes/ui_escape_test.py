@@ -70,7 +70,7 @@ def run_inside_xvfb(build: Path, game: Path) -> int:
         SDL_VIDEODRIVER="x11",
         SDL_AUDIODRIVER="dummy",
         LF2_RMLUI_DEBUG="1",
-        LF2_QUIT_AFTER="240",
+        LF2_QUIT_AFTER="450",
     )
     with RUN_LOG.open("w") as output:
         process = subprocess.Popen(
@@ -82,7 +82,7 @@ def run_inside_xvfb(build: Path, game: Path) -> int:
         )
         try:
             window, visible_before_load_complete = find_visible_window_before_text(
-                RUN_LOG, "startup: data loaded; entering the mode menu", 10.0
+                RUN_LOG, "startup: native data initialization complete", 10.0
             )
             TOOL_LOG.write_text(
                 f"window={window}\n"
@@ -90,7 +90,7 @@ def run_inside_xvfb(build: Path, game: Path) -> int:
                 + TOOL_LOG.read_text(errors="replace")
             )
             loaded = wait_for_text(
-                RUN_LOG, "startup: data loaded; entering the mode menu", 10.0
+                RUN_LOG, "startup: native data initialization complete", 10.0
             )
             if window and loaded:
                 xdotool("windowfocus", "--sync", window)
@@ -98,9 +98,9 @@ def run_inside_xvfb(build: Path, game: Path) -> int:
                 wait_for_text(
                     RUN_LOG, "rmlui menu command: escape=1 start=0 active=0", 5.0
                 )
-                xdotool("mousemove", "--window", window, "397", "61")
+                xdotool("mousemove", "--window", window, "400", "219")
                 xdotool("click", "1")
-                wait_for_text(RUN_LOG, "rmlui page: graphics", 5.0)
+                wait_for_text(RUN_LOG, "rmlui page: settings", 5.0)
                 xdotool("key", "Escape")
                 wait_for_text(
                     RUN_LOG, "rmlui menu command: escape=1 start=0 active=1", 5.0
@@ -114,7 +114,7 @@ def run_inside_xvfb(build: Path, game: Path) -> int:
                 xdotool("keydown", "z")
                 time.sleep(0.15)
                 xdotool("keyup", "z")
-            return process.wait(timeout=15.0)
+            return process.wait(timeout=20.0)
         except subprocess.TimeoutExpired:
             process.terminate()
             try:
@@ -141,11 +141,11 @@ def check_results() -> int:
         ),
         (
             "startup: window created visible\n" in log
-            and "startup: loading game data synchronously\n" in log
-            and "startup: data loaded; entering the mode menu\n" in log
+            and "startup: native data initialization begin\n" in log
+            and "startup: native data initialization complete\n" in log
             and log.index("startup: window created visible\n")
-            < log.index("startup: loading game data synchronously\n")
-            < log.index("startup: data loaded; entering the mode menu\n"),
+            < log.index("startup: native data initialization begin\n")
+            < log.index("startup: native data initialization complete\n"),
             "the startup lifecycle records visible creation before synchronous loading",
             "the startup lifecycle did not put visible creation before synchronous loading",
         ),
@@ -161,9 +161,9 @@ def check_results() -> int:
             "the physical Escape edge did not produce both open states and one close",
         ),
         (
-            "rmlui page: graphics\n" in log,
-            "a real window-relative mouse click activated the Graphics tab",
-            "the physical pointer did not hit the Graphics tab",
+            "rmlui page: settings\n" in log,
+            "a real window-relative mouse click opened the Settings page",
+            "the physical pointer did not hit the Settings row",
         ),
         (
             "rmlui input: keyboard attack\n" in log,
@@ -216,7 +216,7 @@ def main(argv: list[str]) -> int:
         start_new_session=True,
     )
     try:
-        process.wait(timeout=35.0)
+        process.wait(timeout=55.0)
     except subprocess.TimeoutExpired:
         os.killpg(process.pid, signal.SIGTERM)
         try:

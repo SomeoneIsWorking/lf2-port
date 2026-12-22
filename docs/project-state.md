@@ -54,8 +54,20 @@ preserving the native entry, HLE, override, and host subsystem boundaries.
 | S021 | Browser WebAssembly runs the same native/JIT game with persistent imported files | partial | S005, S015 | G001, G003 |
 | S022 | Internet multiplayer joins by ZeroTier code through the embedded Lucent ZeroTier node, with no install or account; play by code always works, and Lucent discovery (Nostr, a self-hosted lobby, Firebase) lists open sessions | partial | S014, Lucent ZeroTier and discovery components | G002 |
 | S023 | Rollback netplay restores and resimulates exact game state | partial | S005, Lucent rollback engine, plan 0129 save/load/step/input hooks | G002 |
+| S024 | The port menu is drawn in LF2's own look, with settings grouped into pages, for keyboard, controller, mouse and touch | partial | plan 0137 | G002 |
 
 ## Capability details
+
+### S024 — Port menu
+
+Escape or Start opens the menu over any screen, in the look of LF2's pre-fight popup. Settings (Display,
+Lighting, Sprites, Controls), Cheats, Play online and Open games open as pages in the Character
+Selection look, with fighter portraits read from the player's files. Shown at 780x360, 794x550,
+390x844, 1600x900 and 1920x1080 with a scripted controller, a real X11 mouse and keyboard, and X11
+presses delivered as finger events. The Sprites page has seven presets and previews a fighter through the
+game's own sprite passes. Design: `docs/plans/0137-custom-ui.md`.
+
+Gap: not yet used on an Android phone.
 
 ### S001 — Playable game flow
 
@@ -228,7 +240,7 @@ Two LF2s meet by a pasted invite code over Lucent's peer-to-peer transport
 authenticated, a peer running a different `lf2.exe` is refused, the friend
 takes the host's state (pages and calendar), and both play through `lucent::rollback`
 with LF2 as its `Runtime` (`runtime/netplay/game_runtime.cpp`). Both players work the
-port menu's ONLINE page (`runtime/ui/online_ui.cpp`): the host hosts and lists its game,
+port menu's Play online page (`runtime/ui/online_ui.cpp`): the host hosts and lists its game,
 the friend joins it from the open games. `tools/routes/online_meeting_test.py` shows it
 with two hidden instances from one install in separate rootless network namespaces
 joined by one veth cable: equal final hashes on every reported frame, no desync.

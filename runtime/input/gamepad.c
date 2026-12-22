@@ -226,7 +226,7 @@ int gamepad_start_index(void)
  * untested code.
  *
  * The script is button:frame pairs, e.g. "down:60,down:90,south:120", where the names are
- * SDL_GamepadButton short names and the frame is when to press (released 8 frames later).
+ * SDL_GamepadButton short names and the frame is when to press (released SCRIPT_HOLD_FRAMES later).
  *
  * LF2_VIRTUAL_PAD2 attaches a second one. That exists because "a second controller is
  * player two" was a claim with nothing behind it -- the slot-assignment code looked right,
@@ -296,7 +296,7 @@ static void play_script(int slot, SDL_Joystick *pad, const char *script, long fr
         if (frame == at) {
             SDL_SetJoystickVirtualButton(pad, btn, true);
             script_fired(stream, i);
-        } else if (frame == at + 8) {
+        } else if (frame == at + SCRIPT_HOLD_FRAMES) {
             SDL_SetJoystickVirtualButton(pad, btn, false);
         }
     }

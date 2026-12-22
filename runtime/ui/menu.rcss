@@ -1,0 +1,200 @@
+/* The port menu, drawn the way LF2 draws its own menus: the pre-fight popup's double blue frame
+ * for the first page, the Character Selection sheet with its label bands and black wells for the
+ * rest. Colours are read off the game's own frames. 794x550dp is the game's screen. */
+*, *:before, *:after { box-sizing: border-box; }
+body {
+    display: flex;
+    flex-flow: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding: 20dp 24dp;
+    font-family: lf2menu;
+    font-size: 16dp;
+    color: #ffffff;
+}
+
+/* ---- the first page: the pre-fight popup ---- */
+popup {
+    display: block;
+    flex: 0 1 auto;
+    min-height: 0;
+    width: 320dp;
+    max-width: 100%;
+    padding: 9dp;
+    border: 2dp #334da4;
+    border-radius: 12dp;
+    background-color: #20316f;
+    overflow: hidden auto;
+}
+popup inner {
+    display: block;
+    padding: 8dp;
+    border-radius: 5dp;
+    background-color: #334da4;
+}
+popup .choice { color: #95bdff; }
+popup .choice:focus { color: #ffffff; background-color: #5a77d8; }
+
+/* ---- the other pages: the selection sheet ---- */
+sheet {
+    display: flex;
+    flex-flow: column;
+    flex: 0 1 430dp;
+    min-height: 0;
+    width: 100%;
+    max-width: 704dp;
+    padding: 12dp 14dp;
+    border: 2dp #5a77d8;
+    border-radius: 3dp;
+    background-color: #122565;
+}
+heading {
+    display: block;
+    flex: 0 0 auto;
+    padding-bottom: 12dp;
+    text-align: center;
+    font-size: 25dp;
+}
+heading .parent { font-size: 15dp; color: #95bdff; }
+columns { display: flex; flex: 1 1 auto; min-height: 0; }
+aside { display: flex; flex-flow: column; flex: 0 0 150dp; margin-right: 14dp; min-height: 0; }
+face { display: block; flex: 0 0 150dp; width: 150dp; height: 150dp; background-color: #000000; }
+face img { display: block; width: 150dp; height: 150dp; }
+aside .help { flex: 1 1 auto; margin-top: 4dp; }
+.help {
+    display: block;
+    min-height: 0;
+    padding: 7dp 9dp;
+    background-color: #000c53;
+    color: #95bdff;
+    font-size: 13dp;
+    line-height: 17dp;
+}
+.short-help { display: none; }
+pane { display: block; flex: 1 1 auto; min-width: 0; min-height: 0; overflow: hidden auto; }
+
+/* ---- rows ---- */
+row { display: flex; align-items: center; min-height: 32dp; margin-bottom: 4dp; focus: auto; tab-index: auto; }
+.choice {
+    justify-content: center;
+    font-size: 17dp;
+    text-align: center;
+    color: #5a77d8;
+}
+sheet .choice { font-size: 19dp; min-height: 36dp; }
+.choice:focus { color: #ffffff; background-color: #3b4e8e; }
+.danger { color: #f08a8a; }
+popup .danger { color: #ffb0b0; }
+
+.field name {
+    display: block;
+    flex: 0 0 48%;
+    height: 32dp;
+    line-height: 32dp;
+    padding-right: 8dp;
+    text-align: right;
+    font-size: 14dp;
+    white-space: nowrap;
+    overflow: hidden;
+    background-color: #000c53;
+}
+.field well, .cells cell {
+    display: flex;
+    align-items: center;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 32dp;
+    background-color: #000000;
+    color: #95bdff;
+    font-size: 14dp;
+}
+value { display: block; flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; overflow: hidden; }
+value.number { flex: 0 0 52dp; }
+arrow { display: block; flex: 0 0 34dp; line-height: 32dp; text-align: center; color: #ffffff; visibility: hidden; }
+.field:focus arrow { visibility: visible; }
+.field:focus arrow:hover { background-color: #5a77d8; }
+.field:focus name { background-color: #3b4e8e; }
+.field:focus well { color: #ffffff; }
+
+/* a row of separate cells: the control table and the sprite passes */
+.cells { focus: none; tab-index: none; }
+.cells cell { margin-left: 4dp; justify-content: center; focus: auto; tab-index: auto; }
+.cells cell.narrow { flex: 0 0 76dp; }
+.cells cell:focus { background-color: #5a77d8; color: #ffffff; }
+.cells name { flex: 0 0 34%; }
+.cells img { width: 24dp; height: 24dp; }
+.columns-head cell { background-color: transparent; focus: none; tab-index: none; }
+.columns-head name { background-color: transparent; }
+.columns-head img { width: 30dp; height: 30dp; }
+.section { margin-top: 8dp; }
+
+.note, .status { display: block; padding: 7dp 10dp; margin-bottom: 4dp; color: #95bdff; font-size: 13dp; }
+.status { text-align: center; background-color: #000000; color: #ffffff; font-size: 14dp; }
+
+input.range { flex: 1 1 0; min-width: 0; height: 32dp; margin-left: 12dp; focus: none; tab-index: none; }
+input.range slidertrack { height: 6dp; margin-top: 13dp; background-color: #20316f; }
+input.range sliderbar { width: 12dp; height: 20dp; margin-top: 6dp; background-color: #5a77d8; }
+.field:focus input.range sliderbar { background-color: #ffffff; }
+input.range sliderarrowdec, input.range sliderarrowinc { width: 0; height: 0; }
+
+/* ---- what the buttons do ---- */
+hints {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    height: 32dp;
+    margin-top: 8dp;
+    padding: 0 6dp;
+    border-radius: 5dp;
+    background-color: #000c53;
+    font-size: 13dp;
+    color: #95bdff;
+}
+hint { display: flex; align-items: center; height: 32dp; padding: 0 10dp; }
+hint.press:hover { color: #ffffff; background-color: #3b4e8e; }
+hint .means { display: block; margin-left: 6dp; }
+cap { display: block; position: relative; width: 24dp; height: 24dp; }
+cap.wide { width: 40dp; }
+cap img { display: block; width: 100%; height: 100%; }
+cap letter {
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    line-height: 24dp;
+    text-align: center;
+    font-size: 12dp;
+    color: #20222c;
+}
+cap.wide letter { font-size: 9dp; }
+
+scrollbarvertical { width: 8dp; margin-left: 4dp; }
+scrollbarvertical slidertrack { background-color: #000c53; }
+scrollbarvertical sliderbar { width: 8dp; min-height: 24dp; background-color: #5a77d8; }
+scrollbarvertical sliderarrowdec, scrollbarvertical sliderarrowinc { width: 0; height: 0; }
+scrollbarhorizontal { height: 0; }
+
+/* a phone held sideways, or a narrow window: the picture gives its room to the rows */
+@media (max-height: 440dp) {
+    body { padding: 8dp 12dp; }
+    heading { padding-bottom: 6dp; font-size: 20dp; }
+    sheet { padding: 8dp 10dp; flex: 1 1 auto; }
+    aside { display: none; }
+    .short-help { display: block; flex: 0 0 auto; margin-top: 4dp; padding: 4dp 9dp; }
+    hints { margin-top: 5dp; }
+    .previewing aside { display: flex; }
+    .previewing aside .help { display: none; }
+}
+@media (max-width: 600dp) {
+    body { padding: 12dp 8dp; }
+    aside { display: none; }
+    .short-help { display: block; flex: 0 0 auto; margin-top: 4dp; }
+    sheet.previewing { flex: 0 1 620dp; }
+    .previewing columns { flex-flow: column; }
+    .previewing aside { display: flex; align-items: center; margin: 0 0 8dp 0; }
+    .previewing aside .help { display: none; }
+}

@@ -144,13 +144,18 @@ set(LF2_NATIVE_RUNTIME_SOURCES
     runtime/video/engine_visibility_probe.c
     runtime/video/engine_textures.c
     runtime/video/engine_lighting.c
+    runtime/video/engine_preview.c
+    runtime/video/engine_sprite.c
     runtime/video/stagegeom.c
     runtime/ui/device_assets.c
     runtime/ui/device_icons.c
     runtime/ui/ui_rgba.c
     runtime/ui/settings_ui.cpp
+    runtime/ui/menu_document.cpp
+    runtime/ui/menu_navigation.cpp
     runtime/ui/rmlui_input.cpp
     runtime/ui/rmlui_backend.cpp
+    runtime/ui/sprite_preview.cpp
     runtime/ui/rmlui_system.cpp
     runtime/ui/setup_screen.cpp
     runtime/ui/setup_screen_policy.cpp
@@ -489,7 +494,7 @@ endif()
 
 # ---- the text faces, COMPILED IN (issue #45) ----
 #
-# assets/fonts/ holds two unmodified SIL OFL 1.1 faces. They are turned into byte arrays here
+# assets/fonts/ holds three unmodified, freely licensed faces. They are turned into byte arrays here
 # rather than opened from disk at runtime. There is no font search, no
 # system font, and no fallback. A port whose text silently changes with whatever the host has
 # installed is a port whose screenshots cannot be compared with each other -- and the previous
@@ -519,6 +524,10 @@ file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/gen)
 set(LF2_FONT_SOURCES "")
 lf2_embed_bytes(lf2_font_sans ${CMAKE_SOURCE_DIR}/assets/fonts/LiberationSans-Regular.ttf LF2_FONT_SOURCES)
 lf2_embed_bytes(lf2_font_mono ${CMAKE_SOURCE_DIR}/assets/fonts/LiberationMono-Regular.ttf LF2_FONT_SOURCES)
+lf2_embed_bytes(lf2_font_menu ${CMAKE_SOURCE_DIR}/assets/fonts/DejaVuSans.ttf LF2_FONT_SOURCES)
+# The port menu's style sheet, embedded like the faces.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/runtime/ui/menu.rcss)
+lf2_embed_bytes(lf2_menu_rcss ${CMAKE_SOURCE_DIR}/runtime/ui/menu.rcss LF2_FONT_SOURCES)
 target_sources(lf2 PRIVATE ${LF2_FONT_SOURCES})
 
 # Device art is shared by every port rather than copied into each tree. Consumers embed the
@@ -540,6 +549,13 @@ get_filename_component(PORT_ASSETS_DIR "${PORT_ASSETS_DIR}" ABSOLUTE
 set(LF2_DEVICE_ASSET_SOURCES "")
 lf2_embed_bytes(lf2_device_keyboard_svg "${PORT_ASSETS_DIR}/sets/devices/keyboard.svg" LF2_DEVICE_ASSET_SOURCES)
 lf2_embed_bytes(lf2_device_gamepad_svg "${PORT_ASSETS_DIR}/sets/devices/gamepad.svg" LF2_DEVICE_ASSET_SOURCES)
+foreach(glyph cap cap_wide)
+    lf2_embed_bytes(lf2_glyph_${glyph}_svg "${PORT_ASSETS_DIR}/sets/keyboard/${glyph}.svg" LF2_DEVICE_ASSET_SOURCES)
+endforeach()
+foreach(glyph face_a face_b face_x face_y lb rb ls rs back start dpad_up dpad_down dpad_left dpad_right)
+    lf2_embed_bytes(lf2_glyph_${glyph}_svg "${PORT_ASSETS_DIR}/sets/gamepad-xbox360/${glyph}.svg"
+                    LF2_DEVICE_ASSET_SOURCES)
+endforeach()
 target_sources(lf2 PRIVATE ${LF2_DEVICE_ASSET_SOURCES})
 
 # SDL3_ttf rasterises them. It is REQUIRED, and that is a change: it used to be optional with

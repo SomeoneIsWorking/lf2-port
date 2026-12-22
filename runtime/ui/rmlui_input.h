@@ -8,15 +8,23 @@
 #define LF2_RMLUI_INPUT_H
 
 #include <RmlUi/Core/Context.h>
-#include <RmlUi/Core/ElementDocument.h>
 #include <SDL3/SDL.h>
 
 struct RmlUiInputCallbacks {
     void (*activate)(bool controller);
     void (*cancel)();
-    /* The next (+1) or previous (-1) tab: LB/RB on a pad, Page Up/Down on a keyboard. */
+    /* One step of the four directions: dx or dy is -1 or +1, the other 0. */
+    void (*move)(int dx, int dy);
+    /* The next (+1) or previous (-1) page: LB/RB on a pad, Page Up/Down on a keyboard. */
     void (*step_page)(int direction);
+    /* The pointer moved over the document. */
+    void (*hover)();
 };
+
+/* What the player last used, for the prompts the document shows. */
+enum class RmlUiInputDevice { Keyboard, Controller, Pointer };
+RmlUiInputDevice rmlui_input_device();
+void rmlui_input_set_device(RmlUiInputDevice device);
 
 void rmlui_input_reset();
 void rmlui_input_block_until_release();
@@ -31,6 +39,6 @@ bool rmlui_input_pointer_event(Rml::Context &context, SDL_Renderer &renderer, co
 
 /* Poll every input device through the shipping mappings. Polling complements event edges:
  * virtual and platform controllers are not guaranteed to emit gamepad-class events. */
-void rmlui_input_update(Rml::Context &context, Rml::ElementDocument &document, const RmlUiInputCallbacks &callbacks);
+void rmlui_input_update(Rml::Context &context, const RmlUiInputCallbacks &callbacks);
 
 #endif

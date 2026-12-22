@@ -1,5 +1,6 @@
 #include "touch_controls.h"
 
+#include "rmlui.h"
 #include "touch_input.h"
 
 static void control_colour(TouchVisualKind kind, Uint8 *red, Uint8 *green, Uint8 *blue)
@@ -248,6 +249,8 @@ static void draw_circle_ring(SDL_Renderer *renderer, float cx, float cy, float r
 
 void touch_controls_render(SDL_Renderer *renderer, SDL_Window *window)
 {
+    /* The menu takes every touch while it is open, so the buttons would be dead under it. */
+    if (rmlui_active()) return;
     TouchVisual controls[8];
     const int count = touch_input_visuals(renderer, window, controls, 8);
     SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);

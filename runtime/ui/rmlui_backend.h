@@ -11,11 +11,16 @@
 
 #include <memory>
 
+#include "sprite_preview.h"
+
 class RmlUiRenderBackend : public Rml::RenderInterface {
 public:
     explicit RmlUiRenderBackend(SDL_Renderer *renderer);
     void BeginFrame();
     void EndFrame();
+    /* Output pixels per dp. Icons are rasterised for it, so a change drops the loaded textures. */
+    void SetPixelsPerDp(float pixels);
+    lf2::ui::SpritePreview &sprite_preview() { return preview; }
     int SharedDeviceTexturesLoaded() const { return shared_device_textures_loaded; }
 
     Rml::CompiledGeometryHandle CompileGeometry(Rml::Span<const Rml::Vertex> vertices,
@@ -38,7 +43,11 @@ private:
         int index_count = 0;
     };
 
+    Rml::TextureHandle Upload(SDL_Surface *surface, SDL_ScaleMode sampling, Rml::Vector2i &dimensions);
+
     SDL_Renderer *renderer;
+    float pixels_per_dp = 1.0f;
+    lf2::ui::SpritePreview preview;
     SDL_BlendMode blend;
     SDL_Rect scissor{};
     bool scissor_enabled = false;

@@ -1,5 +1,6 @@
 #include "online_ui.h"
 
+#include "menu_document.h"
 #include "online_session.h"
 #include "options.h"
 #include "script.h"
@@ -75,36 +76,31 @@ void focus(Rml::ElementDocument &document, const std::string &id)
 
 } // namespace
 
-std::string OnlinePage::tab_markup()
+std::string OnlinePage::markup()
 {
-    return R"RML(<button data-event-click="show_page('online')">ONLINE</button>)RML";
-}
+    const std::string status = "<div class=\"status\">{{online_status}}</div>";
+    std::string online = status;
+    online += menu_action("Host a game", "online-host", "{{online_host_label}}", "online_host",
+                          "Start a game for a friend to join. You play as player 1.");
+    online += menu_action("Your code", "online-copy", "{{online_copy_label}}", "online_copy",
+                          "Copy the code, then send it to your friend.");
+    online += menu_action("Join by code", "online-paste", "{{online_paste_label}}", "online_paste",
+                          "Copy the code your friend sent, then choose this.");
+    online += menu_action("List my game", "online-list", "{{online_listed ? 'On' : 'Off'}}", "online_toggle_listed",
+                          "Show a game you host under Open games. Anyone who asks to join it learns your address.");
+    online += menu_action("Open games", "open-lobbies", "{{online_lobbies_label}}", "show_page('lobbies')",
+                          "Games other players have listed.");
+    online += menu_choice("Leave online game", "online-leave", "online_leave", "online_active");
 
-std::string OnlinePage::page_markup()
-{
-    std::string rows;
+    std::string lobbies = status;
     for (int i = 0; i < kLobbyRows; ++i) {
         const std::string n = std::to_string(i);
-        rows += R"RML(<div class="setting-row" data-if="online_lobby_count > )RML" + n +
-                R"RML("><span class="label">{{online_lobby)RML" + n + R"RML(}}</span><button id="online-join-)RML" + n +
-                R"RML(" class="setting-value" data-event-click="online_join(')RML" + n +
-                R"RML(')">JOIN</button></div>)RML";
+        lobbies += menu_action("{{online_lobby" + n + "}}", join_row_id(i), "Join", "online_join('" + n + "')",
+                               "Ask this player for a seat in their game.", "online_lobby_count > " + n);
     }
-    return R"RML(<pane data-if="page == 'online'">
-        <span class="section-heading">PLAY ONLINE</span>
-        <div class="setting-row"><span class="label">{{online_status}}</span></div>
-        <div class="setting-row"><span class="label">Host a game</span><button id="online-host" class="setting-value" data-event-click="online_host">{{online_host_label}}</button></div>
-        <div class="setting-row"><span class="label">Your code</span><button id="online-copy" class="setting-value" data-event-click="online_copy">{{online_copy_label}}</button></div>
-        <div class="setting-row"><span class="label">Join by code</span><button id="online-paste" class="setting-value" data-event-click="online_paste">{{online_paste_label}}</button></div>
-        <div class="setting-row"><span class="label">List my game in open games</span><button class="setting-value" data-event-click="online_toggle_listed">{{online_listed ? 'ON' : 'OFF'}}</button></div>
-        <div class="setting-row" data-if="online_listed"><span class="label">Anyone who asks to join a listed game learns your address</span></div>
-        <button data-if="online_active" data-event-click="online_leave">LEAVE ONLINE GAME</button>
-        <span class="section-heading">OPEN GAMES</span>
-        <div class="setting-row"><span class="label">{{online_lobbies_label}}</span><button id="online-refresh" class="setting-value" data-event-click="online_refresh">REFRESH</button></div>
-        )RML" +
-           rows +
-           R"RML(
-      </pane>)RML";
+    lobbies += menu_action("{{online_lobbies_label}}", "online-refresh", "Refresh", "online_refresh",
+                           "Look for listed games again. The list also refreshes by itself.");
+    return menu_pane("online", online) + menu_pane("lobbies", lobbies);
 }
 
 void OnlinePage::bind(Rml::DataModelConstructor &model)
@@ -200,18 +196,19 @@ void OnlinePage::update(Rml::DataModelHandle model, Rml::ElementDocument &docume
     Rml::String status = pasted_problem_.empty() ? status_text(view, copied) : Rml::String{pasted_problem_};
     const bool meeting = view.stage == Stage::Starting || view.stage == Stage::Inviting ||
                          view.stage == Stage::Joining || view.stage == Stage::Replying;
-    const Rml::String host_label = view.host && meeting ? "HOSTING" : "HOST";
-    const Rml::String copy_label = view.code.empty() ? "-" : copied ? "COPIED" : "COPY";
-    const Rml::String paste_label = view.host && meeting ? "PASTE REPLY" : "PASTE";
+    const Rml::String host_label = view.host && meeting ? "Hosting" : "Host";
+    const Rml::String copy_label = view.code.empty() ? "-" : copied ? "Copied" : "Copy";
+    const Rml::String paste_label = view.host && meeting ? "Paste reply" : "Paste";
     const bool active = view.stage != Stage::Idle && view.stage != Stage::Failed;
     const bool listed = opt_online_listed() != 0;
 
     const auto now = std::chrono::steady_clock::now();
-    if (page == "online" && now - refreshed_ >= kRefreshEvery) {
+    const bool open = page == "online" || page == "lobbies";
+    if (open && now - refreshed_ >= kRefreshEvery) {
         refreshed_ = now;
         netplay::online_refresh_lobbies();
     }
-    const std::optional<int> focused = page == "online" ? focused_join_row(document) : std::nullopt;
+    const std::optional<int> focused = page == "lobbies" ? focused_join_row(document) : std::nullopt;
     const std::string focused_id =
         focused && *focused < static_cast<int>(lobbies_.size()) ? lobbies_[static_cast<std::size_t>(*focused)].id : "";
     lobbies_ = netplay::online_lobbies();
@@ -227,10 +224,10 @@ void OnlinePage::update(Rml::DataModelHandle model, Rml::ElementDocument &docume
             model.DirtyVariable("online_lobby" + std::to_string(i));
         }
     }
-    if (page == "online") {
+    if (page == "lobbies") {
         script_observe_lobbies(count);
     }
-    const Rml::String lobbies_label = count == 0 ? "No open games yet" : std::to_string(count) + " open";
+    const Rml::String lobbies_label = count == 0 ? "None yet" : std::to_string(count) + " open";
 
     const auto set = [&model](auto &field, const auto &value, const char *name) {
         if (field != value) {

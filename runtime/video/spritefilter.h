@@ -293,11 +293,11 @@ static inline void spritechain_format(const SpriteChain *c, char *buf, size_t n)
  * coarsest reduction to the largest magnification with AUTO at the end, and it is here rather
  * than in settings_ui.cpp so the menu cannot drift from what parses. */
 static inline const char *spritechain_kind_label(const SpritePass *p)
-{ return p->kind == SPRITE_LINEAR ? "SMOOTH" : "PIXEL"; }
+{ return p->kind == SPRITE_LINEAR ? "Smooth" : "Pixel"; }
 
 static inline void spritechain_factor_label(const SpritePass *p, char *buf, size_t n)
 {
-    if (p->num == 0) snprintf(buf, n, "AUTO");
+    if (p->num == 0) snprintf(buf, n, "Auto");
     else if (p->den == 1) snprintf(buf, n, "%dx", p->num);
     else snprintf(buf, n, "%d/%dx", p->num, p->den);
 }
