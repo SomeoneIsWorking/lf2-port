@@ -155,6 +155,7 @@ set(LF2_NATIVE_RUNTIME_SOURCES
     runtime/ui/menu_navigation.cpp
     runtime/ui/rmlui_input.cpp
     runtime/ui/rmlui_backend.cpp
+    runtime/ui/game_bitmap.cpp
     runtime/ui/sprite_preview.cpp
     runtime/ui/rmlui_system.cpp
     runtime/ui/setup_screen.cpp

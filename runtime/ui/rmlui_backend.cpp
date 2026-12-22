@@ -1,9 +1,6 @@
 #include "rmlui_backend.h"
 #include "device_assets.h"
-
-extern "C" {
-#include "paths.h"
-}
+#include "game_bitmap.h"
 
 #include <RmlUi/Core/Core.h>
 
@@ -114,7 +111,7 @@ Rml::TextureHandle RmlUiRenderBackend::LoadTexture(Rml::Vector2i &dimensions, co
     static const Rml::String FIGHTER = "fighter/";
     if (const size_t at = source.find(FIGHTER); at != Rml::String::npos) {
         const Rml::String path = "sprite\\sys\\" + source.substr(at + FIGHTER.size());
-        return Upload(SDL_LoadBMP(lf2_host_path(path.c_str())), SDL_SCALEMODE_NEAREST, dimensions);
+        return Upload(lf2::ui::load_game_bitmap(path.c_str()), SDL_SCALEMODE_NEAREST, dimensions);
     }
 
     const DeviceAsset asset = device_asset_from_source(source.c_str());

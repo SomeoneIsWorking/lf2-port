@@ -24,6 +24,7 @@ from source_dependencies import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
+APPLICATION_ID = "io.github.someoneisworking.lf2port"
 DEFAULT_WORK = ROOT / "build" / "android"
 NDK_VERSION = "28.2.13676358"
 PROFILE = ROOT / "platforms/android/android-port-profile.json"
@@ -367,7 +368,7 @@ def main() -> int:
                 "am",
                 "start",
                 "-n",
-                "io.github.someoneisworking.lf2port/.Lf2Activity",
+                f"{APPLICATION_ID}{'' if args.release else '.debug'}/{APPLICATION_ID}.Lf2Activity",
             ],
         ):
             result = shared.with_profile_emulator_lock(profile, command)

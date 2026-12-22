@@ -49,6 +49,8 @@ android {
 
     buildTypes {
         debug {
+            // Beside an installed release, whose signature and data a debug build cannot share.
+            applicationIdSuffix = '.debug'
             debuggable = true
         }
         release {

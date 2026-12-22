@@ -2,11 +2,12 @@
 
 #include <cmath>
 
+#include "game_bitmap.h"
+
 extern "C" {
 #include "engine.h"
 #include "engine_preview.h"
 #include "hostwin.h"
-#include "paths.h"
 }
 
 namespace lf2::ui {
@@ -24,7 +25,7 @@ constexpr SDL_FColor kGround = {0.58f, 0.74f, 1.0f, 1.0f};
 
 SDL_Surface *load_sheet()
 {
-    SDL_Surface *file = SDL_LoadBMP(lf2_host_path("sprite\\sys\\woody_0.bmp"));
+    SDL_Surface *file = load_game_bitmap("sprite\\sys\\woody_0.bmp");
     if (!file) return nullptr;
     /* LF2's own colour key: pure black is clear. */
     SDL_SetSurfaceColorKey(file, true, SDL_MapSurfaceRGB(file, 0, 0, 0));

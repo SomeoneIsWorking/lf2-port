@@ -67,7 +67,11 @@ Selection look, with fighter portraits read from the player's files. Shown at 78
 presses delivered as finger events. The Sprites page has seven presets and previews a fighter through the
 game's own sprite passes. Design: `docs/plans/0137-custom-ui.md`.
 
-Gap: not yet used on an Android phone.
+On an Android 12 tablet, on a hidden display of a phone's size (2728x1264 at 476 dpi, 2026-12-22): every
+Settings page fits, taps, sliders and Back work, and nothing pressed in the menu reaches the game (issue
+141). The menu over a match was checked at that size on the desktop only.
+
+Gap: not yet used by hand on a phone.
 
 ### S001 — Playable game flow
 

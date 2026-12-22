@@ -65,6 +65,7 @@ def main() -> int:
     )
     app_gradle = (ROOT / "platforms" / "android" / "app" / "build.gradle").read_text()
     assert "enableV3Signing = true" in app_gradle
+    assert "applicationIdSuffix = '.debug'" in app_gradle
     assert "v3SigningEnabled" not in app_gradle
 
     manifest = (

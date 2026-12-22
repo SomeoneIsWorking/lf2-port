@@ -177,8 +177,13 @@ scrollbarhorizontal { height: 0; }
 /* a phone held sideways, or a narrow window: the picture gives its room to the rows */
 @media (max-height: 440dp) {
     body { padding: 8dp 12dp; }
-    heading { padding-bottom: 6dp; font-family: lf2choice; font-size: 18dp; }
-    sheet { padding: 8dp 10dp; flex: 1 1 auto; }
+    heading { padding-bottom: 4dp; font-family: lf2choice; font-size: 18dp; }
+    sheet { padding: 8dp 10dp; flex: 1 1 0; }
+    columns { flex: 1 1 0; }
+    sheet.popup columns { flex: 1 1 auto; }
+    .field { margin-bottom: 2dp; }
+    .columns-head, .columns-head name, .columns-head cell { min-height: 0; height: 22dp; }
+    .columns-head img { width: 22dp; height: 22dp; }
     aside { display: none; }
     .short-help { display: block; flex: 0 0 auto; margin-top: 4dp; padding: 4dp 9dp; }
     hints { margin-top: 5dp; }

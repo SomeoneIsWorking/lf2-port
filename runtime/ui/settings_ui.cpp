@@ -822,23 +822,17 @@ int rmlui_event(SDL_Event *e)
 
     SDL_Event copy = *e;
     RmlSDL::InputEventHandler(g_ctx, g_W, copy);
-    /* Block the game whenever any active document is visible. The SDL adapter's
-     * propagation result only describes RmlUi's DOM, not whether the guest should also see
-     * the physical input, so every input event is consumed at this boundary. */
+    /* An open menu keeps the pointer from the game: a finger let through would press whatever the
+     * game has under the menu. RmlUi's own result only describes its document. Keys go on to the
+     * host, which owns Alt+Enter and holds every other key back while the menu is open. */
     switch (e->type) {
-    case SDL_EVENT_KEY_DOWN:
-    case SDL_EVENT_KEY_UP:
-    case SDL_EVENT_TEXT_INPUT:
     case SDL_EVENT_MOUSE_MOTION:
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
     case SDL_EVENT_MOUSE_BUTTON_UP:
     case SDL_EVENT_MOUSE_WHEEL:
-    case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
-    case SDL_EVENT_GAMEPAD_BUTTON_UP:
-    case SDL_EVENT_GAMEPAD_AXIS_MOTION:
     case SDL_EVENT_FINGER_DOWN:
     case SDL_EVENT_FINGER_UP:
-    case SDL_EVENT_FINGER_MOTION:
+    case SDL_EVENT_FINGER_MOTION: return 1;
     default: return 0;
     }
 }
