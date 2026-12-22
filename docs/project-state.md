@@ -196,6 +196,10 @@ are published as full releases. Release run `49815382887` published `v0.2.1` fro
 latest release; its downloaded AppImage (SHA-256 `381ab19a…0087f`) showed the setup window to
 the catalog's search after 1 s under Xvfb in Ubuntu 22.04 with no arguments and no game files.
 
+Release run `51087215035` published `v0.3.0` from `96e781b`. The downloaded AppImage opens the setup
+window from an empty folder and reaches the mode menu with game files. The APK (versionCode 3000) has the
+same signing certificate as `v0.2.1`; the released APK and the macOS app have not been run.
+
 Gap: issue #100's real Metal acceptance and the representative macOS
 gameplay/release gate remain open despite the passing native/quality CI job.
 
