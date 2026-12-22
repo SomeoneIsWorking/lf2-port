@@ -21,12 +21,20 @@ int main(int argc, char **argv)
     if (strcmp(argv[1], "write") == 0) {
         CHECK(config_set("game_dir", "/games/Little Fighter 2 v2.0a"));
         CHECK(config_save());
+        char file[4096];
+        snprintf(file, sizeof file, "%s/lf2-port/lf2.cfg", argv[2]);
+        FILE *settings = fopen(file, "a"); /* a line from before the = form, and one a launcher wrote */
+        CHECK(settings && fputs("lighting off\nfullscreen = on\nsprite_passes=\n", settings) >= 0);
+        CHECK(fclose(settings) == 0);
         return 0;
     }
 
     CHECK(strcmp(argv[1], "read") == 0);
     config_load();
     CHECK(strcmp(config_get("game_dir"), "/games/Little Fighter 2 v2.0a") == 0);
+    CHECK(strcmp(config_get("lighting"), "off") == 0);
+    CHECK(strcmp(config_get("fullscreen"), "on") == 0);
+    CHECK(config_get("sprite_passes") == NULL);
     char file[4096], directory[4096];
     snprintf(directory, sizeof directory, "%s/lf2-port", argv[2]);
     snprintf(file, sizeof file, "%s/lf2.cfg", directory);

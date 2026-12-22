@@ -1,4 +1,5 @@
 #include "environment.h"
+#include "launcher.h"
 #include "update.h"
 
 #include <SDL3/SDL.h>
@@ -30,6 +31,7 @@ static int appimage_updater_path(char *output, size_t capacity)
 
 int update_supported(void)
 {
+    if (launcher_active()) return 0;
 #ifdef __ANDROID__
     return 1;
 #else
@@ -40,6 +42,7 @@ int update_supported(void)
 
 void update_request(void)
 {
+    if (!update_supported()) return;
 #ifdef __ANDROID__
     android_bridge_request_update();
 #else

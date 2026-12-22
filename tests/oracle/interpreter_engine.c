@@ -20,7 +20,7 @@ struct X86pJitEngine {
     X86pJitDispatchFn dispatch;
     void *dispatch_user;
     uint64_t instructions;
-    uint64_t fault_at; /* ORACLE_FAULT_AT: flip a bit of EAX after this instruction; 0 is never */
+    uint64_t fault_at;     /* ORACLE_FAULT_AT: flip a bit of EAX after this instruction; 0 is never */
     uint64_t outside_code; /* instructions run from anywhere but the program's code section */
     uint8_t *code_at_start;
     X86pDecodeCache decoded;
@@ -46,8 +46,8 @@ void x86p_jit_engine_destroy(X86pJitEngine *engine)
 {
     if (!engine) return;
     const uint32_t size = guest_code_high - guest_code_low;
-    const int unchanged = engine->code_at_start &&
-                          memcmp(engine->code_at_start, guest_pointer(guest_code_low, size), size) == 0;
+    const int unchanged =
+        engine->code_at_start && memcmp(engine->code_at_start, guest_pointer(guest_code_low, size), size) == 0;
     fprintf(stderr, "oracle: %llu instructions; %llu outside the code section; code section %s\n",
             (unsigned long long)engine->instructions, (unsigned long long)engine->outside_code,
             unchanged ? "unchanged" : "CHANGED");

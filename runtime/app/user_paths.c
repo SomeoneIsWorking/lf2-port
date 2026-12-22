@@ -44,6 +44,16 @@ int user_paths_config_file(char *output, size_t capacity, int create_directory, 
     return user_path("lf2.cfg", output, capacity, create_directory, error, error_capacity);
 }
 
+int user_paths_use_directory(const char *directory)
+{
+    return lucent_platform_set_user_data_directory(directory);
+}
+
+int user_paths_game_directory(char *output, size_t capacity, char *error, size_t error_capacity)
+{
+    return user_path("game", output, capacity, 1, error, error_capacity);
+}
+
 int user_paths_zerotier_directory(char *output, size_t capacity, char *error, size_t error_capacity)
 {
     return user_path("zerotier", output, capacity, 1, error, error_capacity);

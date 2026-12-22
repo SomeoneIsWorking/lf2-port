@@ -1,5 +1,7 @@
 # lf2-port
 
+<a href="https://recomplauncher.com/game/lf2-port"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 A native Linux, macOS, and Android port of **Little Fighter 2 v2.0a**. The
 target product keeps the port's native host systems and selected native game
 behavior while `shared/x86port` dynamically translates every remaining x86-32

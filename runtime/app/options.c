@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "config.h"
+#include "launcher.h"
 
 /* -1 until first read, so the env pin is consulted exactly once and the menu owns the value
  * from then on. */
@@ -79,6 +80,7 @@ int opt_fullscreen(void)
     if (fullscreen < 0) {
         const char *v = lf2_environment_get(LF2_ENV_WINDOW);
         if (v && *v) fullscreen = strcmp(v, "fullscreen") == 0;
+        else if (launcher_big_picture()) fullscreen = 1;
         else {
             const char *c = config_get("fullscreen");
             fullscreen = c && strcmp(c, "on") == 0;

@@ -1,0 +1,73 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "repo": "SomeoneIsWorking/lf2-port",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Little Fighter 2 v2.0a: its installer (LF2_v2.0a.exe), a .zip of the game, or the game's folder",
+      "help": "The installer is free from lf2.net. Other versions of the game don't work.",
+      "formats": [{ "type": "file", "extensions": ["exe", "zip"] }, { "type": "folder" }],
+      "check": { "file": "lf2.exe" },
+      "dumps": [{ "name": "v2.0a installer", "size": 29586263, "crc32": "49034b12" }]
+    }
+  ],
+  "start": {
+    "program": ["LF2-Port.app", "LF2-Port-x86_64.AppImage"],
+    "args": ["--game={input:game}"]
+  },
+  "saves": ["{data}/lf2.cfg", "{data}/game/recording", "{data}/game/data/control.txt"],
+  "config": [{ "id": "main", "format": "ini", "file": [{ "path": "{data}/lf2.cfg" }] }],
+  "settings": [
+    {
+      "id": "fullscreen", "label": "Window", "group": "Display",
+      "help": "Alt+Enter switches it in the game. Big Picture mode always starts full screen.",
+      "choices": [
+        { "label": "Windowed", "set": { "fullscreen": "off" } },
+        { "label": "Full screen", "set": { "fullscreen": "on" } }
+      ],
+      "defaults": { "fullscreen": "off" }
+    },
+    {
+      "id": "renderer", "label": "Renderer", "group": "Display",
+      "help": "Classic draws the plain picture, without lighting.",
+      "choices": [
+        { "label": "Native", "set": { "renderer": "engine" } },
+        { "label": "Classic", "set": { "renderer": "classic" } }
+      ],
+      "defaults": { "renderer": "engine" }
+    },
+    {
+      "id": "lighting", "label": "Shading and shadows", "group": "Lighting",
+      "help": "Shades the fighters and casts their shadows on the ground.",
+      "choices": [
+        { "label": "On", "set": { "lighting": "on" } },
+        { "label": "Off", "set": { "lighting": "off" } }
+      ],
+      "defaults": { "lighting": "on", "renderer": "engine" },
+      "when": { "renderer": "engine" }
+    },
+    {
+      "id": "light_intensity", "label": "Light strength", "group": "Lighting",
+      "help": "How strong the light on the fighters is.",
+      "slider": { "key": "light_intensity", "min": 0.25, "max": 3, "step": 0.05, "format": "%.2f" },
+      "defaults": { "light_intensity": "1.48", "lighting": "on", "renderer": "engine" },
+      "when": { "renderer": "engine", "lighting": "on" }
+    },
+    {
+      "id": "sprites", "label": "Sprite look", "group": "Sprites",
+      "help": "How the fighters' pixels are enlarged and outlined. The game's own menu can mix more.",
+      "choices": [
+        { "label": "Original", "set": { "sprite_passes": "" } },
+        { "label": "Smooth", "set": { "sprite_passes": "aa" } },
+        { "label": "Contour", "set": { "sprite_passes": "aa,inner" } },
+        { "label": "Outlined", "set": { "sprite_passes": "nearest:2,aa,outline:1" } },
+        { "label": "Comic", "set": { "sprite_passes": "aa,outline:1" } },
+        { "label": "Soft", "set": { "sprite_passes": "linear:2" } },
+        { "label": "Chunky", "set": { "sprite_passes": "nearest:1/2" } }
+      ],
+      "defaults": { "sprite_passes": "" }
+    }
+  ],
+  "system": { "linux": { "glibc": "2.35" }, "macos": { "version": "13" } }
+}

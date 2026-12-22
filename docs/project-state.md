@@ -55,6 +55,7 @@ preserving the native entry, HLE, override, and host subsystem boundaries.
 | S022 | Internet multiplayer joins by ZeroTier code through the embedded Lucent ZeroTier node, with no install or account; play by code always works, and Lucent discovery (Nostr, a self-hosted lobby, Firebase) lists open sessions | partial | S014, Lucent ZeroTier and discovery components | G002 |
 | S023 | Rollback netplay restores and resimulates exact game state | partial | S005, Lucent rollback engine, plan 0129 save/load/step/input hooks | G002 |
 | S024 | The port menu is drawn in LF2's own look, with settings grouped into pages, for keyboard, controller, mouse and touch | partial | plan 0137 | G002 |
+| S025 | RecompLauncher installs the port, sets it up from the player's copy and starts it | partial | plan 0143; no release carries it yet, and it has not been installed through the launcher | G003 |
 
 ## Capability details
 

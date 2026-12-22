@@ -99,7 +99,9 @@ performance for the affected region.
 - `runtime/app/config.*` owns persisted player settings;
   `runtime/app/environment.*` is the only product environment reader;
   `runtime/app/user_paths.*` owns the LF2 user-data location.
-- Environment variables are maintainer/diagnostic overrides only and never
+- `lf2 --game <path>` starts with an installer, a ZIP, a game folder or `lf2.exe`, and unpacks an
+  archive once. RecompLauncher starts the port this way (`runtime/app/launcher.*`, plan 0143).
+- `LF2_*` environment variables are maintainer/diagnostic overrides only and never
   select a CPU engine.
 - `LF2_WINDOW=hidden` is the tool mode: an unmapped window on the user's
   session. Combine it with `LF2_UNPACED` and `LF2_QUIT_AFTER=<frames>`.

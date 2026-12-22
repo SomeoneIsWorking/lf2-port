@@ -42,6 +42,7 @@ APPIMAGE_UPDATE_URL = (
     "https://github.com/AppImageCommunity/AppImageUpdate/releases/download/"
     "2.0.0-alpha-1-20251018/AppImageUpdate-x86_64.AppImage"
 )
+LAUNCHER_MANIFEST = ROOT / "packaging" / "recomplauncher.json"
 APP_ID = "io.github.SomeoneIsWorking.lf2-port"
 UPDATE_INFORMATION = (
     "gh-releases-zsync|SomeoneIsWorking|lf2-port|latest|"
@@ -252,6 +253,8 @@ def verify_artifact(appimage: Path, extraction_root: Path) -> None:
     verify_no_game_content(extracted)
     verify_glibc_floor(extracted)
     verify_update_payload(extracted)
+    if (extracted / LAUNCHER_MANIFEST.name).read_bytes() != LAUNCHER_MANIFEST.read_bytes():
+        refuse(f"the AppImage does not carry {LAUNCHER_MANIFEST.name}")
 
 
 def build_appimage(appdir: Path, linuxdeploy: Path, appimagetool: Path, runtime: Path,
@@ -295,6 +298,7 @@ def build_appimage(appdir: Path, linuxdeploy: Path, appimagetool: Path, runtime:
         env=environment,
         check=True,
     )
+    shutil.copy2(LAUNCHER_MANIFEST, appdir / LAUNCHER_MANIFEST.name)
     verify_no_game_content(appdir)
     verify_glibc_floor(appdir)
     subprocess.run(

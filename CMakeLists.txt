@@ -111,6 +111,7 @@ set(LF2_NATIVE_RUNTIME_SOURCES
     runtime/app/main_loop.c
     runtime/app/port_entry.c
     runtime/app/update.c
+    runtime/app/launcher.c
     runtime/platform/window_policy.c
     runtime/input/gamepad.c
     runtime/input/bindings.c

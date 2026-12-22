@@ -15,10 +15,11 @@
 
 namespace {
 
-enum class ImportKind { zip, installer };
+enum class ImportKind { zip, installer, folder };
 
 const char *kind_name(ImportKind kind)
 {
+    if (kind == ImportKind::folder) return "folder";
     return kind == ImportKind::zip ? "ZIP" : "installer";
 }
 
@@ -255,7 +256,64 @@ int resolve_selection(const char *selection, bool staged, char *executable, std:
     return validate_candidate(source, executable, executable_capacity, error, error_capacity);
 }
 
+/* What the game writes beside itself and a player would miss. */
+constexpr const char *PLAYER_FILES[] = {"recording", "data/control.txt"};
+
+void copy_game_tree(const std::filesystem::path &root, const std::filesystem::path &preparing,
+                    const std::filesystem::path &current, std::error_code &failure)
+{
+    using options = std::filesystem::copy_options;
+    std::filesystem::copy(root, preparing, options::recursive, failure);
+    if (failure) return;
+    for (const auto &entry : std::filesystem::recursive_directory_iterator(preparing, failure)) {
+        std::filesystem::permissions(entry.path(), std::filesystem::perms::owner_write,
+                                     std::filesystem::perm_options::add, failure);
+        if (failure) return;
+    }
+    for (const char *name : PLAYER_FILES) {
+        std::error_code absent;
+        if (failure || !std::filesystem::exists(current / name, absent)) continue;
+        std::filesystem::copy(current / name, preparing / name, options::recursive | options::overwrite_existing,
+                              failure);
+    }
+}
+
+bool copy_selection(const std::filesystem::path &executable, const std::filesystem::path &destination, char *error,
+                    std::size_t error_capacity)
+{
+    const std::filesystem::path preparing = destination.string() + ".preparing";
+    const std::filesystem::path previous = destination.string() + ".previous";
+    if (!restore_interrupted_import(destination, previous, error, error_capacity)) return false;
+    std::error_code failure;
+    std::filesystem::remove_all(preparing, failure);
+    if (!failure) copy_game_tree(executable.parent_path(), preparing, destination, failure);
+    GameData game;
+    if (failure)
+        std::snprintf(error, error_capacity, "the game files could not be copied: %s", failure.message().c_str());
+    else if (!game_data_validate_executable((preparing / executable.filename()).string().c_str(), &game))
+        std::snprintf(error, error_capacity, "%s", game.error);
+    else {
+        std::error_code ignored;
+        if (!commit_import(preparing, destination, previous, std::filesystem::exists(destination, ignored),
+                           ImportKind::folder, error, error_capacity))
+            return false;
+        /* An archive was unpacked only to make this copy. */
+        std::filesystem::remove_all(destination.parent_path() / "game-import", ignored);
+        return true;
+    }
+    std::filesystem::remove_all(preparing, failure);
+    return false;
+}
+
 } // namespace
+
+extern "C" int game_selection_copy(const char *executable, const char *destination, char *error,
+                                   std::size_t error_capacity)
+{
+    if (!executable || !*executable || !destination || !*destination || !error || error_capacity == 0) return 0;
+    error[0] = 0;
+    return copy_selection(executable, destination, error, error_capacity);
+}
 
 extern "C" int game_selection_resolve(const char *selection, char *executable, std::size_t executable_capacity,
                                       char *error, std::size_t error_capacity)

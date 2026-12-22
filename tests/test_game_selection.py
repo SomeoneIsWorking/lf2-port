@@ -221,6 +221,34 @@ def main() -> int:
     assert staged_zip_executable.parent == staged_zip_root / "prepared" / "Install" / "LF2"
     assert staged_zip_executable.read_bytes() == b"fixture"
 
+    source = root / "copied-from"
+    (source / "data").mkdir(parents=True)
+    (source / "recording").mkdir()
+    (source / "lf2.exe").write_bytes(b"fixture")
+    (source / "data" / "data.txt").write_bytes(b"file: data/fixture.dat\n")
+    (source / "data" / "fixture.dat").write_bytes(b"asset")
+    (source / "data" / "control.txt").write_bytes(b"original")
+    (source / "data" / "fixture.dat").chmod(0o444)
+    kept = root / "launcher" / "game"
+    kept.parent.mkdir()
+
+    def copy(expected: int) -> None:
+        result = subprocess.run([str(binary), "--copy", str(source / "lf2.exe"), str(kept)], check=False)
+        assert result.returncode == expected
+
+    copy(0)
+    assert os.access(kept / "data" / "fixture.dat", os.W_OK)
+    (kept / "data" / "control.txt").write_bytes(b"player's")
+    (kept / "recording" / "mine.lfr").write_bytes(b"match")
+    copy(0)
+    assert (kept / "data" / "control.txt").read_bytes() == b"player's"
+    assert (kept / "recording" / "mine.lfr").read_bytes() == b"match"
+    assert (source / "data" / "control.txt").read_bytes() == b"original"
+    assert not (source / "recording" / "mine.lfr").exists()
+    (source / "lf2.exe").write_bytes(b"another")
+    copy(1)
+    assert (kept / "lf2.exe").read_bytes() == b"fixture"
+
     unsafe_installer = root / "unsafe-installer.exe"
     make_installer(unsafe_installer, [("../lf2.exe", b"fixture", 1, False)])
     assert "unsafe file path" in run(binary, unsafe_installer, config, False).stderr

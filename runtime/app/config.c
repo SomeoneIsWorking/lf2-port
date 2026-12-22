@@ -70,9 +70,12 @@ void config_load(void)
         if (end) *end = 0;
         char *name = line;
         while (*name == ' ' || *name == '\t') ++name;
-        char *value = strpbrk(name, " \t");
+        char *value = strpbrk(name, " \t=");
         if (!value || *name == '#') continue;
+        const int equals = *value == '=';
         *value++ = 0;
+        while (*value == ' ' || *value == '\t') ++value;
+        if (!equals && *value == '=') ++value; /* files from before 0.4 hold `name value` */
         while (*value == ' ' || *value == '\t') ++value;
         if (*value) (void)config_set(name, value);
     }
@@ -92,7 +95,7 @@ int config_save(void)
         return 0;
     }
     fprintf(f, "# LF2 port settings\n");
-    for (int i = 0; i < slot_n; i++) fprintf(f, "%s %s\n", slot[i].name, slot[i].value);
+    for (int i = 0; i < slot_n; i++) fprintf(f, "%s=%s\n", slot[i].name, slot[i].value);
     if (fclose(f) != 0) {
         lf2_log_perror("config", path);
         return 0;
