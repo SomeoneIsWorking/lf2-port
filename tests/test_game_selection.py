@@ -280,7 +280,8 @@ def main() -> int:
         assert (first / "data" / "control.txt").read_bytes() == b"my keys"
     assert (played / "recording" / "old.lfr").read_bytes() == b"old match"
 
-    own = config / "lf2-port" / "lf2.cfg"
+    base = config / "Library" / "Application Support" if sys.platform == "darwin" else config
+    own = base / "lf2-port" / "lf2.cfg"
     own.parent.mkdir(parents=True, exist_ok=True)
     own.write_bytes(b"lighting=off\ngame_dir=/somewhere\n")
     environment = user_data(binary, config)

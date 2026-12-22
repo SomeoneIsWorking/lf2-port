@@ -46,9 +46,14 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
-            clang clang-format clang-tidy cmake ninja-build pkg-config \
+            clang cmake ninja-build pkg-config \
             libbz2-dev libfreetype-dev libsdl3-dev libsdl3-image-dev \
             libsdl3-ttf-dev zlib1g-dev
+      - name: Install the pinned lint tools
+        run: |
+          uv tool install clang-tidy==23.1.8
+          uv tool install clang-format==23.1.5
+          uv tool dir --bin >> "$GITHUB_PATH"
       - name: Verify complete checkout histories
         run: |
           test "$(git rev-parse --is-shallow-repository)" = false
@@ -141,18 +146,17 @@ jobs:
         uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
         with:
           version: '0.10.12'
-      - name: Install native and quality dependencies
-        run: |
-          brew install llvm ninja
-          echo "LLVM_BIN=$(brew --prefix llvm)/bin" >> "$GITHUB_ENV"
+      - name: Install native dependencies
+        run: brew install ninja
       - name: Build the real macOS native/JIT product boundary
         run: CC=clang CXX=clang++ uv run --frozen python tools/build/build.py --build-dir build/ci-macos
-      - name: Run macOS native/JIT boundary and quality tests
+      - name: Run macOS native/JIT boundary tests
         run: >-
-          PATH="$LLVM_BIN:$PATH" ctest --test-dir build/ci-macos --output-on-failure
+          ctest --test-dir build/ci-macos --output-on-failure
           --tests-regex
-          '^(game_data|source_policy|structure|clang_format|clang_tidy|game_selection|music_decode)$'
+          '^(game_data|source_policy|structure|game_selection|music_decode)$'
       - name: Package the app and check the libraries linked into it
+        if: ${{ !cancelled() }}
         run: |
           uv run --frozen python tools/build/macos.py --binary build/ci-macos/lf2
           app=build/release/LF2-Port.app/Contents/MacOS

@@ -39,7 +39,8 @@ static int reserve_frames(DecodeBuffer *output, size_t additional, char *error, 
         const size_t larger = capacity * 2u;
         capacity = larger > maximum_frames ? maximum_frames : larger;
     }
-    int16_t *samples = realloc(output->samples, capacity * (size_t)output->channels * sizeof *samples);
+    const size_t bytes = capacity * (size_t)output->channels * sizeof *output->samples;
+    int16_t *samples = bytes ? realloc(output->samples, bytes) : NULL;
     if (!samples) {
         snprintf(error, error_capacity, "out of memory while decoding music");
         return 0;
@@ -136,7 +137,8 @@ int music_decode_file(const char *path, int sample_rate, int channels, int16_t *
         goto done;
     }
     result = avcodec_parameters_to_context(codec, format->streams[stream_index]->codecpar);
-    if (result < 0 || (result = avcodec_open2(codec, decoder, NULL)) < 0) {
+    if (result >= 0) result = avcodec_open2(codec, decoder, NULL);
+    if (result < 0) {
         format_error(error, error_capacity, "could not initialize the music decoder", result);
         goto done;
     }
@@ -144,7 +146,8 @@ int music_decode_file(const char *path, int sample_rate, int channels, int16_t *
     av_channel_layout_default(&destination_layout, channels);
     result = swr_alloc_set_opts2(&output.resampler, &destination_layout, AV_SAMPLE_FMT_S16, sample_rate,
                                  &codec->ch_layout, codec->sample_fmt, codec->sample_rate, 0, NULL);
-    if (result < 0 || !output.resampler || (result = swr_init(output.resampler)) < 0) {
+    if (result >= 0) result = swr_init(output.resampler);
+    if (result < 0) {
         format_error(error, error_capacity, "could not initialize the music resampler", result);
         goto done;
     }

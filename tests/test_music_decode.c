@@ -24,7 +24,8 @@ int main(int argc, char **argv)
     }
     free(samples);
     const double pitch = frames ? (double)rises * RATE / (double)frames : 0.0;
-    const int right = frames > RATE * 9 / 10 && frames < RATE * 11 / 10 && pitch > 438.0 && pitch < 442.0 && peak > 1000;
+    const int right =
+        frames > RATE * 9 / 10 && frames < RATE * 11 / 10 && pitch > 438.0 && pitch < 442.0 && peak > 1000;
     printf("%s %zu frames, %.1f Hz, peak %d\n", right ? "ok" : "FAIL", frames, pitch, peak);
     return right ? 0 : 1;
 }
