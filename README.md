@@ -1,147 +1,88 @@
-# lf2-port
+# Little Fighter 2 port (lf2-port)
 
 <a href="https://recomplauncher.com/game/lf2-port"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
-A native Linux, macOS, and Android port of **Little Fighter 2 v2.0a**. The
-target product keeps the port's native host systems and selected native game
-behavior while `shared/x86port` dynamically translates every remaining x86-32
-guest instruction from the player's original executable.
+**Little Fighter 2 v2.0a**, the 1999 freeware beat 'em up by Marti Wong and Starsky Wong, running
+natively on **Linux, macOS and Android**. It is the original game with a wider view, controllers,
+touch controls and online play added. You bring the original game files; the port contains none.
 
-It is playable on Linux: VS, Stage, Battle, both Championship modes and Demo run
-through the translator with sound. The
-[latest release](https://github.com/SomeoneIsWorking/lf2-port/releases/latest)
-has packages for Linux, macOS and Android. Play online by code, sprite filters,
-lighting and the controls are in the port menu (Escape, Start, or the pause
-button on a touch screen).
+**[Download the latest release](https://github.com/SomeoneIsWorking/lf2-port/releases/latest)**
 
-Still open: Stage Mode has been shown only through Stage 1-5, nothing has been
-compared with the original game running on Windows, the Android package has had
-little use on real devices, and the macOS renderer has not been confirmed on a
-Mac. [Project state](docs/project-state.md) has the detail for each part.
+![Stage Mode at 3440x1440](docs/screenshots/stage-mode-pve-ultrawide.png)
 
-## Intended product
+*Stage Mode on an ultrawide screen: more of the stage is visible, and nothing is stretched.*
 
-```text
-authenticated lf2.exe
-        |
-native LF2 entry and bounded initialization
-        |
-LF2 runtime adapter -> x86port JIT -> translated blocks from live guest bytes
-        |                    |
-        |                    +-> LF2 native overrides by guest address
-        +-> Win32 / CRT / DirectDraw / GDI / DirectSound HLE
-                                      |
-                        SDL3 host presentation, audio, input, and UI
-```
+## What the port adds
 
-JIT execution is the gameplay default. The shared runtime may use a bounded,
-reason-coded interpreter fallback only when translation fails, is unsupported,
-or cannot execute safely. Explicit interpreter mode is diagnostic-only, and
-fallback coverage cannot prove gameplay or performance.
+- **Widescreen and ultrawide.** The view shows more of the stage instead of stretching the picture.
+- **Controllers.** Plug one in at any time; a second controller joins as a second player.
+- **Touch controls** on a phone or tablet.
+- **Play online.** Send a friend a code, or list your game for anyone to join. No account needed.
+- **Lighting.** Fighters are shaded and cast shadows; angle, height and strength can be changed.
+- **Sprite looks.** Seven presets, from the original pixels to smooth or outlined, with a preview.
+- **A menu in the game's own look** (Escape, or Start on a controller) for display, lighting,
+  sprites, controls, cheats and online play. Every key and button can be changed there.
+- **Sharp text, full screen and borderless windows.** Alt+Enter switches full screen.
 
-The CPU migration preserves the current Win32, DirectDraw, HLE, native-entry,
-native-override, renderer, audio, input, and UI seams. It does not require a
-graphics rewrite. See the [codemap](docs/codemap.md) for ownership.
+## Start playing
 
-## Feature state
+1. **Get the original game.** The port needs Little Fighter 2 **v2.0a**: the installer
+   `LF2_v2.0a.exe`, free from [lf2.net](https://www.lf2.net), a .zip of the game, or the folder it
+   was installed to. Other versions do not work.
+2. **Download the port** for your system from the
+   [latest release](https://github.com/SomeoneIsWorking/lf2-port/releases/latest), or let
+   [RecompLauncher](https://recomplauncher.com/game/lf2-port) install it.
+3. **Start it** and choose the game file or folder when it asks. It asks once.
 
-The comparison baseline is the unmodified Windows LF2 v2.0a release. These are
-the intended differences and their current state; IDs link the summary to the
-canonical inventory.
-
-| State item | Capability | State |
+| System | Needs | File |
 | --- | --- | --- |
-| S001 | Boot, menus, VS Mode, and Stage Mode with audio | partial — every mode runs through the JIT; Stage Mode shown through 1-5 |
-| S005 | Native overrides plus on-demand `x86port` JIT execution | partial — runs every mode and matches x86port's reference interpreter on x86-64; other hosts not compared |
-| S006 | Widescreen/ultrawide adds world coverage without stretching | verified |
-| S002, S007 | High-resolution pixel-art rendering, lighting, and cast shadows | verified |
-| S003 | Persistent remappable keyboard/controller actions | partial — physical-hardware gate pending |
-| S008, S009 | Two-controller local play and controller hot-plug | partial — physical-hardware gate pending |
-| S010 | Borderless, windowed, fullscreen, and Alt+Enter modes | verified |
-| S011 | Modern anti-aliased host text | verified |
-| S004 | Linux AppImage first-run file selection | partial — clean-machine release gate pending |
-| S012 | macOS native release | partial — Metal acceptance and JIT host gate pending |
-| S013 | Android ARM64 release with touch and private setup | partial — ARM64 JIT and hardware gate pending |
-| S014, S022, S023 | Play online by code and on a local network, with rollback | partial |
-| S024 | Port menu in LF2's own look, for keyboard, controller, mouse and touch | partial — not yet used by hand on a phone |
+| Linux | x86-64, glibc 2.35 or newer (Ubuntu 22.04 and later) | the AppImage; mark it executable |
+| macOS | Apple silicon, macOS 13 or newer | the app in the macOS .zip |
+| Android | a 64-bit ARM device, Android 7 or newer | the .apk |
 
-The full inventory also tracks JIT-default execution policy, repository
-hygiene, representative gameplay conformance, and host JIT coverage in
-[`docs/project-state.md`](docs/project-state.md).
+macOS stops the app the first time, as it is not signed by an Apple developer: allow it under System
+Settings > Privacy & Security, then open it again.
+
+To play online, both players need the same version for the same system. Update before you play:
+versions before 0.4.1 have a security problem in online play.
 
 ## Screenshots
 
-![Android Stage Mode with on-screen touch controls](docs/screenshots/android-stage-mode-touch.png)
+![A 16:9 demo match](docs/screenshots/demo-match-widescreen.png)
 
-*Stage Mode with the authored Android touch layer.*
+*A match in 16:9.*
 
-![Native ultrawide Stage Mode PvE](docs/screenshots/stage-mode-pve-ultrawide.png)
+![Stage Mode on Android](docs/screenshots/android-stage-mode-touch.png)
 
-*Stage Mode at 3440×1440: the viewport exposes more stage area while preserving
-the original pixel geometry.*
-
-![Native widescreen demo match](docs/screenshots/demo-match-widescreen.png)
-
-*A 16:9 world view rather than a stretched 4:3 frame.*
+*Stage Mode on Android with touch controls.*
 
 | Port menu | Lighting | Controls |
 | --- | --- | --- |
 | ![The port menu's first page](docs/screenshots/port-menu-overview.png) | ![The Lighting settings page](docs/screenshots/port-menu-lighting.png) | ![The Controls settings page](docs/screenshots/port-menu-controls.png) |
 
-## Game files are not distributed
+## Known problems
 
-This repository and its releases must not contain `lf2.exe`, the original
-installer, sprites, audio, data, or a reconstructable instruction-byte corpus.
-Little Fighter 2 is freeware by **Marti Wong and Starsky Wong** and remains
-their copyright. This is an unofficial project with no affiliation with or
-endorsement by the authors.
+- **HK Coliseum** is drawn one 4:3 screen wide, so a wide view shows nothing beside the arena.
+- **Stage Mode** has been played through stage 1-5 only; later stages are untested.
+- **macOS:** the current app has not been tried on a Mac, and fighters' cast shadows were missing the
+  last time one was used.
+- **Android:** the port has had little use on real devices.
+- **Online play** has been tested between two copies on one computer, not between two homes.
 
-The finished launcher accepts the player's LF2 v2.0a installer, a complete
-extracted tree, or one bounded nested ZIP; validates exact executable and data
-identity; and persists the accepted location in OS user data. The gameplay
-runtime consumes the authenticated executable directly.
+[Report a problem](https://github.com/SomeoneIsWorking/lf2-port/issues) with your system, the version
+and what you were doing.
 
-Raw instruction-byte exports remain local because they can reconstruct game
-code. Address/name metadata is retained only when a runtime, RE, or
-native-override owner consumes it.
+## For developers
 
-## Building and running
+`./run.sh` sets up, builds and starts the port from a checkout. How it works is in
+[docs/architecture.md](docs/architecture.md), what is finished in
+[docs/project-state.md](docs/project-state.md), and running and testing in
+[docs/running.md](docs/running.md).
 
-There is temporarily no supported gameplay run from this checkout. The `lf2`
-target builds on x86-64 with the product runtime and aborts with the exact
-unsupported guest instruction once JIT coverage ends. Do not use `./run.sh` or old
-end-to-end routes as gameplay evidence until state item S005 reaches the game
-frontier. The eventual zero-argument
-`./run.sh` remains the shipping interface: a slim `uv run --frozen` shim that
-provisions player-owned assets, builds the native/JIT target, and launches it.
-It will not run tests or expose an engine selector.
+## Licence and credits
 
-Documentation-only validation available during this planning milestone is
-listed in [`docs/running.md`](docs/running.md). The first executable milestone
-and the gate that restores product runs are specified in
-[`docs/migration.md`](docs/migration.md).
-
-## Repository layout
-
-| Path | Responsibility |
-| --- | --- |
-| `runtime/app/` | native entry, lifecycle, game-file selection, configuration, user paths |
-| `runtime/cpu/` | LF2 memory/PE ownership and the explicit adapter boundary to `shared/x86port` |
-| `runtime/win32/` | Win32, CRT, COM, DirectDraw, GDI, DirectShow, and socket/HLE services |
-| `runtime/overrides/` | title-specific native behavior and runtime override registrations |
-| `runtime/video/`, `runtime/audio/`, `runtime/input/`, `runtime/ui/` | native host subsystems |
-| `platforms/` | package/platform composition |
-| `tools/` | Python provisioning, build, packaging, RE, and runtime route tools |
-| `docs/` | goals, state, migration, ownership, evidence, and RE notes |
-| `game/` | player-owned extracted tree; gitignored |
-
-`shared/x86port` owns x86 decoding, architectural state, the diagnostic oracle,
-dynamic translation, bounded fallback, executable memory, and block caching.
-LF2 does not carry a second implementation.
-
-## Licence
-
-[MIT](LICENSE) covers this repository's original code and documentation only.
-It grants no rights to Little Fighter 2 or its assets.
+[MIT](LICENSE) covers this repository's own code and documentation. Little Fighter 2, its art, sound
+and data belong to Marti Wong and Starsky Wong; none of it is in this repository or its releases.
+This is an unofficial project, not connected with or endorsed by them.
 
 Built with AI assistance (Claude and other LLMs).
