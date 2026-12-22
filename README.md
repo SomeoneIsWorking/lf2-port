@@ -5,14 +5,17 @@ target product keeps the port's native host systems and selected native game
 behavior while `shared/x86port` dynamically translates every remaining x86-32
 guest instruction from the player's original executable.
 
-The repository is currently integrating its runtime executor. Its native
-renderer, platform services, UI, input, audio, packaging, and gameplay
-enhancements remain. The x86-64 gameplay target builds against
-`x86port_runtime`, reaches the mode menu, and then refuses when control enters
-PE/DOS-header data at `0x0040000C`. The pinned runtime still has no bounded
-fallback. The current work is the [native/JIT migration](docs/migration.md);
-capability truth is in
-[project state](docs/project-state.md).
+It is playable on Linux: VS, Stage, Battle, both Championship modes and Demo run
+through the translator with sound. The
+[latest release](https://github.com/SomeoneIsWorking/lf2-port/releases/latest)
+has packages for Linux, macOS and Android. Play online by code, sprite filters,
+lighting and the controls are in the port menu (Escape, Start, or the pause
+button on a touch screen).
+
+Still open: Stage Mode has been shown only through Stage 1-1, the translation
+has not been compared step by step with a reference, the Android package has had
+little use on real devices, and the macOS renderer has not been confirmed on a
+Mac. [Project state](docs/project-state.md) has the detail for each part.
 
 ## Intended product
 
@@ -46,8 +49,8 @@ canonical inventory.
 
 | State item | Capability | State |
 | --- | --- | --- |
-| S001 | Boot, menus, VS Mode, and Stage Mode with audio | partial — established before migration; JIT re-conformance pending |
-| S005 | Native overrides plus on-demand `x86port` JIT execution | partial — product-only adapter runs; opcode coverage stops during startup |
+| S001 | Boot, menus, VS Mode, and Stage Mode with audio | partial — every mode runs through the JIT; Stage Mode shown through 1-1 |
+| S005 | Native overrides plus on-demand `x86port` JIT execution | partial — runs every mode; comparison with a reference pending |
 | S006 | Widescreen/ultrawide adds world coverage without stretching | verified |
 | S002, S007 | High-resolution pixel-art rendering, lighting, and cast shadows | verified |
 | S003 | Persistent remappable keyboard/controller actions | partial — physical-hardware gate pending |
@@ -57,13 +60,14 @@ canonical inventory.
 | S004 | Linux AppImage first-run file selection | partial — clean-machine release gate pending |
 | S012 | macOS native release | partial — Metal acceptance and JIT host gate pending |
 | S013 | Android ARM64 release with touch and private setup | partial — ARM64 JIT and hardware gate pending |
-| S014 | Original network play | missing |
+| S014, S022, S023 | Play online by code and on a local network, with rollback | partial |
+| S024 | Port menu in LF2's own look, for keyboard, controller, mouse and touch | partial — not yet used by hand on a phone |
 
 The full inventory also tracks JIT-default execution policy, repository
 hygiene, representative gameplay conformance, and host JIT coverage in
 [`docs/project-state.md`](docs/project-state.md).
 
-## Screenshots from the preserved native host path
+## Screenshots
 
 ![Android Stage Mode with on-screen touch controls](docs/screenshots/android-stage-mode-touch.png)
 
@@ -81,9 +85,6 @@ the original pixel geometry.*
 | Port menu | Lighting | Controls |
 | --- | --- | --- |
 | ![The port menu's first page](docs/screenshots/port-menu-overview.png) | ![The Lighting settings page](docs/screenshots/port-menu-lighting.png) | ![The Controls settings page](docs/screenshots/port-menu-controls.png) |
-
-These captures establish preserved host capabilities; they do not prove the
-new JIT execution path until the representative-gameplay gate passes.
 
 ## Game files are not distributed
 
