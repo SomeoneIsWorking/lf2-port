@@ -14,6 +14,7 @@ import tarfile
 import urllib.request
 from pathlib import Path
 
+from target_libraries import write_licences
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_BUILD = ROOT / "build" / "clang"
@@ -141,6 +142,7 @@ def stage(build_dir: Path, appdir: Path) -> None:
         env=environment,
         check=True,
     )
+    write_licences(build_dir, appdir / "usr/share/doc/lf2-port/licenses")
     verify_install_tree(appdir)
 
 

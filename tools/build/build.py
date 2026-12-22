@@ -16,9 +16,11 @@ import argparse
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 from source_dependencies import DependencyError, resolve_runtime_dependencies
+from target_libraries import provision
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -107,6 +109,13 @@ def main() -> int:
         f"x86port={dependencies['x86port']} jit-common={dependencies['jit-common']}"
     )
 
+    jobs = os.cpu_count() or 1
+    if sys.platform == "darwin":
+        definitions, prefix = provision("macos", jobs)
+        definitions.append(f"-DOPENSSL_ROOT_DIR={prefix}")
+    else:
+        # Every other library is the system's, or the AppImage stack's.
+        definitions, prefix = [], provision("linux", jobs)[1]
     subprocess.run(
         [
             "cmake",
@@ -120,13 +129,15 @@ def main() -> int:
             "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
             f"-DX86PORT_DIR={dependencies['x86port']}",
             f"-DX86PORT_JITCOMMON_DIR={dependencies['jit-common']}",
+            f"-DLF2_FFMPEG_ROOT={prefix}",
+            *definitions,
         ],
         cwd=ROOT,
         check=True,
     )
     if not args.configure_only:
         subprocess.run(["cmake", "--build", str(build),
-                        "--parallel", str(os.cpu_count() or 1)],
+                        "--parallel", str(jobs)],
                        cwd=ROOT,
                        check=True)
     return 0

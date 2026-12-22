@@ -20,8 +20,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from source_dependencies import resolve_target_platform
-from windows import DEFAULT_BUILD, PROGRAM, ROOT, cached, target_platform
+from target_libraries import cached, target_platform, write_licences
+from windows import DEFAULT_BUILD, PROGRAM, ROOT
 
 OUTPUT = ROOT / "build" / "release" / "LF2-Port-windows-x86_64.zip"
 REPOSITORY = "SomeoneIsWorking/lf2-port"
@@ -29,50 +29,19 @@ CHECKSUMS = "SHA256SUMS.txt"
 FORBIDDEN = {"lf2.exe", "lf2_v2.0a.exe", "data.txt"}
 # No older date fits a ZIP; one fixed date makes the same input give the same file.
 ENTRY_DATE = (1980, 1, 1, 0, 0, 0)
-NOTICE = """Licences of the software inside LF2-Port.exe
-
-The port itself is under the MIT licence, in LICENSE.txt beside this folder. Each file here is the licence of
-one library the program holds.
-
-FFmpeg decodes the music. It is used under the GNU Lesser General Public License, version 2.1 or later, and is
-linked into the program. Its unmodified source is release n7.1.1:
-    https://github.com/FFmpeg/FFmpeg/archive/refs/tags/n7.1.1.tar.gz
-The options it is built with are in https://github.com/SomeoneIsWorking/target-platform, and the port's own
-source is https://github.com/SomeoneIsWorking/lf2-port, so you can change FFmpeg and build the program again
-with tools/build/windows.py.
-"""
-
-
-def bundled_licences(prefix: Path) -> dict[str, Path]:
-    """Name inside the package -> licence file, for every library linked into the program."""
-    licences = {}
-    for path in sorted((prefix / "share" / "licenses").rglob("*")):
-        if path.is_file():
-            relative = path.relative_to(prefix / "share" / "licenses")
-            licences["-".join(relative.parts) + ("" if path.suffix == ".txt" else ".txt")] = path
-    if not any(name.startswith("ffmpeg") for name in licences):
-        raise SystemExit(f"windows_package: {prefix} holds no FFmpeg licence")
-    licences["RmlUi-LICENSE.txt"] = ROOT / "third_party" / "RmlUi" / "LICENSE.txt"
-    for path in sorted((ROOT / "assets" / "fonts").glob("*LICENSE*")):
-        licences[f"font-{path.stem}.txt"] = path
-    return licences
 
 
 def stage(build: Path, folder: Path) -> None:
     program = build / PROGRAM
     if not program.is_file():
         raise SystemExit(f"windows_package: {program} is missing; run tools/build/windows.py")
-    target_platform(resolve_target_platform(ROOT), "audit-windows", str(program))
+    target_platform("audit-windows", str(program))
     strip = Path(cached(build, "LLVM_MINGW_ROOT")) / "bin" / "llvm-strip"
     subprocess.run([str(strip), "-o", str(folder / PROGRAM), str(program)], check=True)
     shutil.copytree(ROOT / "stages", folder / "stages")
     shutil.copyfile(ROOT / "recomplauncher.json", folder / "recomplauncher.json")
     shutil.copyfile(ROOT / "LICENSE", folder / "LICENSE.txt")
-    licences = folder / "licenses"
-    licences.mkdir()
-    (licences / "README.txt").write_text(NOTICE, encoding="utf-8", newline="\r\n")
-    for name, source in bundled_licences(Path(cached(build, "LF2_FFMPEG_ROOT"))).items():
-        shutil.copyfile(source, licences / name)
+    write_licences(build, folder / "licenses", newline="\r\n")
 
 
 def pack(folder: Path, output: Path) -> None:

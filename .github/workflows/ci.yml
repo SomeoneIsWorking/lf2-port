@@ -8,7 +8,7 @@ permissions:
 
 # Linux x86-64 has a real native/JIT product build boundary. The Android job
 # below assembles the asset-free arm64-v8a package through the shared build
-# owner. Windows is not a shipping target.
+# owner. The Windows package is built with tools/build/windows.py.
 jobs:
   linux-x64:
     name: Linux x86-64 native/JIT product
@@ -66,7 +66,7 @@ jobs:
         run: >-
           ctest --test-dir build/ci --output-on-failure
           --tests-regex
-          '^(game_data|source_policy|structure|clang_format|clang_tidy|game_selection)$'
+          '^(game_data|source_policy|structure|clang_format|clang_tidy|game_selection|music_decode)$'
 
   android-arm64:
     name: Android arm64-v8a asset-free package
@@ -143,7 +143,7 @@ jobs:
           version: '0.10.12'
       - name: Install native and quality dependencies
         run: |
-          brew install ffmpeg freetype llvm pkg-config sdl3 sdl3_image sdl3_ttf ninja
+          brew install llvm ninja
           echo "LLVM_BIN=$(brew --prefix llvm)/bin" >> "$GITHUB_ENV"
       - name: Build the real macOS native/JIT product boundary
         run: CC=clang CXX=clang++ uv run --frozen python tools/build/build.py --build-dir build/ci-macos
@@ -151,4 +151,19 @@ jobs:
         run: >-
           PATH="$LLVM_BIN:$PATH" ctest --test-dir build/ci-macos --output-on-failure
           --tests-regex
-          '^(game_data|source_policy|structure|clang_format|clang_tidy|game_selection)$'
+          '^(game_data|source_policy|structure|clang_format|clang_tidy|game_selection|music_decode)$'
+      - name: Package the app and check the libraries linked into it
+        run: |
+          uv run --frozen python tools/build/macos.py --binary build/ci-macos/lf2
+          app=build/release/LF2-Port.app/Contents/MacOS
+          for file in "$app"/*; do test -f "$file" && otool -L "$file" && otool -l "$file" | grep -A4 LC_BUILD_VERSION; done
+          prefix=$(sed -n 's/^LF2_FFMPEG_ROOT:[A-Z]*=//p' build/ci-macos/CMakeCache.txt)
+          for library in libcrypto.a libavcodec.a; do
+            count=$(strings "$prefix/lib/$library" | grep -c '/Users/' || true)
+            echo "$library: $count strings with /Users/"
+            test "$count" = 0
+          done
+          cmake -S third_party/lucent -B build/ci-lucent -G Ninja -DLUCENT_BUILD_ONLINE=ON \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=13.3 -DCMAKE_PREFIX_PATH="$prefix" -DOPENSSL_ROOT_DIR="$prefix"
+          cmake --build build/ci-lucent --target lucent_p2p_tls_stream_tests
+          build/ci-lucent/lucent_p2p_tls_stream_tests

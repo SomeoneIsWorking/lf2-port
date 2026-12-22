@@ -17,62 +17,24 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from source_dependencies import (DependencyError, resolve_runtime_dependencies,
-                                 resolve_target_platform)
+from source_dependencies import DependencyError, resolve_runtime_dependencies
+from target_libraries import provision
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_BUILD = ROOT / "build" / "windows"
 PROGRAM = "LF2-Port.exe"
-LIBRARIES = ("zlib", "SDL3", "SDL3_image", "freetype", "SDL3_ttf", "openssl", "bzip2", "ffmpeg")
 # The tests that judge the repository rather than the program; the Linux tree runs them.
 REPOSITORY_TESTS = ("source_policy", "structure", "clang_format", "clang_tidy", "bootstrap", "appimage_tool",
                     "android_tool", "game_identity", "release_packages", "shaders")
-PREFIX_DEFINITION = "-DCMAKE_PREFIX_PATH="
-
-
-def target_platform(checkout: Path, *arguments: str, **environment: str) -> str:
-    """Run the pinned target-platform and return what it printed."""
-    uv = shutil.which("uv")
-    if uv is None:
-        raise SystemExit("uv is required for the pinned Windows toolchain")
-    result = subprocess.run([uv, "run", "--frozen", "python", "-m", "target_platform", *arguments], text=True,
-                            stdout=subprocess.PIPE, check=False, cwd=checkout, env={**os.environ, **environment})
-    if result.returncode:
-        raise SystemExit(f"target-platform {arguments[0]} failed")
-    return result.stdout
-
-
-def cached(build: Path, name: str) -> str:
-    """A value the configured tree holds."""
-    for line in (build / "CMakeCache.txt").read_text(encoding="utf-8").splitlines():
-        if line.startswith(f"{name}:"):
-            return line.partition("=")[2]
-    raise SystemExit(f"{build} was configured without {name}")
-
-
-def provision(checkout: Path, jobs: int) -> list[str]:
-    """The CMake definitions of the toolchain and library prefix, built first when missing."""
-    libraries = [argument for library in LIBRARIES for argument in ("--library", library)]
-    return target_platform(checkout, "provision", "windows", *libraries,
-                           CMAKE_BUILD_PARALLEL_LEVEL=str(jobs)).splitlines()
-
-
-def library_prefix(definitions: list[str]) -> Path:
-    for definition in definitions:
-        if definition.startswith(PREFIX_DEFINITION):
-            return Path(definition.removeprefix(PREFIX_DEFINITION))
-    raise SystemExit("target-platform named no library prefix")
 
 
 def configure(build: Path, jobs: int) -> Path:
     """Configure the tree and return the library prefix it links."""
     try:
         runtime = resolve_runtime_dependencies(ROOT)
-        checkout = resolve_target_platform(ROOT)
     except DependencyError as error:
         raise SystemExit(f"dependencies: {error}") from error
-    definitions = provision(checkout, jobs)
-    prefix = library_prefix(definitions)
+    definitions, prefix = provision("windows", jobs)
     launcher = shutil.which("ccache")
     caching = [f"-DCMAKE_{language}_COMPILER_LAUNCHER={launcher}" for language in ("C", "CXX")] if launcher else []
     subprocess.run(["cmake", "-S", str(ROOT), "-B", str(build), "-G", "Ninja", *definitions, *caching,
@@ -93,11 +55,17 @@ def wine_environment(folder: Path, within: list[str] | None = None) -> dict[str,
     """
     if shutil.which("wine") is None:
         raise SystemExit("wine is required to run the Windows tests")
-    environment = {**os.environ, "WINEPREFIX": str(folder / "wine"), "WINEDEBUG": "-all",
+    # Wine links a new user's Documents, Downloads and so on to those of HOME, which must not be the real ones.
+    home = folder / "wine-home"
+    home.mkdir(parents=True, exist_ok=True)
+    environment = {**os.environ, "HOME": str(home), "WINEPREFIX": str(folder / "wine"), "WINEDEBUG": "-all",
                    # Nothing to install, and no menu entries on this desktop.
                    "WINEDLLOVERRIDES": "mscoree,mshtml,winemenubuilder.exe="}
     subprocess.run([*(within or []), "wineboot", "--init"], env=environment, check=True,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    links = [path for path in (folder / "wine" / "drive_c" / "users").rglob("*") if path.is_symlink()]
+    if links:
+        raise SystemExit(f"{links[0]} leads out of the Wine folder; remove that link and make a plain folder")
     return environment
 
 

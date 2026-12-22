@@ -20,8 +20,10 @@ def load(name: str, path: Path):
     return module
 
 
+sys.path.insert(0, str(ROOT / "tools/build"))
 CONTEXT = load("lf2_release_context", ROOT / "tools/build/release_context.py")
 MANIFEST = load("lf2_release_manifest", ROOT / "tools/build/release_manifest.py")
+MACOS = load("lf2_macos", ROOT / "tools/build/macos.py")
 
 
 def refused(operation, expected: str) -> None:
@@ -33,7 +35,17 @@ def refused(operation, expected: str) -> None:
         raise AssertionError(f"accepted release input that should be refused: {expected}")
 
 
+def test_macos_minimum() -> None:
+    current = "      cmd LC_BUILD_VERSION\n  cmdsize 32\n platform 1\n    minos 15.0\n      sdk 15.5\n"
+    older = "      cmd LC_VERSION_MIN_MACOSX\n  cmdsize 16\n  version 10.13\n      sdk 10.15\n"
+    assert MACOS.needed_system(current) == "15.0"
+    assert MACOS.needed_system(older) == "10.13"
+    assert MACOS.needed_system("cmd LC_RPATH\n") is None
+    assert MACOS.version("15.0") > MACOS.version(MACOS.MINIMUM_SYSTEM) > MACOS.version("10.13")
+
+
 def main() -> int:
+    test_macos_minimum()
     assert CONTEXT.release_context(
         event="push", ref_type="tag", ref_name="v0.1.10", input_tag="", publish=False
     ) == ("v0.1.10", "0.1.10", True)

@@ -69,14 +69,6 @@ target_link_libraries(lf2_diagnostics PUBLIC lucent::lucent)
 # three-run, 270-second script became 20 assertions in a millisecond, and gained a walk across
 # every on-screen pixel that the script had never done.
 
-# Where no system FFmpeg can be counted on, the decoder is linked in.
-if(ANDROID OR EMSCRIPTEN OR WIN32)
-    set(LF2_LINKS_FFMPEG ON)
-    set(LF2_MUSIC_DECODER runtime/audio/music_decode_libav.c)
-else()
-    set(LF2_MUSIC_DECODER runtime/audio/music_decode_process.c)
-endif()
-
 set(LF2_GUEST_MEMORY_SOURCES runtime/cpu/guest_memory.c runtime/cpu/guest_journal.c)
 if(NOT EMSCRIPTEN)
     list(APPEND LF2_GUEST_MEMORY_SOURCES runtime/cpu/host_pages.c)
@@ -105,7 +97,7 @@ set(LF2_NATIVE_RUNTIME_SOURCES
     runtime/video/view_width.c
     runtime/video/stage_banner.c
     runtime/audio/dsound.c
-    ${LF2_MUSIC_DECODER}
+    runtime/audio/music_decode_libav.c
     runtime/win32/dshow.c
     runtime/win32/gdi.c
     runtime/win32/gdi_bitmap.c
@@ -310,25 +302,31 @@ if(TARGET lucent::online)
     add_dependencies(lf2 port_identity)
 endif()
 
-if(LF2_LINKS_FFMPEG)
-    if(NOT LF2_FFMPEG_ROOT)
-        message(FATAL_ERROR "this platform links FFmpeg: LF2_FFMPEG_ROOT must name its pinned prefix")
-    endif()
-    find_path(LF2_LIBAV_INCLUDE libavformat/avformat.h PATHS "${LF2_FFMPEG_ROOT}/include"
-              NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH REQUIRED)
-    foreach(library avformat avcodec swresample avutil)
-        find_library(LF2_${library}_LIBRARY NAMES ${library} PATHS "${LF2_FFMPEG_ROOT}/lib"
-                     NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH REQUIRED)
-        target_link_libraries(lf2 PRIVATE "${LF2_${library}_LIBRARY}")
-    endforeach()
-    target_include_directories(lf2 PRIVATE "${LF2_LIBAV_INCLUDE}")
-    if(ANDROID)
-        # FFmpeg's supported contract for embedding its PIC static archives in a
-        # shared library. This binds the AArch64 assembly's exported helper symbols
-        # locally instead of leaving text relocations for Android's loader.
-        target_link_options(lf2 PRIVATE "-Wl,-Bsymbolic")
-        target_link_libraries(lf2 PRIVATE android log)
-    endif()
+# FFmpeg decodes the music, linked in: no player has to install it.
+if(NOT LF2_FFMPEG_ROOT)
+    message(FATAL_ERROR "LF2_FFMPEG_ROOT must name the pinned FFmpeg; tools/build/build.py does")
+endif()
+add_library(lf2_ffmpeg INTERFACE)
+find_path(LF2_LIBAV_INCLUDE libavformat/avformat.h PATHS "${LF2_FFMPEG_ROOT}/include"
+          NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH REQUIRED)
+target_include_directories(lf2_ffmpeg INTERFACE "${LF2_LIBAV_INCLUDE}")
+foreach(library avformat avcodec swresample avutil)
+    find_library(LF2_${library}_LIBRARY NAMES ${library} PATHS "${LF2_FFMPEG_ROOT}/lib"
+                 NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH REQUIRED)
+    target_link_libraries(lf2_ffmpeg INTERFACE "${LF2_${library}_LIBRARY}")
+endforeach()
+if(UNIX AND NOT APPLE)
+    target_link_libraries(lf2_ffmpeg INTERFACE m)
+elseif(WIN32)
+    target_link_libraries(lf2_ffmpeg INTERFACE bcrypt)
+endif()
+target_link_libraries(lf2 PRIVATE lf2_ffmpeg)
+if(ANDROID)
+    # FFmpeg's supported contract for embedding its PIC static archives in a
+    # shared library. This binds the AArch64 assembly's exported helper symbols
+    # locally instead of leaving text relocations for Android's loader.
+    target_link_options(lf2 PRIVATE "-Wl,-Bsymbolic")
+    target_link_libraries(lf2 PRIVATE android log)
 endif()
 
 if(EMSCRIPTEN)
@@ -760,6 +758,12 @@ target_include_directories(test_mixer PRIVATE runtime runtime/cpu runtime/audio 
 target_compile_options(test_mixer PRIVATE -Wall -Wextra)
 target_link_libraries(test_mixer PRIVATE m)
 add_test(NAME mixer COMMAND test_mixer)
+
+add_executable(test_music_decode tests/test_music_decode.c runtime/audio/music_decode_libav.c)
+target_include_directories(test_music_decode PRIVATE runtime/audio)
+target_compile_options(test_music_decode PRIVATE -Wall -Wextra)
+target_link_libraries(test_music_decode PRIVATE lf2_ffmpeg)
+add_test(NAME music_decode COMMAND test_music_decode "${CMAKE_SOURCE_DIR}/tests/data/tone.wma")
 
 # Product modules compiled directly into focused tests retain the same typed
 # configuration and Lucent diagnostic owners as the shipping executable.

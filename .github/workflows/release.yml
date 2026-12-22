@@ -119,7 +119,7 @@ jobs:
         with:
           version: ${{ env.UV_VERSION }}
       - name: Install native dependencies
-        run: brew install ffmpeg freetype pkg-config sdl3 sdl3_image sdl3_ttf ninja
+        run: brew install ninja
       - name: Build native release binary
         run: CC=clang CXX=clang++ uv run --frozen python tools/build/build.py --build-dir build/macos
       - name: Stage and verify the .app

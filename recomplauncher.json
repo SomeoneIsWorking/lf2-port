@@ -13,7 +13,7 @@
     }
   ],
   "start": {
-    "program": ["LF2-Port.exe", "LF2-Port.app", "LF2-Port-x86_64.AppImage"],
+    "program": ["LF2-Port.exe", "LF2-Port.app", "LF2-Port-x86_64.AppImage", "AppRun"],
     "args": ["--game={input:game}"]
   },
   "saves": ["{data}/lf2.cfg", "{data}/game/recording", "{data}/game/data/control.txt"],
@@ -69,5 +69,5 @@
       "defaults": { "sprite_passes": "" }
     }
   ],
-  "system": { "windows": { "version": "10.0.18362" }, "linux": { "glibc": "2.35" }, "macos": { "version": "13" } }
+  "system": { "windows": { "version": "10.0.18362" }, "linux": { "glibc": "2.35" }, "macos": { "version": "13.3" } }
 }

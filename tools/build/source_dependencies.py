@@ -58,7 +58,7 @@ WEB_PORT = SourceDependency(
 TARGET_PLATFORM = SourceDependency(
     name="target-platform",
     repository="https://github.com/SomeoneIsWorking/target-platform.git",
-    revision="6af98fc77fd03734e9722df8740290ae09fde0fc",
+    revision="d1b86cd39c325271e54f844bd0c616724a350297",
     marker="target_platform/provision.py",
 )
 
@@ -232,7 +232,7 @@ def resolve_runtime_dependencies(
 
 
 def resolve_target_platform(root: Path, environment: Mapping[str, str] = os.environ) -> Path:
-    """The pinned Windows toolchain and libraries, only for the Windows builder."""
+    """The pinned toolchains and libraries tools/build/target_libraries.py takes from."""
     return resolve_checkout(root, TARGET_PLATFORM, environment)
 
 

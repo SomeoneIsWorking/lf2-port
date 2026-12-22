@@ -44,7 +44,7 @@ touch controls and online play added. You bring the original game files; the por
 | --- | --- | --- |
 | Windows | 64-bit Windows 10 version 1903 or later; a graphics driver with Vulkan for lighting and sprite looks | the Windows .zip: unzip it and start `LF2-Port.exe` |
 | Linux | x86-64, glibc 2.35 or newer (Ubuntu 22.04 and later) | the AppImage; mark it executable |
-| macOS | Apple silicon, macOS 13 or newer | the app in the macOS .zip |
+| macOS | Apple silicon, macOS 13.3 or newer | the app in the macOS .zip |
 | Android | a 64-bit ARM device, Android 7 or newer | the .apk |
 
 The Windows build has been tested with Wine only, not yet on a real Windows PC. It is not signed, so Windows may warn

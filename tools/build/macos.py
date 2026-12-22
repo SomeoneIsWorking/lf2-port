@@ -6,14 +6,19 @@ from __future__ import annotations
 import argparse
 import os
 import plistlib
+import re
 import shutil
 import subprocess
 from pathlib import Path
+
+from target_libraries import write_licences
 
 ROOT = Path(__file__).resolve().parents[2]
 SYSTEM_PREFIXES = ("/usr/lib/", "/System/", "/Library/Apple/")
 BUNDLE_ID = "io.github.SomeoneIsWorking.lf2-port"
 BUNDLE_NAME = "LF2 Port"
+# The oldest macOS the app runs on: the deployment target of shared/target-platform, which build.py takes.
+MINIMUM_SYSTEM = "13.3"
 
 
 def refuse(message: str) -> None:
@@ -118,7 +123,7 @@ def info_plist() -> bytes:
             "CFBundlePackageType": "APPL",
             "CFBundleShortVersionString": os.environ.get("LF2_VERSION", "0.1.0"),
             "CFBundleVersion": os.environ.get("LF2_VERSION", "0.1.0"),
-            "LSMinimumSystemVersion": "13.0",
+            "LSMinimumSystemVersion": MINIMUM_SYSTEM,
             "NSHighResolutionCapable": True,
             "NSDesktopFolderUsageDescription": "LF2 needs to read the game installation you choose.",
             "NSDocumentsFolderUsageDescription": "LF2 needs to read the game installation you choose.",
@@ -126,6 +131,25 @@ def info_plist() -> bytes:
             "NSRemovableVolumesUsageDescription": "LF2 needs to read the game installation you choose.",
         }
     )
+
+
+def needed_system(load_commands: str) -> str | None:
+    """The oldest macOS a file runs on, from `otool -l`; None when it does not say."""
+    match = re.search(r"cmd LC_BUILD_VERSION\n(?:.*\n)*?\s*minos ([0-9.]+)", load_commands) or \
+        re.search(r"cmd LC_VERSION_MIN_MACOSX\n(?:.*\n)*?\s*version ([0-9.]+)", load_commands)
+    return match.group(1) if match else None
+
+
+def version(text: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in text.split("."))
+
+
+def verify_minimum_system(files: list[Path]) -> None:
+    for path in files:
+        needed = needed_system(run(["otool", "-l", str(path)]))
+        if needed is None or version(needed) > version(MINIMUM_SYSTEM):
+            refuse(f"{path.name} needs macOS {needed}, and the app says {MINIMUM_SYSTEM}")
+    print(f"macos: {len(files)} files run on macOS {MINIMUM_SYSTEM}")
 
 
 def verify_no_game_files(bundle: Path) -> None:
@@ -164,10 +188,12 @@ def stage(binary: Path, output: Path) -> None:
     executable.chmod(0o755)
     (contents / "Info.plist").write_bytes(info_plist())
     shutil.copytree(ROOT / "stages", macos / "stages")
+    write_licences(binary.parent, resources / "licenses")
     staged = copy_closure(executable, frameworks)
     rewrite(executable, staged, executable=True)
     for library in sorted(frameworks.glob("*.dylib")):
         rewrite(library, staged, executable=False)
+    verify_minimum_system([executable, *sorted(frameworks.glob("*.dylib"))])
     run(["codesign", "--force", "--deep", "--sign", "-", str(output)])
     run(["codesign", "--verify", "--deep", str(output)])
     verify_no_game_files(output)

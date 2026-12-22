@@ -6,6 +6,7 @@
  * for and how it judges the answer is setup_screen_policy. */
 #include "setup_screen.h"
 
+#include "environment.h"
 #include "game_picker.h"
 #include "lf2_log.h"
 #include "setup_screen_policy.h"
@@ -13,6 +14,7 @@
 #include "setup_ui/setup_ui.h"
 
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -27,6 +29,14 @@ SetupScreenResult setup_screen_run(const char *message, char *executable, size_t
     error[0] = 0;
 
     const auto report = [&](const std::string &text) { std::snprintf(error, error_capacity, "%s", text.c_str()); };
+
+    /* A tool's run has nobody to answer the screen, and must not put a window in front of anyone. */
+    const char *window = lf2_environment_get(LF2_ENV_WINDOW);
+    if (window != nullptr && std::strcmp(window, "hidden") == 0) {
+        report("no usable Little Fighter 2 v2.0a files, and a hidden run cannot ask for them: name them with --game");
+        lf2_log_writef(LF2_LOG_ERROR, "setup_screen", "setup: %s\n", error);
+        return SETUP_SCREEN_ERROR;
+    }
 
     setup_ui::Config config = lf2::setup::screen_config();
     if (message != nullptr && message[0] != 0) {

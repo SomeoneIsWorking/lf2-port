@@ -222,7 +222,7 @@ def played(log: Path, reports: int) -> bool:
 def windows_player(machine: Machine, folder: Path, env: dict[str, str]) -> dict[str, str]:
     """`env` for the Windows program on `machine`, its Wine set up in `folder`."""
     wine = {name: value for name, value in wine_environment(folder, machine.prefix).items()
-            if name.startswith("WINE")}
+            if name == "HOME" or name.startswith("WINE")}
     return {**env, **wine, **{name: f"Z:{env[name]}" for name in ("LF2_CONFIG", "LF2_DUMP_DIR")}}
 
 

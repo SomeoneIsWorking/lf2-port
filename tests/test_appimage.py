@@ -8,6 +8,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "build"))
 SPEC = importlib.util.spec_from_file_location(
     "lf2_appimage", ROOT / "tools" / "build" / "appimage.py"
 )

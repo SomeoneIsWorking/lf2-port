@@ -11,7 +11,6 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import sys
 
@@ -193,10 +192,7 @@ def check_results(
         print("  ok    startup: no delayed-reveal/loading-state path was reported")
 
     music_frames = metric(audio, "music-frames")
-    if shutil.which("ffmpeg") is not None:
-        failed |= not check_minimum("music frames", music_frames, 100000)
-    else:
-        print("  skip  music frames: ffmpeg not on PATH (music is optional)")
+    failed |= not check_minimum("music frames", music_frames, 100000)
 
     percentage = cpu_percentage(cpu_log) if timer_used else None
     if percentage is None:
