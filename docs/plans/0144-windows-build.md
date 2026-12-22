@@ -36,7 +36,7 @@ earlier position that Windows is only the comparison baseline.
 3. Online play and rollback, Windows with Windows and Windows with Linux.
 4. Package, import audit, release and the RecompLauncher entry.
 
-Progress, 2026-12-22: phases 1 to 3 are shown under Wine; what was seen is state S026. The package is made and
-its imports checked. Left: the release, and the RecompLauncher entry's Windows file.
+Progress, 2026-12-22: phases 1 to 3 are shown under Wine; what was seen is state S026. The package's imports are checked. Released in v0.6.0 with `recomplauncher.json`
+in the ZIP. Left: a run on real Windows.
 
 A run on real Windows is needed before the state can be `verified`; Wine alone is not that proof.

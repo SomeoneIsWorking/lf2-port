@@ -56,7 +56,7 @@ preserving the native entry, HLE, override, and host subsystem boundaries.
 | S023 | Rollback netplay restores and resimulates exact game state | partial | S005, Lucent rollback engine, plan 0129 save/load/step/input hooks | G002 |
 | S024 | The port menu is drawn in LF2's own look, with settings grouped into pages, for keyboard, controller, mouse and touch | partial | plan 0137 | G002 |
 | S025 | RecompLauncher installs the port, sets it up from the player's copy and starts it | partial | plan 0143; in every download since v0.4.0; not yet installed through the launcher itself | G003 |
-| S026 | A portable Windows x86-64 build runs the same native/JIT game | partial | S005, plan 0144; not yet run on real Windows | G003 |
+| S026 | A portable Windows x86-64 build runs the same native/JIT game | partial | S005, plan 0144; released in v0.6.0; not yet run on real Windows | G003 |
 
 ## Capability details
 
@@ -221,6 +221,11 @@ Release run `51127593070` published `v0.5.1` (one code and public relays, plan 0
 0147) from `8aff22b`. Checksums match; hosting from the published AppImage makes an invite code and holds
 TLS connections to all five public relays, with no code in its log. Its APK and macOS app have not been run.
 `v0.5.0` published nothing: Lucent used `std::format`, which the release image's library lacks.
+
+Release run `51145672891` published `v0.6.0` (Windows, plan 0144; saved recordings, issue 0149; accepted files,
+plan 0151) from `13185a5`, and the Windows ZIP was added from the same commit. All checksums match. The
+published AppImage reaches the mode menu, and the ZIP plays Stage Mode under Wine from LF2's own installer. Its APK and
+macOS app have not been run.
 
 Gap: issue #100's real Metal acceptance and the representative macOS
 gameplay/release gate remain open despite the passing native/quality CI job.

@@ -3,7 +3,7 @@
 <a href="https://recomplauncher.com/game/lf2-port"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
 A port of **Little Fighter 2 v2.0a**, the 1999 freeware beat 'em up by Marti Wong and Starsky Wong, that
-runs natively on **Linux, macOS and Android**. It is the original game with a wider view, controllers,
+runs natively on **Windows, Linux, macOS and Android**. It is the original game with a wider view, controllers,
 touch controls and online play added. You bring the original game files; the port contains none.
 
 **[Download the latest release](https://github.com/SomeoneIsWorking/lf2-port/releases/latest)**
@@ -42,14 +42,19 @@ touch controls and online play added. You bring the original game files; the por
 
 | System | Needs | File |
 | --- | --- | --- |
+| Windows | 64-bit Windows 10 version 1903 or later; a graphics driver with Vulkan for lighting and sprite looks | the Windows .zip: unzip it and start `LF2-Port.exe` |
 | Linux | x86-64, glibc 2.35 or newer (Ubuntu 22.04 and later) | the AppImage; mark it executable |
 | macOS | Apple silicon, macOS 13 or newer | the app in the macOS .zip |
 | Android | a 64-bit ARM device, Android 7 or newer | the .apk |
 
+The Windows build has been tested with Wine only, not yet on a real Windows PC. It is not signed, so Windows may warn
+you the first time: choose More info, then Run anyway.
+
 macOS stops the app the first time, as it is not signed by an Apple developer: allow it under System
 Settings > Privacy & Security, then open it again.
 
-To play online, both players need the same version for the same system. They connect to each other directly,
+To play online, both players need the same version. Windows and Linux players can play together; a Mac plays only with
+another Mac, and Android cannot play online. They connect to each other directly,
 so each can see the other's internet address. Update before you play:
 versions before 0.4.1 have a security problem in online play.
 
