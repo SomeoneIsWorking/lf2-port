@@ -54,6 +54,11 @@ int main(void)
        backdrop_plane_placement("Lion_Forest", 2900, 0, 3200, &translation, &flags), 0);
     eq("another stage does not inherit Lion Forest's layout",
        backdrop_plane_placement("CUHK", 1100, 0, 1600, &translation, &flags), 0);
+    eq("Queen's Island's volcano plane continues",
+       backdrop_plane_placement("Queen's_Island", 800, 0, 978, &translation, &flags), 1);
+    eq("the volcano plane mirrors its right edge", flags, BACKDROP_MIRROR_RIGHT);
+    eq("a prop on the volcano plane does not continue",
+       backdrop_plane_placement("Queen's_Island", 800, 215, 978, &translation, &flags), 0);
     eq("native width preserves the game's placement",
        backdrop_plane_placement("Lion_Forest", 800, 0, 794, &translation, &flags), 0);
 

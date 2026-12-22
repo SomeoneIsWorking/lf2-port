@@ -45,7 +45,7 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DECRYPT = os.path.join(HERE, "decrypt_dat.py")
+DECRYPT = os.path.join(HERE, "..", "..", "external", "lf2-decomp", "tools", "re", "decrypt_dat.py")
 SCREEN_W = 794
 
 
