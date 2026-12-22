@@ -1,7 +1,7 @@
 ---
 id: 8
 title: Load time: frame pacing during the data load; blit throttling is a dead end
-status: closed
+status: resolved
 symptom: loading takes ~10-15 s; optimising parsing and import dispatch changed nothing
 tags: load,performance,pacing,rendering,dead-end
 created: 2026-08-05

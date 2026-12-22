@@ -1,7 +1,7 @@
 ---
 id: 103
 title: Replace fragile guest startup initialization with a native RE port
-status: closed
+status: resolved
 symptom: The game's initialization sequence often softlocks on a MacBook; startup can remain on a black visible window instead of reaching the mode menu.
 tags: reported,startup,macos,softlock,re,override
 created: 2026-08-24

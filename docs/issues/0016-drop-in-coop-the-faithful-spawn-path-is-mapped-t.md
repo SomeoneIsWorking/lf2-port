@@ -1,7 +1,7 @@
 ---
 id: 16
 title: Drop-in coop: the faithful spawn path is mapped; the clone probe must be replaced by it
-status: closed
+status: resolved
 symptom: a device that is not assigned to a player still cannot join a stage that is already running
 tags: coop,drop-in,re,groundwork
 created: 2026-08-05

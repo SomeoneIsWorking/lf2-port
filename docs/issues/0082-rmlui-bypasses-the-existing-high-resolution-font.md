@@ -1,7 +1,7 @@
 ---
 id: 82
 title: RmlUi bypasses the existing high-resolution font and UI rendering path
-status: closed
+status: resolved
 symptom: RmlUi fonts and other UI elements no longer have the high-resolution rendering the port already had
 tags: reported,ui,rmlui,rendering,hidpi,text
 created: 2026-08-21

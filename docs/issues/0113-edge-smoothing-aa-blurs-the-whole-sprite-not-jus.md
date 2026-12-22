@@ -1,7 +1,7 @@
 ---
 id: 113
 title: Edge smoothing (aa) blurs the whole sprite, not just its edges
-status: closed
+status: resolved
 symptom: With the sprite chain's terminal 'aa' step on, the entire fighter goes soft: every source texel becomes a full-width bilinear ramp, so interiors that should stay crisp pixel art are blurred.
 tags: reported,renderer,shader
 created: 2026-08-25

@@ -1,7 +1,7 @@
 ---
 id: 91
 title: Remove LF2's guest-rendered mouse cursor
-status: closed
+status: resolved
 symptom: The game draws its own white arrow cursor in addition to the host cursor; remove the game-rendered cursor without breaking mouse input
 tags: reported,ui,rendering,mouse,cursor
 created: 2026-08-22

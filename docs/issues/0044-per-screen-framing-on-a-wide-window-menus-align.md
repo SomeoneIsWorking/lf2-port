@@ -1,7 +1,7 @@
 ---
 id: 44
 title: Per-screen framing on a wide window: menus align left, the loading screen fills
-status: closed
+status: resolved
 symptom: on a wide composition the two menu screens should sit at the LEFT edge where their character art is, not centred; the loading screen should stay centred but have the space beside it filled rather than left black. Character selection is correct as it is
 tags: reported,rendering,widescreen,frontend,scaling
 created: 2026-08-11

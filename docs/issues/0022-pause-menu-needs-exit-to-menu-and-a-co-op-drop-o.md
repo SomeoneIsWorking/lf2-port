@@ -1,7 +1,7 @@
 ---
 id: 22
 title: Pause menu needs EXIT TO MENU and a co-op drop-out option
-status: closed
+status: resolved
 symptom: the pause menu offers only RESUME and QUIT GAME: there is no way back to the post-load mode menu without killing the process, and a joined player has no way to leave a match deliberately
 tags: reported,pause,menu,coop,drop-in,ux
 created: 2026-08-05

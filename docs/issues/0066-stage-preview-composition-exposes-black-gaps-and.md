@@ -1,7 +1,7 @@
 ---
 id: 66
 title: Stage preview composition exposes black gaps and unlit geometry
-status: closed
+status: resolved
 symptom: LF2_STAGE_PREVIEW captures show black wedges/voids and near-black hand-woven solids over the selected PvE background, making the gallery unsuitable to show the authored scenes.
 tags: reported,stage,renderer,diagnostic,hd2d
 created: 2026-08-13

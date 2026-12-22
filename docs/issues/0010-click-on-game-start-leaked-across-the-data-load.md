@@ -1,7 +1,7 @@
 ---
 id: 10
 title: Click on 'game start' leaked across the data load and started VS mode by itself
-status: closed
+status: resolved
 symptom: clicking game start on the launcher goes straight into a VS match without the mode menu being clicked
 tags: menu,input,mouse,regression,click-edge
 created: 2026-08-05

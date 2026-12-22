@@ -1,7 +1,7 @@
 ---
 id: 84
 title: Image-authored menu labels remain low-resolution at native output scale
-status: closed
+status: resolved
 symptom: The pre-fight overlay still shows pixelated Fight, Reset, Stage, Difficulty, Exit and Chinese labels even when outline-font text is rendered at output resolution
 tags: reported,rendering,text,ui,assets
 created: 2026-08-21

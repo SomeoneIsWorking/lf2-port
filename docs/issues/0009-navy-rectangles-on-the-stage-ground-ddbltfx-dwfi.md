@@ -1,7 +1,7 @@
 ---
 id: 9
 title: Navy rectangles on the stage ground: DDBLTFX.dwFillColor read from the wrong offset
-status: closed
+status: resolved
 symptom: stage 1-1 draws navy-blue rectangles over the ground; the ground band is 45% navy instead of green
 tags: rendering,ddraw,colorfill,stage,background
 created: 2026-08-05

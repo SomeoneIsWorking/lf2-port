@@ -1,7 +1,7 @@
 ---
 id: 30
 title: Native renderer: an HD2D presentation and real sprite-cast shadows
-status: closed
+status: resolved
 symptom: the port draws exactly what LF2 drew -- flat blits onto a software surface with the game's own fake shadow ellipse. Wanted: a native renderer with an HD2D look (depth, lighting, bloom/DOF over the pixel art) and shadows actually cast from the sprites
 tags: reported,rendering,renderer,hd2d,shadows,feature
 created: 2026-08-06

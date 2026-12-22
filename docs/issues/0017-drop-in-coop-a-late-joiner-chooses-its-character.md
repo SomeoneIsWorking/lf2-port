@@ -1,7 +1,7 @@
 ---
 id: 17
 title: Drop-in coop: a late joiner chooses its character on the stage, and the flash is a gate toggle rather than a fade
-status: closed
+status: resolved
 symptom: a player joining a running match is handed a character it did not pick; there is no character-select screen after the match has started
 tags: coop,drop-in,character-select,rendering,method
 created: 2026-08-05

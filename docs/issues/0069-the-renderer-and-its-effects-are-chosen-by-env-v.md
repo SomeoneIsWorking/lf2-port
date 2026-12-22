@@ -1,7 +1,7 @@
 ---
 id: 69
 title: The renderer and its effects are chosen by env vars; they must be in-game options
-status: closed
+status: resolved
 symptom: LF2_ENGINE / LF2_HD2D / LF2_DOF are the only way to choose the renderer or switch the lighting and the defocus -- a player cannot find them, which by the project's own rule means they are not features.
 tags: reported,renderer,engine,hd2d,feature,options
 created: 2026-08-16

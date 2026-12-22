@@ -1,7 +1,7 @@
 ---
 id: 108
 title: Runtime log lines have no timestamps
-status: closed
+status: resolved
 symptom: Game and diagnostic stderr output cannot be correlated in time because log lines contain no timestamp
 tags: reported,logging,diagnostics
 created: 2026-08-25

@@ -1,7 +1,7 @@
 ---
 id: 101
 title: Fresh macOS setup still requires manual dependency clones
-status: closed
+status: resolved
 symptom: Running the documented out-of-box path on macOS did not provision every required checkout; the user had to manually clone dependencies before the project would build or run.
 tags: reported,macos,bootstrap,provisioning,dependencies
 created: 2026-08-24

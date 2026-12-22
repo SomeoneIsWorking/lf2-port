@@ -1,7 +1,7 @@
 ---
 id: 121
 title: Accept the original LF2 installer in packaged setup
-status: closed
+status: resolved
 symptom: First-run Browse currently accepts an extracted lf2.exe, complete directory, or ZIP, but selecting LF2_v2.0a.exe as downloaded still requires manual extraction
 tags: reported,release,setup,installer,android,appimage
 created: 2026-08-30

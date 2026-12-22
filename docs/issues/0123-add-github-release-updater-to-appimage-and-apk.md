@@ -1,7 +1,7 @@
 ---
 id: 123
 title: Add GitHub Release updater to AppImage and APK
-status: closed
+status: resolved
 symptom: Packaged AppImage and APK builds do not check GitHub Releases or offer an in-app update path.
 tags: reported,release,appimage,android,updater
 created: 2026-08-31

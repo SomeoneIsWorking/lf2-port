@@ -1,7 +1,7 @@
 ---
 id: 2
 title: Intermittent in-match world freeze (scripted route), ~50-75% of runs
-status: closed
+status: resolved
 symptom: match reached, HUD drawn, fighters animate but never move; CPU never attacks; HP bars byte-identical across 150 frames
 tags: freeze,match,intermittent,scripted-input
 created: 2026-07-30

@@ -1,7 +1,7 @@
 ---
 id: 12
 title: Overlay screen discriminator was the game mode; VS-mode overlay took no mouse input
-status: closed
+status: resolved
 symptom: the pre-fight overlay responds to the mouse in stage mode but not in VS mode
 tags: menu,input,mouse,discriminator,method
 created: 2026-08-05

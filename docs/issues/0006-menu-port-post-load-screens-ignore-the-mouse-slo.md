@@ -1,7 +1,7 @@
 ---
 id: 6
 title: Menu port: post-load screens ignore the mouse; slot state is not in .data
-status: closed
+status: resolved
 symptom: launcher menu takes mouse only, post-load menus take keyboard/pad only
 tags: menu,port,input,mouse,character-select,method
 created: 2026-08-04

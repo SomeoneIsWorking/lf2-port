@@ -1,7 +1,7 @@
 ---
 id: 114
 title: Add a narrow inner contour to smoothed object sprites
-status: closed
+status: resolved
 symptom: The edge-only AA reconstructs the outside silhouette but leaves the sprite's chunky authored boundary texels visually exposed, so the result remains more pixelated than desired.
 tags: reported,renderer,shader,options
 created: 2026-08-26

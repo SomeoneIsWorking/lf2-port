@@ -1,7 +1,7 @@
 ---
 id: 89
 title: Remove the full-screen controls hint table
-status: closed
+status: resolved
 symptom: A large bilingual keyboard-controls table covers the game screens and should not be shown
 tags: reported,ui,rendering,controls-hint
 created: 2026-08-22

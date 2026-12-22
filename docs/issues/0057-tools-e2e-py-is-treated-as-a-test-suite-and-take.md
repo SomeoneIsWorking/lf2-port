@@ -1,7 +1,7 @@
 ---
 id: 57
 title: tools/e2e.py is treated as a test suite and takes minutes; the rule is nothing over 10 seconds
-status: closed
+status: resolved
 symptom: reported, repeatedly. The route scripts boot the game and each run takes 25-83 seconds before a single assertion; thirteen scripts, several making 2-5 runs each, so a full sweep is 20+ minutes. They have been run as a routine gate after every change
 tags: reported,testing,verification,workflow
 created: 2026-08-11

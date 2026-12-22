@@ -1,7 +1,7 @@
 ---
 id: 88
 title: Device icons cover the pre-fight overlay and the keyboard/gamepad silhouettes need refinement
-status: closed
+status: resolved
 symptom: A keyboard HUD icon is drawn over the Stage row of the pre-fight overlay; keyboard and controller icons are visually crude
 tags: reported,ui,rendering,input,overlay,device-icons
 created: 2026-08-22

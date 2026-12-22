@@ -1,7 +1,7 @@
 ---
 id: 106
 title: Restore LF2's original pre-fight overlay artwork
-status: closed
+status: resolved
 symptom: The pre-fight Fight/Reset/Stage/Difficulty panel is a port-authored blue outline UI rather than LF2's original bitmap-authored panel; restore the original presentation.
 tags: reported,ui,rendering,overlay,original
 created: 2026-08-24

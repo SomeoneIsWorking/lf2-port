@@ -1,7 +1,7 @@
 ---
 id: 52
 title: The controls hint and the pause menu switch the whole frame back to the software compositor, so every menu screen is still whole-screen-scaled
-status: closed
+status: resolved
 symptom: the native renderer is never asked to draw a frame outside a match: the GPU gate in hostwin_present is turned off by hint_on, and menu.c turns the hint on for every screen that is not a match. Measured at 1920x1080: 901 presents, render frames=0. So the menus are a 978x550 buffer point-scaled to the window by SDL -- exactly the whole-screen scaling issue #41 rules out -- and none of the per-quad scale or the outline-font text reaches them
 tags: rendering,renderer,widescreen,scaling,menu
 created: 2026-08-11

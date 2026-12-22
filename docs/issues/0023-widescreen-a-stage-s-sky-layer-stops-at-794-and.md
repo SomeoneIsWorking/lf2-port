@@ -1,7 +1,7 @@
 ---
 id: 23
 title: Widescreen: a stage's sky layer stops at 794 and leaves black beside it
-status: closed
+status: resolved
 symptom: in a window wider than 794x550 the upper part of the stage background ends partway across and the rest of that band is black, while the ground and the tiling layers do fill the width
 tags: rendering
 created: 2026-08-05

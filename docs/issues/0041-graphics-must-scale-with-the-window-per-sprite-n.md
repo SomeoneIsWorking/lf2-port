@@ -1,7 +1,7 @@
 ---
 id: 41
 title: Graphics must scale with the window, per sprite -- not by upscaling the composed screen
-status: closed
+status: resolved
 symptom: in a window taller than 550 the game's picture sits in a 550-row band with black above and below; it should fill the window, and it should do so by drawing every sprite larger at draw time rather than by scaling a finished 794x550 frame
 tags: reported,rendering,renderer,widescreen,scaling
 created: 2026-08-11

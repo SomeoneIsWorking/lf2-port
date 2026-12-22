@@ -1,7 +1,7 @@
 ---
 id: 98
 title: Lifted objects do not cast a projected shadow
-status: closed
+status: resolved
 symptom: A carried rock is visibly raised above the stage but contributes no silhouette to the native cast-shadow mask
 tags: reported,rendering,shadows,hd2d,objects
 created: 2026-08-22

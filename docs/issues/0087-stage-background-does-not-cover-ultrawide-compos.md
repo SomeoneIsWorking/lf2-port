@@ -1,7 +1,7 @@
 ---
 id: 87
 title: Stage background does not cover ultrawide composition
-status: closed
+status: resolved
 symptom: On an ultrawide Stage-mode results screen, background layers end early and expose black rectangular gaps inside the expanded view
 tags: reported,widescreen,background,stage,rendering
 created: 2026-08-21

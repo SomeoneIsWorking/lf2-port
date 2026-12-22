@@ -1,7 +1,7 @@
 ---
 id: 15
 title: Drop-in coop: the joined-players mask and the player record are found; the active-object list is not
-status: closed
+status: resolved
 symptom: a device that is not assigned to a player cannot join a stage that is already running
 tags: coop,drop-in,players,re,groundwork
 created: 2026-08-05

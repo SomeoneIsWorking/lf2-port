@@ -1,7 +1,7 @@
 ---
 id: 50
 title: The loading picture is stretched 3.2x and cropped on a wide window
-status: closed
+status: resolved
 symptom: at 1710x370 the loading screen's bitmap is drawn horizontally stretched to about 3.2x and cropped to its left third, instead of being drawn at its authored 794x550
 tags: reported,rendering,widescreen,frontend,loading
 created: 2026-08-11

@@ -1,7 +1,7 @@
 ---
 id: 25
 title: Keyboard and mouse routes cannot be screen-keyed, so four tests still aim at moving targets
-status: closed
+status: resolved
 symptom: smoke, mouse, widescreen and pause_dropout schedule every press by bare frame number, including presses aimed at the mode menu, character select, the overlay and the match -- the exact drift issue #18 was about
 tags: testing,virtual-pad,instrument,routes
 created: 2026-08-06

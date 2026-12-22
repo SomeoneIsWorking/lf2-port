@@ -1,7 +1,7 @@
 ---
 id: 95
 title: Replace every README promotional screenshot with fresh current-build captures
-status: closed
+status: resolved
 symptom: The repository's existing promotional screenshot set must be removed and replaced with newly captured screenshots from the current port
 tags: reported,docs,readme,screenshots,showcase
 created: 2026-08-22

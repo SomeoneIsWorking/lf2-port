@@ -1,7 +1,7 @@
 ---
 id: 59
 title: The post-load mode menu (VS / Stage / Championship) may never be drawn at all -- every run goes launcher to character selection
-status: closed
+status: resolved
 symptom: found while trying to produce a positive control for issue #22. No run this port makes has ever been shown to draw the mode menu. With no input the game sits on the launcher indefinitely; with one attack press it is on the CHARACTER SELECTION panel twenty frames later and stays there, with the game-mode word still reading -100 (no mode chosen)
 tags: widescreen,menu,screens,re
 created: 2026-08-11

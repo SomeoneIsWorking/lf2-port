@@ -1,7 +1,7 @@
 ---
 id: 51
 title: modemenu_mouse gates on the GAME MODE word, not a screen, so it is live during a match
-status: closed
+status: resolved
 symptom: runtime/overrides/screens.c treats 0x00451160 as the mode menu's selection and gates its mouse handler on LD32(0x00451160) < 8; that word is the game MODE and reads 1/4/5 during a match, so the gate is true in a match as well
 tags: input,mouse,menu,latent,re
 created: 2026-08-11

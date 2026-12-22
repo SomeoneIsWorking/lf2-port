@@ -1,7 +1,7 @@
 ---
 id: 86
 title: Post-match score display is not centered on widescreen
-status: closed
+status: resolved
 symptom: The Summary/results panel remains near the original 794-wide screen area instead of centering within the live ultrawide composition
 tags: reported,widescreen,results,ui,layout
 created: 2026-08-21

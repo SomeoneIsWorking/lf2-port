@@ -1,7 +1,7 @@
 ---
 id: 43
 title: Stage mode's walkable area must extend to the widescreen view, RE'd first
-status: closed
+status: resolved
 symptom: in stage mode the area a fighter may walk to is the game's 4:3 bound, so a wider view shows stage the player cannot reach
 tags: reported,widescreen,stage-mode,gameplay
 created: 2026-08-11

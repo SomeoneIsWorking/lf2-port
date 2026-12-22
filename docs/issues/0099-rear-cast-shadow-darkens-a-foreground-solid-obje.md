@@ -1,7 +1,7 @@
 ---
 id: 99
 title: Rear cast shadow darkens a foreground solid object
-status: closed
+status: resolved
 symptom: A boomerang behind the fighter projects its shadow over a carried foreground box instead of being occluded by final scene depth
 tags: reported,rendering,shadows,hd2d,objects,depth
 created: 2026-08-22

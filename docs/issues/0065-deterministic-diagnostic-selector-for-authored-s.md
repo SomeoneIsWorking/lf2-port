@@ -1,7 +1,7 @@
 ---
 id: 65
 title: Deterministic diagnostic selector for authored stage previews
-status: closed
+status: resolved
 symptom: authored PvE scenes had no reproducible way to select a stage for capture
 tags: diagnostics,stage,preview
 created: 2026-08-12

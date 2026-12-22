@@ -1,7 +1,7 @@
 ---
 id: 21
 title: Drop-in assigned the joiner to Player 5 instead of Player 2
-status: closed
+status: resolved
 symptom: a second human dropping into a running match got slot 4 (shown as player 5) while player 2's HUD box sat empty
 tags: reported,coop,drop-in,players
 created: 2026-08-05

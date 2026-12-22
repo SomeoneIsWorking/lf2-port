@@ -1,7 +1,7 @@
 ---
 id: 70
 title: RmlUi settings UI: input mapping and graphical tweaks
-status: closed
+status: resolved
 symptom: The keyboard layout is one hardcoded set (arrows+Z/X/C in runtime/overrides/input.c) with no way to remap, and the renderer/light/DOF options live in a hand-rolled pause-menu page that cannot grow a real settings tree
 tags: reported,feature,ui,rmlui,input,options
 created: 2026-08-16

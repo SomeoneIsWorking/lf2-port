@@ -1,7 +1,7 @@
 ---
 id: 60
 title: "Stage mode (Difficult)" is drawn at a fixed x and takes no widescreen offset
-status: closed
+status: resolved
 symptom: measured. The stage-mode caption at the bottom of the screen is drawn at x 613 identically at 794 and at 1920x1080, so on a wider view it sits where 613 falls in a 978-wide composition instead of where it falls in the game's 794 -- the same left-anchoring issue #54 fixed for the status row, on a different draw path
 tags: widescreen,stage-mode,hud
 created: 2026-08-11

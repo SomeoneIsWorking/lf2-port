@@ -1,7 +1,7 @@
 ---
 id: 48
 title: Cast shadows fall on objects they should not
-status: closed
+status: resolved
 symptom: a sprite-cast shadow darkens pixels of an object it should not touch -- it displays over objects rather than only on the ground behind them
 tags: reported,rendering,renderer,hd2d,shadows
 created: 2026-08-11

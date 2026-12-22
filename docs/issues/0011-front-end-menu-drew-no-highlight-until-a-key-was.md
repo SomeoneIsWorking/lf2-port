@@ -1,7 +1,7 @@
 ---
 id: 11
 title: Front-end menu drew no highlight until a key was pressed
-status: closed
+status: resolved
 symptom: the initial menu's keyboard navigation does not highlight items; the first arrow press appears to start on the wrong entry
 tags: menu,input,keyboard,controller,highlight
 created: 2026-08-05

@@ -1,7 +1,7 @@
 ---
 id: 5
 title: Music use-after-free on track change: mixer read mus_pcm unlocked
-status: closed
+status: resolved
 symptom: ~1s burst of full-amplitude garbage shortly after the music changes
 tags: audio,dsound,race,use-after-free
 created: 2026-08-04

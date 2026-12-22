@@ -1,7 +1,7 @@
 ---
 id: 94
 title: Opening or closing the RmlUi pause modal transiently glitches the frame
-status: closed
+status: resolved
 symptom: Opening and closing RmlUi causes visible glitches during the transition; the corruption does not persist into gameplay.
 tags: reported,ui,rmlui,pause,rendering
 created: 2026-08-22

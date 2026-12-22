@@ -1,7 +1,7 @@
 ---
 id: 64
 title: The port needs its OWN rendering engine: SDL_Render cannot express what this port draws
-status: closed
+status: resolved
 symptom: Three consecutive fixes were each a symptom of the same cause: depth, geometry and lighting are bolted on beside SDL_Render rather than done by it.
 tags: reported,renderer,engine,hd2d
 created: 2026-08-12

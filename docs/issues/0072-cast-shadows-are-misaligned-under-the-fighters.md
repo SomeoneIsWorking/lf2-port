@@ -1,7 +1,7 @@
 ---
 id: 72
 title: Cast shadows are misaligned under the fighters
-status: closed
+status: resolved
 symptom: The cast shadow does not line up with the fighter it belongs to (exact misalignment measured against a frame dump)
 tags: reported,rendering,shadows
 created: 2026-08-16

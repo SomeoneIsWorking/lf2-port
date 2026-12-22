@@ -1,7 +1,7 @@
 ---
 id: 96
 title: Green source-edge line appears across the pre-fight overlay
-status: closed
+status: resolved
 symptom: A bright green horizontal and vertical line appears along the top and left edge of the pre-fight overlay content
 tags: reported,rendering,overlay,sampling,texture
 created: 2026-08-22

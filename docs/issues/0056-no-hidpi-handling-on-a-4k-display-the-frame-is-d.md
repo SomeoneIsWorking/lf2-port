@@ -1,7 +1,7 @@
 ---
 id: 56
 title: No HiDPI handling: on a 4K display the frame is drawn at the logical size and upscaled by the compositor
-status: closed
+status: resolved
 symptom: reported. On a 4K display the picture looks like a 1080p frame scaled up rather than a frame drawn at the panel's real resolution -- so every gain from issue #41's per-quad scaling and issue #45's outline fonts is thrown away by a final upscale nobody in the port asked for
 tags: reported,widescreen,rendering,renderer,hidpi
 created: 2026-08-11

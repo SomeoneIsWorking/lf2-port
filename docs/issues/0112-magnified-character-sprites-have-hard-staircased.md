@@ -1,7 +1,7 @@
 ---
 id: 112
 title: Magnified character sprites have hard staircased edges; no anti-aliasing exists or is configurable
-status: closed
+status: resolved
 symptom: Sprites are magnified about 2x at the window's resolution with NEAREST sampling, so every silhouette and interior colour edge is a staircase; there is no smoothing option anywhere.
 tags: reported,feature,renderer,options,rmlui,ssaa,supersampling
 created: 2026-08-25

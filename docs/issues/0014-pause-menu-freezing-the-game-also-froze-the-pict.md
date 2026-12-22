@@ -1,7 +1,7 @@
 ---
 id: 14
 title: Pause menu: freezing the game also froze the picture
-status: closed
+status: resolved
 symptom: pausing by skipping the per-frame update stops the window updating entirely, and the dim compounds to black
 tags: pause,menu,rendering,method
 created: 2026-08-05

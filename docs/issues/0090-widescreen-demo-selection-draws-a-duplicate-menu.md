@@ -1,7 +1,7 @@
 ---
 id: 90
 title: Widescreen Demo selection draws a duplicate menu label
-status: closed
+status: resolved
 symptom: Selecting Demo on the widescreen mode menu leaves an unselected Demo label at the original position and draws the highlighted Demo label again to the right
 tags: reported,widescreen,rendering,menu,demo
 created: 2026-08-22

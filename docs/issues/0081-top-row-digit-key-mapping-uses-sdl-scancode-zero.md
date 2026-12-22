@@ -1,7 +1,7 @@
 ---
 id: 81
 title: Top-row digit key mapping uses SDL scancode zero as an arithmetic base
-status: closed
+status: resolved
 symptom: Bindings for top-row digit keys 1 through 9 translate back to the wrong SDL scancodes
 tags: input,keyboard,reported-by-test
 created: 2026-08-21

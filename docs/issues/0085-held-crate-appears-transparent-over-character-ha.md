@@ -1,7 +1,7 @@
 ---
 id: 85
 title: Held crate appears transparent over character hair
-status: closed
+status: resolved
 symptom: While a fighter carries a wooden crate overhead, patches of the fighter's hair appear inside the lower face of the crate as if the box were transparent
 tags: reported,rendering,sprite,weapon,color-key,draw-order
 created: 2026-08-21

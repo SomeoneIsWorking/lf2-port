@@ -1,7 +1,7 @@
 ---
 id: 13
 title: Widescreen: what the game widens by itself, and what has to be centred
-status: closed
+status: resolved
 symptom: a wider window only scales the 794-wide picture instead of showing more of the stage
 tags: widescreen,rendering,viewport,camera,method
 created: 2026-08-05

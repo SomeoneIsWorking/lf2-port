@@ -1,7 +1,7 @@
 ---
 id: 68
 title: Native object pass draws hit effects from the glyph sheet
-status: closed
+status: resolved
 tags: reported,renderer,sprite,combat
 created: 2026-08-13
 updated: 2026-09-09

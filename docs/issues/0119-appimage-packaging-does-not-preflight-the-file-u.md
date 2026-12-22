@@ -1,7 +1,7 @@
 ---
 id: 119
 title: AppImage packaging does not preflight the file utility
-status: closed
+status: resolved
 symptom: The manually gated AppImage build reaches appimagetool and fails late because the Ubuntu container lacks the file command.
 tags: release,appimage
 created: 2026-08-30

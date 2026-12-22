@@ -1,7 +1,7 @@
 ---
 id: 79
 title: Escape opens a legacy menu before RmlUi
-status: closed
+status: resolved
 symptom: Pressing Escape opens the hand-rolled pause menu, and RmlUi can only be opened as a second-level Settings item; Escape must enter the RmlUi-owned menu flow directly
 tags: reported,ui,rmlui,pause,ux
 created: 2026-08-20

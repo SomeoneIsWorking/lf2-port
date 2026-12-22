@@ -1,7 +1,7 @@
 ---
 id: 3
 title: Moon scene = built-in background 99 from PE resources; moon drawn without color key
-status: closed
+status: resolved
 symptom: match on a flat green/blue stage with street lamps and a moon in an opaque black box; looks like a broken stage
 tags: rendering,background,bg99,colorkey,resources
 created: 2026-07-30

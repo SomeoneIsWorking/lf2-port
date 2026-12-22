@@ -1,7 +1,7 @@
 ---
 id: 1
 title: Local game/data ad files clobbered by runtime ad updater (Wine runs)
-status: closed
+status: resolved
 symptom: ads absent locally but present on a fresh install; adinfo.txt reads 'now 0 4'; ad1.txt contains '500 Internal Server Error'
 tags: ads,data,verification,trap
 created: 2026-07-30

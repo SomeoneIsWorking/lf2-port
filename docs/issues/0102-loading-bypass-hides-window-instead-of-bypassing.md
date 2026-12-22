@@ -1,7 +1,7 @@
 ---
 id: 102
 title: Loading bypass hides window instead of bypassing loading screen
-status: closed
+status: resolved
 symptom: The game window is hidden until loading completes; loading still advances through the loading-screen path instead of performing the load in a quick synchronous function call.
 tags: reported,loading,window,override
 created: 2026-08-24

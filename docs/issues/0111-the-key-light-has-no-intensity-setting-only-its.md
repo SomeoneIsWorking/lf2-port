@@ -1,7 +1,7 @@
 ---
 id: 111
 title: The key light has no intensity setting; only its angle is adjustable
-status: closed
+status: resolved
 symptom: The GRAPHICS tab sets the light's azimuth and elevation, but the key intensity is the constant 1.48 behind LF2_HD2D_KEY -- a player cannot make the shading stronger or softer without a diagnostic env var.
 tags: reported,feature,options,hd2d,rmlui
 created: 2026-08-25

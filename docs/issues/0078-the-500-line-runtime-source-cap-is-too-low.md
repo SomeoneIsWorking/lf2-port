@@ -1,7 +1,7 @@
 ---
 id: 78
 title: The 500-line runtime source cap is too low
-status: closed
+status: resolved
 symptom: The mechanical structure gate treats cohesive files above 500 lines as monoliths even though the requested limit is 1200 and architectural danger starts around 2000 lines
 tags: reported,workflow,structure
 created: 2026-08-20

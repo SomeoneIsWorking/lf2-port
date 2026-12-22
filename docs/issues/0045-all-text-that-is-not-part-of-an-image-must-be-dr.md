@@ -1,7 +1,7 @@
 ---
 id: 45
 title: All text that is not part of an image must be drawn from a vector font shipped in the repo
-status: closed
+status: resolved
 symptom: text is rasterised at the composition's resolution and then scaled with everything else, so it is the one thing in the frame that does not get sharper as the window grows
 tags: reported,rendering,text,gdi,scaling,feature
 created: 2026-08-11

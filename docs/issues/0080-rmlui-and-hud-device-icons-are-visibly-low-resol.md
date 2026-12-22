@@ -1,7 +1,7 @@
 ---
 id: 80
 title: RmlUi and HUD device icons are visibly low resolution
-status: closed
+status: resolved
 symptom: the shared SVG device icons looked bad, after the port already had a high-resolution path
 tags: reported,ui,svg,hidpi
 created: 2026-08-20

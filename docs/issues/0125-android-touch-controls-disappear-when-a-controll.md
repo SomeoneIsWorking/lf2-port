@@ -1,7 +1,7 @@
 ---
 id: 125
 title: Android touch controls disappear when a controller is reported
-status: closed
+status: resolved
 symptom: The user cannot see the round Attack, Defend, and Jump controls even though touch controls are enabled.
 tags: reported,android,touch,ui
 created: 2026-08-31

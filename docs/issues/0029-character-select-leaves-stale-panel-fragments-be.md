@@ -1,7 +1,7 @@
 ---
 id: 29
 title: Character select leaves stale panel fragments beside itself after a window resize
-status: closed
+status: resolved
 symptom: after resizing the window while character selection is up, blue vertical lines and a partial second copy of the panel are left standing to the LEFT of the centred panel, over the black surround; the panel itself draws correctly
 tags: reported,widescreen,rendering,resize,charselect
 created: 2026-08-06

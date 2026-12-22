@@ -1,7 +1,7 @@
 ---
 id: 7
 title: Game draws its own mouse cursor over the host's
-status: closed
+status: resolved
 symptom: a white arrow that is not the user's cursor, drawn by the game
 tags: cursor,rendering,menu,method
 created: 2026-08-05

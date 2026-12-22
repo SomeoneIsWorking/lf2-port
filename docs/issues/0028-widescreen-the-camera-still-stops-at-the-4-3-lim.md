@@ -1,7 +1,7 @@
 ---
 id: 28
 title: Widescreen: the camera still stops at the 4:3 limit, so a wide view sees past the stage's walls
-status: closed
+status: resolved
 symptom: in a window wider than 794x550, running to a stage's right wall keeps scrolling until the world runs out -- the view shows past the edge a character can walk to, instead of stopping where 4:3 stops
 tags: reported,widescreen,rendering,camera
 created: 2026-08-06

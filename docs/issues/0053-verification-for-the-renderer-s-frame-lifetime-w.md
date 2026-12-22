@@ -1,7 +1,7 @@
 ---
 id: 53
 title: Verification for the renderer's frame lifetime was put in a route script instead of offline, doubling a 300-second test
-status: closed
+status: resolved
 symptom: reported. The retained-frame bookkeeping added for issue #52 is pure state -- list lengths, a rewind, a tile-pool high-water mark -- and none of it needs a running game, but it was verified by adding a SECOND full game run to the recorded pause_dropout runtime scenario as a negative control. That is a slow test made twice as slow to check something a millisecond of arithmetic can check
 tags: reported,testing,verification,renderer
 created: 2026-08-11

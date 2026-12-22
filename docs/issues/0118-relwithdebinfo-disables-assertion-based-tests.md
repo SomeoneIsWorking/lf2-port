@@ -1,7 +1,7 @@
 ---
 id: 118
 title: RelWithDebInfo disables assertion-based tests
-status: closed
+status: resolved
 symptom: Ubuntu 22.04 release compilation emits unused-variable warnings in assertion-only tests because CMake adds NDEBUG, so those tests report pass without executing their assertions.
 tags: release,tests
 created: 2026-08-30

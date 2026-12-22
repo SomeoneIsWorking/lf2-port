@@ -1,7 +1,7 @@
 ---
 id: 20
 title: Widescreen is set by LF2_WIDESCREEN instead of following the window size
-status: closed
+status: resolved
 symptom: the field of view does not change when the window is resized; the width has to be given as an env var before launch
 tags: reported,widescreen,rendering,config
 created: 2026-08-05

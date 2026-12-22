@@ -1,7 +1,7 @@
 ---
 id: 83
 title: Enemy sprite sometimes disappears while held object remains visible
-status: closed
+status: resolved
 symptom: During gameplay an archer can become completely invisible while the rock it is holding still renders at the correct position
 tags: reported,rendering,sprite,hd2d,enemy
 created: 2026-08-21

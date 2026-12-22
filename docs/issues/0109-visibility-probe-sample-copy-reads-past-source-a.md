@@ -1,7 +1,7 @@
 ---
 id: 109
 title: Visibility probe sample copy reads past the source array
-status: closed
+status: resolved
 symptom: GCC bounds warning in the visibility probe's sample copy
 tags: bug,video,probe
 created: 2026-08-25

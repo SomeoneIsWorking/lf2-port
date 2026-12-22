@@ -1,7 +1,7 @@
 ---
 id: 104
 title: Expose and unblock the game's built-in cheats in RmlUi
-status: closed
+status: resolved
 symptom: The executable's built-in cheats (reported around F2/F3) are blocked by default and cannot be discovered or activated through the port UI.
 tags: reported,cheats,rmlui,re
 created: 2026-08-24

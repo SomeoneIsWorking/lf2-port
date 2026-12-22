@@ -1,7 +1,7 @@
 ---
 id: 97
 title: Cast shadow does not meet the fighter's feet
-status: closed
+status: resolved
 symptom: The native cast shadow is visibly detached and laterally misaligned from fighters' feet across multiple characters
 tags: reported,rendering,shadows,hd2d,characters
 created: 2026-08-22

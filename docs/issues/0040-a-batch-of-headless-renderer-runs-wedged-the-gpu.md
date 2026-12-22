@@ -1,7 +1,7 @@
 ---
 id: 40
 title: A batch of headless renderer runs wedged the GPU: 219 ring timeouts and 65 full resets
-status: closed
+status: resolved
 symptom: reported after the machine went down. amdgpu on an RX 6700 XT logged 219 'ring gfx timeout' and 65 'GPU reset begin' with 'VRAM is lost due to GPU reset', ALL of them inside the last 75 minutes of a boot that had been up 46 hours with none before -- and that window is exactly a run of back-to-back headless Vulkan sessions of this port. The same boot then died to the OOM killer with 19 concurrent compilers alive
 tags: performance
 created: 2026-08-06

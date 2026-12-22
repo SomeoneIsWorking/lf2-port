@@ -1,7 +1,7 @@
 ---
 id: 4
 title: Surface arena overwrote every sound buffer; game played bitmaps as audio
-status: closed
+status: resolved
 symptom: SFX loud, skippy, wrong pitch, garbage; first menu sounds correct, all later SFX broken
 tags: audio,dsound,memory,arena,corruption,root-cause
 created: 2026-08-04

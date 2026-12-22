@@ -1,7 +1,7 @@
 ---
 id: 67
 title: Keyed menu sprite leaks a bright green edge line
-status: closed
+status: resolved
 symptom: The front-end menu renders a one-pixel bright green horizontal strip along the top edge of the selected game-start artwork, exposing the sprite sheet colour-key background.
 tags: reported,renderer,sprite,colorkey,menu
 created: 2026-08-13

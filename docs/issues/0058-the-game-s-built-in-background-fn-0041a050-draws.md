@@ -1,7 +1,7 @@
 ---
 id: 58
 title: The game's built-in background (fn_0041a050) draws its fills 794 wide, so it stops short in a wide view
-status: closed
+status: resolved
 symptom: found while tracing issue #55, not reported and not yet seen on screen. fn_0041a050 draws a fixed backdrop with five full-width fills whose width is the literal 0x31a (794), so on any view wider than the game's own screen those bands stop at 794 and leave the rest unpainted
 tags: widescreen,rendering,background
 created: 2026-08-11

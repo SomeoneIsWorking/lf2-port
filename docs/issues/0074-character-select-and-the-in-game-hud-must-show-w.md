@@ -1,7 +1,7 @@
 ---
 id: 74
 title: Character select and the in-game HUD must show which device controls which character
-status: closed
+status: resolved
 symptom: The character-select panels and the in-match HUD do not say which device (keyboard / pad 1 / pad 2 ...) is driving which fighter; with drop-in coop and device mapping, a player cannot tell which slot is theirs
 tags: reported,feature,hud,input
 created: 2026-08-16

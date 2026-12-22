@@ -1,7 +1,7 @@
 ---
 id: 115
 title: Ship a release AppImage with GUI game-data discovery
-status: closed
+status: resolved
 symptom: A release AppImage launched without a terminal cannot explain where the user must place the required LF2 game files; it must find user-supplied data beside the AppImage and show an SDL dialog with the exact location when absent.
 tags: reported,release,appimage,startup,ux
 created: 2026-08-30

@@ -1,7 +1,7 @@
 ---
 id: 76
 title: Backgrounds jitter while scrolling
-status: closed
+status: resolved
 symptom: Stage background layers visibly jitter as the camera scrolls instead of moving stably with their authored parallax. The cause must be located in camera/parallax coordinates or renderer sampling; a magic offset, per-stage special case, or hiding the motion is not an acceptable fix.
 tags: reported,renderer,background,scrolling,parallax
 created: 2026-08-20

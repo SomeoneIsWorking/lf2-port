@@ -1,7 +1,7 @@
 ---
 id: 55
 title: The player's number tag is drawn without the widescreen centring offset, so it lags the fighter it names
-status: closed
+status: resolved
 symptom: reported with a screenshot. In a wide view the small player-number tag ('1') that should sit under a fighter is drawn to the LEFT of them, by what looks like the widescreen centring offset, and the gap appears once the fighter walks past where the 4:3 screen would have ended
 tags: reported,widescreen,rendering,hud
 created: 2026-08-11

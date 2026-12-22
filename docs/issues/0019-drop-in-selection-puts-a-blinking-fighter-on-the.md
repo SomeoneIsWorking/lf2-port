@@ -1,7 +1,7 @@
 ---
 id: 19
 title: Drop-in selection puts a blinking fighter on the stage; only the joiner's HUD should be live until they lock in
-status: closed
+status: resolved
 symptom: while a late joiner is choosing, their character is already standing in the match blinking, instead of the choice showing only in that player's HUD panel
 tags: reported,coop,drop-in,character-select,hud,rendering
 created: 2026-08-05

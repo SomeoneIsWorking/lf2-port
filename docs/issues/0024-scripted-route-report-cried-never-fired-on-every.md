@@ -1,7 +1,7 @@
 ---
 id: 24
 title: Scripted-route report cried NEVER FIRED on every run, including clean ones
-status: closed
+status: resolved
 symptom: every LF2_VIRTUAL_PAD run using the button@screen form ends with 'at least one scripted press NEVER FIRED', even when all three screens were reached and every press went down
 tags: reported,instrument,testing,virtual-pad
 created: 2026-08-06

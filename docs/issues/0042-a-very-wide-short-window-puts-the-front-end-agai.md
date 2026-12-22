@@ -1,7 +1,7 @@
 ---
 id: 42
 title: A very wide, short window puts the front end against the right with black beside it
-status: closed
+status: resolved
 symptom: at a window like 1710x370 the launcher screen is not centred: black fills the left third and the game's picture runs from there to the right edge. The fixed-794 screens are supposed to be centred in a wider composition
 tags: reported,rendering,widescreen,scaling,frontend
 created: 2026-08-11

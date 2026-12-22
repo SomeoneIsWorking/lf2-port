@@ -1,7 +1,7 @@
 ---
 id: 61
 title: Black-box debugging is banned: answer from the decompilation, not from probing the running game
-status: closed
+status: resolved
 tags: reported,workflow
 created: 2026-08-12
 updated: 2026-09-09

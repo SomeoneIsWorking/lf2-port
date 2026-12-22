@@ -1,7 +1,7 @@
 ---
 id: 26
 title: mouse_test says it drives the game into a match and never reaches one
-status: closed
+status: resolved
 symptom: the recorded mouse runtime scenario passes every assertion while the run stops at the post-load panel: no overlay, no match, and the 'sound effects (a match started)' check is satisfied by menu sounds
 tags: reported,testing,verification,mouse
 created: 2026-08-06

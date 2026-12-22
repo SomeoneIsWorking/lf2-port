@@ -1,7 +1,7 @@
 ---
 id: 71
 title: Bypass the initial menu and the loading screen
-status: closed
+status: resolved
 symptom: Every run boots to the front-end menu on frame 1, then the mode menu, then a long data load before gameplay. There is no way to jump straight into a match
 tags: reported,feature,startup
 created: 2026-08-16

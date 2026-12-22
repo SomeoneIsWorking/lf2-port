@@ -1,7 +1,7 @@
 ---
 id: 126
 title: Android quit leaves music playing
-status: closed
+status: resolved
 symptom: Choosing QUIT GAME on Android leaves LF2 music playing after the game is expected to close.
 tags: reported,android,audio,shutdown,ui
 created: 2026-08-31

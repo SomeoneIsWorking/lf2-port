@@ -1,7 +1,7 @@
 ---
 id: 105
 title: Pause gameplay while the global RmlUi document is open
-status: closed
+status: resolved
 symptom: The global RmlUi menu consumes input but the match continues updating behind it; opening the menu must freeze gameplay while the document continues to render.
 tags: reported,rmlui,pause
 created: 2026-08-24

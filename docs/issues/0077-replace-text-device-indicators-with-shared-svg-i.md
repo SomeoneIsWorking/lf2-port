@@ -1,7 +1,7 @@
 ---
 id: 77
 title: Replace text device indicators with shared SVG icons
-status: closed
+status: resolved
 symptom: Character-select and HUD device indicators still render K/P text instead of graphical keyboard/gamepad icons, and reusable port UI art needs a shared source of truth.
 tags: reported,ui,input,assets,svg
 created: 2026-08-20

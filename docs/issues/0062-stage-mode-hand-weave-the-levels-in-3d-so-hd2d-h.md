@@ -1,7 +1,7 @@
 ---
 id: 62
 title: Stage mode: hand-weave the levels in 3D so HD2D has real depth to light
-status: closed
+status: resolved
 symptom: Stage mode's levels are flat 2D layers, so the HD2D pass has nothing to light: the depth it needs is not in bg.dat and cannot be derived from it. The ask is per-stage 3D geometry, authored by hand, that the levels are woven into.
 tags: reported,renderer,hd2d,stage
 created: 2026-08-12

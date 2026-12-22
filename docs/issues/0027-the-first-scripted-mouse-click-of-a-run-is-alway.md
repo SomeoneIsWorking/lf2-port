@@ -1,7 +1,7 @@
 ---
 id: 27
 title: RETRACTED (was: the first scripted mouse click of a run is always swallowed) -- the click always worked; 'screens reached -- NONE' was misread
-status: closed
+status: resolved
 symptom: a run whose only click is on the launcher's game-start item reports 'screens reached -- NONE' -- which was misread as the click doing nothing; the game in fact starts, loads and rests on the mode menu, and the open question is why the post-load panel signal fires for a pad press but not for a click
 tags: reported,mouse,testing,input
 created: 2026-08-06

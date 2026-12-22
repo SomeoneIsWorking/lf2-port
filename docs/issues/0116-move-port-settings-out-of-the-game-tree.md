@@ -1,7 +1,7 @@
 ---
 id: 116
 title: Move port settings out of the game tree
-status: closed
+status: resolved
 symptom: The AppImage setup path must persist the selected LF2 tree, but config.c defaults lf2.cfg to the current working directory. That is the user-supplied game tree for the port and a read-only/transient location for packaged launches; persistent settings must use the platform user-data/config directory while LF2_CONFIG remains a developer override.
 tags: release,config,persistence,appimage
 created: 2026-08-30

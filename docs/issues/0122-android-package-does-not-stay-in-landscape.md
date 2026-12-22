@@ -1,7 +1,7 @@
 ---
 id: 122
 title: Android package does not stay in landscape
-status: closed
+status: resolved
 symptom: There is an existing sensorLandscape manifest declaration, but the installed APK was observed outside the intended landscape presentation.
 tags: reported,android,orientation,release
 created: 2026-08-31
