@@ -36,7 +36,10 @@ static void check_bitmap(Bitmap *bitmap)
 
 int main(int argc, char **argv)
 {
-    assert(argc == 2);
+    if (argc != 2) {
+        fprintf(stderr, "usage: test_gdi_bitmap <output.bmp>\n");
+        return 2;
+    }
     enum { BASE = 0x400000, RESOURCE = BASE + 0x100, DIB = BASE + 0x1000, SIZE = 52 };
     guest_memory_init();
     guest_memory_map(BASE, 0x2000);

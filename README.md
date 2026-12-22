@@ -12,8 +12,8 @@ has packages for Linux, macOS and Android. Play online by code, sprite filters,
 lighting and the controls are in the port menu (Escape, Start, or the pause
 button on a touch screen).
 
-Still open: Stage Mode has been shown only through Stage 1-1, the translation
-has not been compared step by step with a reference, the Android package has had
+Still open: Stage Mode has been shown only through Stage 1-5, nothing has been
+compared with the original game running on Windows, the Android package has had
 little use on real devices, and the macOS renderer has not been confirmed on a
 Mac. [Project state](docs/project-state.md) has the detail for each part.
 
@@ -49,8 +49,8 @@ canonical inventory.
 
 | State item | Capability | State |
 | --- | --- | --- |
-| S001 | Boot, menus, VS Mode, and Stage Mode with audio | partial — every mode runs through the JIT; Stage Mode shown through 1-1 |
-| S005 | Native overrides plus on-demand `x86port` JIT execution | partial — runs every mode; comparison with a reference pending |
+| S001 | Boot, menus, VS Mode, and Stage Mode with audio | partial — every mode runs through the JIT; Stage Mode shown through 1-5 |
+| S005 | Native overrides plus on-demand `x86port` JIT execution | partial — runs every mode and matches x86port's reference interpreter on x86-64; other hosts not compared |
 | S006 | Widescreen/ultrawide adds world coverage without stretching | verified |
 | S002, S007 | High-resolution pixel-art rendering, lighting, and cast shadows | verified |
 | S003 | Persistent remappable keyboard/controller actions | partial — physical-hardware gate pending |

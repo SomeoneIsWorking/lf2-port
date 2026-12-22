@@ -23,6 +23,7 @@ typedef struct GuestAllocation {
 } GuestAllocation;
 
 uint8_t *g_mem;
+uint32_t guest_code_low, guest_code_high;
 static X86pMem memory;
 static GuestAllocation *allocations;
 static int initialized;
@@ -178,6 +179,14 @@ int guest_memory_dump(FILE *file, uint32_t address, uint32_t size)
         size -= span;
     }
     return 1;
+}
+
+void guest_memory_mark_code(uint32_t address, uint32_t size)
+{
+    if (!size || size > UINT32_MAX - address) memory_failure("invalid code span", address, size);
+    const uint32_t end = address + size;
+    if (guest_code_high == 0 || address < guest_code_low) guest_code_low = address;
+    if (end > guest_code_high) guest_code_high = end;
 }
 
 void guest_memory_before_write(uint32_t address, size_t size)

@@ -18,6 +18,10 @@ void guest_memory_init(void);
 void guest_memory_shutdown(void);
 void guest_memory_map(uint32_t address, uint32_t size);
 void guest_memory_before_write(uint32_t address, size_t size);
+/* The program's executable bytes. The JIT keeps translations of them, so a host write that touches
+ * them has to drop those translations. */
+extern uint32_t guest_code_low, guest_code_high;
+void guest_memory_mark_code(uint32_t address, uint32_t size);
 /* Every mapped span, newest first; the order is the allocation order, the same on every run. */
 typedef void (*GuestSpanVisitor)(uint32_t address, uint32_t size, const uint8_t *host, void *context);
 void guest_memory_for_each_span(GuestSpanVisitor visit, void *context);
@@ -58,7 +62,8 @@ static inline uint8_t *guest_write_pointer(uint32_t address, size_t size)
     return host;
 #else
     if (size > UINT32_MAX - address) abort();
-    guest_journal_note_write(address, size);
+    if (address < guest_code_high && address + size > guest_code_low) guest_memory_before_write(address, size);
+    else guest_journal_note_write(address, size);
     return g_mem + address;
 #endif
 }

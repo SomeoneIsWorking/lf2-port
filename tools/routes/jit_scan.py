@@ -62,6 +62,18 @@ BRACKET = (
 )
 
 
+# Seven computer players join on team 1, one confirmation each after the count's own.
+TEAM = (
+    "south@modemenu+60", "south@charselect+58", "south@charselect+118", "south@charselect+178",
+    *(f"right@charselect+{frame}" for frame in range(400, 540, 20)),
+    *(f"south@charselect+{frame}" for frame in range(560, 800, 30)),
+    "up@overlay+99", "up@overlay+159", "south@overlay+219",
+)
+# Run right and attack for the rest of the run: the next wave waits for the player to walk on.
+ADVANCE = ("right@match+100/90", "right@match+108/90", "south@match+130/90", "south@match+145/90",
+           "east@match+160/180")
+
+
 def mode_route(mode: str, setup: tuple[str, ...]) -> dict[str, str]:
     return {
         "LF2_MODE": mode,
@@ -73,6 +85,9 @@ STATES: dict[str, dict[str, str]] = {
     "boot": {},
     "vs": mode_route("vs", ("south@modemenu+60",) + CHARSELECT),
     "stage": mode_route("stage", ("south@modemenu+60",) + CHARSELECT),
+    # F7, the game's own restore, keeps the team standing.
+    "stage_team": {"LF2_MODE": "stage", "LF2_VIRTUAL_PAD": ",".join(TEAM + ADVANCE),
+                   "LF2_KEY_SCRIPT": "76@match+50/60"},
     "championship1": mode_route("championship1", BRACKET),
     "championship2": mode_route("championship2", BRACKET),
     "battle": mode_route("battle", ("south@modemenu+60",) + CHARSELECT[:9] + BATTLE),

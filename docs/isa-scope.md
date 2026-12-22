@@ -121,13 +121,48 @@ flushes, and every scripted press fired:
 | --- | --- | --- | --- |
 | boot (idle mode menu) | 18,344,891 | 1,068 / 6,848 | modemenu |
 | stage | 95,841,746 | 4,175 / 21,570 | Stage 1-1 fight |
+| stage_team (25,000 frames) | 3,954,093,670 | 5,798 / 29,299 | Stages 1-1 to 1-5, with seven computer allies |
 | vs | 78,585,856 | 4,373 / 22,665 | match |
 | demo | 1,195,203,812 | 4,825 / 23,944 | six-AI demo match |
 | battle | 332,300,036 | 5,028 / 25,849 | army fight through to the Summary |
 | championship1 | 77,090,348 | 4,120 / 21,716 | first bout |
 | championship2 | 74,080,736 | 4,394 / 23,008 | first bout through to the Winner screen |
 
+A championship1 run of 9,000 frames loses its first bout and goes on to the Winner screen: the game
+decides the remaining bouts itself. `stage_team` refills with F7 and only runs right, so it ends
+alone at the right edge of 1-5.
+
 Battle and Championship are set up through the game's own steps, which scripted input anchors to
 by name (`SETUP_STEP` in `runtime/app/script.c`, from `fn_00432ab0`, `fn_00434ab0` and
 `fn_00438b40`). Two defaults matter to a route: "Shuffle the order?" opens on Yes, which shuffles
 and asks again, and both Fight! panels open on Reset Random, two rows below Fight!.
+
+## Reference comparison
+
+`tools/routes/oracle_test.py` plays the same scripted state twice, through the JIT and through
+x86port's reference interpreter (`lf2_oracle`), and requires the same guest-state digest at every
+tenth logic frame. Everything outside the CPU is the same object code, so a difference is an
+instruction executed differently. On x86port `a002518` (2026-12-22, x86-64, 3600 frames each):
+
+| State | Instructions compared | Result |
+| --- | --- | --- |
+| stage | 374,391,236 | same |
+| vs | 305,151,272 | same |
+| battle | 1,195,015,624 | same |
+| championship1 | 295,244,763 | same |
+| championship2 | 283,895,461 | same |
+| demo | 4,842,352,034 | same |
+| stage_team (5,000 frames) | 1,937,926,375 | same |
+
+`--fault N` gets one instruction wrong on purpose; all three tried were detected. In every state no
+instruction ran outside the executable's code section and that section never changed.
+
+Limits: the interpreter shares some semantic helpers with the JIT, and x86port's own tests are what
+check those against real hardware. A mistake in a shared helper, or in the port's Windows layer,
+looks the same on both sides. Nothing here compares with the original game under Windows or Wine.
+
+## Rewritten code
+
+The game does not rewrite its code in any state above. If native code writes into the code section,
+`guest_write_pointer` drops the translated blocks there; `test_jit_calls` rewrites a block twice and
+checks that the new code runs and its neighbour stays translated.

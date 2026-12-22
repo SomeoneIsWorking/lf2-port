@@ -69,6 +69,7 @@ void guest_load_image(const char *exe_path)
     }
     fclose(fh);
 
+    enum { SECTION_EXECUTES = 0x20000000 }; /* IMAGE_SCN_MEM_EXECUTE */
     const uint32_t pe = *(uint32_t *)(file + 0x3C);
     const uint16_t nsec = *(uint16_t *)(file + pe + 6);
     const uint16_t optsz = *(uint16_t *)(file + pe + 20);
@@ -95,6 +96,7 @@ void guest_load_image(const char *exe_path)
         memset(guest_write_pointer(base + rva, vsize), 0, vsize);
         memcpy(guest_write_pointer(base + rva, rsize < vsize ? rsize : vsize), file + roff,
                rsize < vsize ? rsize : vsize);
+        if ((*(uint32_t *)(s + 36) & SECTION_EXECUTES) != 0) guest_memory_mark_code(base + rva, vsize);
         if (base + rva + vsize > g_image_hi) g_image_hi = base + rva + vsize;
     }
     bind_imports(file, base, pe);

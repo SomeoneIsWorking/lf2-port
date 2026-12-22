@@ -103,12 +103,16 @@ long script_when(const char *spec, int *unresolved)
         const size_t n = strlen(screen_name(i));
         if (strncmp(spec, screen_name(i), n) != 0 || (spec[n] && spec[n] != '+')) continue;
         const char *rest = spec + n;
-        const long off = (*rest == '+') ? strtol(rest + 1, NULL, 10) : 0;
+        char *end = (char *)rest;
+        const long off = (*rest == '+') ? strtol(rest + 1, &end, 10) : 0;
+        const long period = (*end == '/') ? strtol(end + 1, NULL, 10) : 0;
         if (!screen_first[i]) {
             *unresolved = 1;
             return -1;
         }
-        return screen_first[i] - 1 + off;
+        const long first = screen_first[i] - 1 + off;
+        const long now = hostwin_frames();
+        return period > SCRIPT_HOLD_FRAMES && now > first ? first + (now - first) / period * period : first;
     }
     /* A screen name this build does not know can never resolve, and saying "not yet" about
      * it would hide it forever behind the same silence a missed screen hides behind. */

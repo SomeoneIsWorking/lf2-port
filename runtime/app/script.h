@@ -13,6 +13,8 @@
  *   LF2_KEY_SCRIPT     "<vk>:<frame>"      or  "<vk>@<screen>[+n]"          items split by ,
  *   LF2_CLICK_SCRIPT   "<x>,<y>:<frame>"   or  "<x>,<y>@<screen>[+n]"       items split by ;
  *
+ * `@<screen>+n/p` presses again every p frames for the rest of the run (p above the hold).
+ *
  * Why the screen form matters more than it looks: a frame number is exact and reproducible
  * WITHIN a run, but the frame a screen ARRIVES on is not -- it moves with the data load and
  * with how busy the machine is. Issue #18 went red three times for that and never once for a

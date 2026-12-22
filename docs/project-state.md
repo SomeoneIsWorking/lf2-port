@@ -137,7 +137,13 @@ Issue #128 records the exact discriminator and remaining conformance boundary.
 On x86port `a002518` the state scan (`docs/isa-scope.md`) runs boot and a match in all six
 modes (VS, Stage, both Championships, Battle, Demo) with zero refusals and zero cache flushes.
 
-Gap: re-establish the complete gameplay frontier and independent conformance.
+A 25,000-frame Stage run with seven allies goes from 1-1 to 1-5, also with zero refusals.
+The mode states give the same guest state as x86port's reference interpreter for 3,600 frames each,
+7.3 billion instructions in all (`tools/routes/oracle_test.py`). The pinned engine has no fallback:
+an instruction it cannot translate ends the run, so a finished run was all JIT.
+
+Gap: ARM64 and WebAssembly are not compared, and nothing is compared with the original game under
+Windows or Wine.
 
 ### S006 — Widescreen and ultrawide
 

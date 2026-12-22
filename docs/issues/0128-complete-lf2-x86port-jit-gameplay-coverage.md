@@ -82,7 +82,18 @@ x86port `a002518`, zero refusals; numbers in `docs/isa-scope.md`). Neither had a
 fault: the routes misread the setup screens. "Shuffle the order?" opens on Yes, which shuffles
 and asks again, so Attack alone repeats it forever, and both Fight! panels open on Reset Random.
 Scripted input now anchors to these steps by the screen word the game dispatches on.
-Still open: the oracle comparisons, fallback accounting, and invalidation proof.
+
+2026-12-22, the three parts then open:
+
+- Reference comparison: six modes, 3,600 frames each, no difference from x86port's interpreter
+  (`docs/isa-scope.md`, with its limits). Done on x86-64 only.
+- Invalidation: a native write to the code section did not drop its translated blocks on desktop.
+  `guest_write_pointer` now does so, and `test_jit_calls` failed before and passes after. The game
+  itself has not been seen to do this.
+- Fallback accounting: the pinned engine has no fallback, so there is nothing to count; a refusal
+  ends the run.
+
+Still open: the same comparison on ARM64 and WebAssembly, and one independent of x86port.
 
 ## Acceptance
 

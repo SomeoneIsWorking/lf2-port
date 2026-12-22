@@ -146,7 +146,9 @@ static void construct_global_sounds(void)
 static int run_main_loop(void)
 {
     main_loop_start();
-    const int log_state = lf2_environment_get(LF2_ENV_STATE_HASH) != NULL;
+    /* LF2_STATE_HASH=<n>: the digest of every nth frame, since each one reads all guest memory. */
+    const char *state_hash = lf2_environment_get(LF2_ENV_STATE_HASH);
+    const unsigned long hash_every = state_hash ? strtoul(state_hash, NULL, 10) : 0;
 #ifdef LF2_ONLINE
     const int rollback_check = lf2_environment_get(LF2_ENV_ROLLBACK_CHECK) != NULL;
 #endif
@@ -172,7 +174,7 @@ static int run_main_loop(void)
         const int ran = main_loop_advance();
         if (!ran) return 0;
 #endif
-        if (log_state) lf2_frame_state_log(logic_frame, hostwin_frames());
+        if (hash_every && logic_frame % hash_every == 0) lf2_frame_state_log(logic_frame, hostwin_frames());
     }
 }
 

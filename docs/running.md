@@ -103,9 +103,13 @@ performance for the affected region.
   select a CPU engine.
 - `LF2_WINDOW=hidden` is the tool mode: an unmapped window on the user's
   session. Combine it with `LF2_UNPACED` and `LF2_QUIT_AFTER=<frames>`.
-- `LF2_STATE_HASH` logs one `frame-state` line per logic frame with the logic
+- `LF2_STATE_HASH=<n>` logs one `frame-state` line every n logic frames with the logic
   and media digests (`runtime/netplay/frame_state.h`); two runs with the same
-  inputs must log identical lines.
+  inputs must log identical lines. 1 logs every frame and is slow in a large fight.
+- `LF2_VIRTUAL_PAD` entries may end in `/p` (`south@match+50/60`): press again every p frames.
+- `tools/routes/oracle_test.py --build-dir <dir> [state ...]` compares the JIT with x86port's
+  reference interpreter. Build it first with `cmake --build <dir> --target lf2_oracle`
+  (`docs/isa-scope.md`, Reference comparison).
 - The port menu's Play online page hosts a game, copies its code and pastes a friend's; Open games under it lists games to join
   (`runtime/ui/online_ui.cpp`). A friend's game takes the host's state, and both then play through
   the rollback engine, each logging a final state hash every 60 frames. Config `lobby_server <url>`

@@ -752,3 +752,18 @@ add_test(NAME shaders
          COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/build/build_shaders.py --check
          WORKING_DIRECTORY ${CMAKE_SOURCE_DIR})
 set_tests_properties(shaders PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
+
+# lf2_oracle: the product's own objects with x86port's reference interpreter behind the engine
+# interface. It is never built by default, packaged or selected at run time;
+# tools/routes/oracle_test.py compares its frames with the JIT's.
+if(NOT ANDROID AND NOT EMSCRIPTEN)
+    add_executable(lf2_oracle EXCLUDE_FROM_ALL tests/oracle/interpreter_engine.c $<TARGET_OBJECTS:lf2>
+        "${X86PORT_DIR}/src/x86port/exec.c"
+        "${X86PORT_DIR}/src/x86port/x87_exec.c"
+        "${X86PORT_DIR}/src/x86port/decode_cache.c")
+    target_include_directories(lf2_oracle PRIVATE runtime/cpu "${X86PORT_DIR}/src/x86port")
+    target_compile_options(lf2_oracle PRIVATE -O2)
+    get_target_property(LF2_LINKED lf2 LINK_LIBRARIES)
+    target_link_libraries(lf2_oracle PRIVATE ${LF2_LINKED})
+    set_target_properties(lf2_oracle PROPERTIES LINKER_LANGUAGE CXX)
+endif()
