@@ -140,6 +140,16 @@ physical-device evidence for touch/controller switching, orientation,
 audio/lifecycle correctness, loading, memory, sustained frame-time percentiles,
 and thermal behavior.
 
+Before making a `v*` tag, whose push starts publishing, run the full static check on a current build
+tree and tag only when it exits 0:
+
+```sh
+tidy_cache.py release . -p build/agent
+```
+
+It runs clang-tidy, with the slow analyzer checks that everyday runs leave out, over the sources
+changed since the last tag. `release.yml` runs no clang-tidy of its own.
+
 The release workflow builds an asset-free Linux AppImage, Apple Silicon `.app`
 ZIP, and signed Android APK from one `vMAJOR.MINOR.PATCH` tag. A tag push publishes
 the GitHub release, marked latest, only after all three package jobs pass and the publisher
