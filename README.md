@@ -1,9 +1,9 @@
-# Little Fighter 2 port (lf2-port)
+# Little Fighter 2
 
 <a href="https://recomplauncher.com/game/lf2-port"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
-**Little Fighter 2 v2.0a**, the 1999 freeware beat 'em up by Marti Wong and Starsky Wong, running
-natively on **Linux, macOS and Android**. It is the original game with a wider view, controllers,
+A port of **Little Fighter 2 v2.0a**, the 1999 freeware beat 'em up by Marti Wong and Starsky Wong, that
+runs natively on **Linux, macOS and Android**. It is the original game with a wider view, controllers,
 touch controls and online play added. You bring the original game files; the port contains none.
 
 **[Download the latest release](https://github.com/SomeoneIsWorking/lf2-port/releases/latest)**
