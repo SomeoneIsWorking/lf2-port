@@ -161,8 +161,7 @@ static void apply_window_mode(void)
     } else if (opt_fullscreen()) {
         SDL_SetWindowBordered(hw.window, false);
         SDL_SetWindowFullscreen(hw.window, true);
-    } else if (strcmp(mode, "fullscreen") != 0 && strcmp(mode, "windowed") != 0 &&
-               strcmp(mode, "hidden") != 0) {
+    } else if (strcmp(mode, "fullscreen") != 0 && strcmp(mode, "windowed") != 0 && strcmp(mode, "hidden") != 0) {
         lf2_log_writef(LF2_LOG_INFO, "win32",
                        "LF2_WINDOW: unknown mode \"%s\" "
                        "(windowed, borderless, fullscreen, hidden)\n",
