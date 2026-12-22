@@ -42,7 +42,7 @@ APPIMAGE_UPDATE_URL = (
     "https://github.com/AppImageCommunity/AppImageUpdate/releases/download/"
     "2.0.0-alpha-1-20251018/AppImageUpdate-x86_64.AppImage"
 )
-LAUNCHER_MANIFEST = ROOT / "packaging" / "recomplauncher.json"
+LAUNCHER_MANIFEST = ROOT / "recomplauncher.json"
 APP_ID = "io.github.SomeoneIsWorking.lf2-port"
 UPDATE_INFORMATION = (
     "gh-releases-zsync|SomeoneIsWorking|lf2-port|latest|"

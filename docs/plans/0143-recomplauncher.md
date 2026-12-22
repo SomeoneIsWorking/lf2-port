@@ -11,7 +11,7 @@ properly, in the next release. The launcher's guide owns the format: `docs/ADD-S
 
 ## Design
 
-- `packaging/recomplauncher.json` ships at the AppImage root and beside the `.app` in the macOS ZIP.
+- `recomplauncher.json` is at the top of the repository, where Quiver Launcher reads it, and ships at the AppImage root and beside the `.app` in the macOS ZIP.
   The player's copy is one required input: the original installer, a ZIP or the game's folder. The
   known-good installer is the `LF2_v2.0a.exe` that `bootstrap.py` downloads from lf2.net (29,586,263
   bytes, CRC32 `49034b12`, computed from that file).

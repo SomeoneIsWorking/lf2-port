@@ -127,7 +127,8 @@ jobs:
       - name: Zip the bundle
         run: |
           mkdir build/release/zip
-          mv build/release/LF2-Port.app packaging/recomplauncher.json build/release/zip/
+          mv build/release/LF2-Port.app build/release/zip/
+          cp recomplauncher.json build/release/zip/
           ditto -c -k --sequesterRsrc build/release/zip build/release/LF2-Port-macos-arm64.zip
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
