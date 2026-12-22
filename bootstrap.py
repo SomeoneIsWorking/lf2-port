@@ -56,7 +56,7 @@ PORT_ASSET_FILES = (
     Path("sets/devices/keyboard.svg"),
     Path("sets/devices/gamepad.svg"),
 )
-PORT_ASSETS_REVISION = "e34f49fae18c1abc573d149700acc2245e805615"
+PORT_ASSETS_REVISION = "c477e3eaa4514135fc34ee372bd3c771789ab848"
 SUBMODULE_INPUTS = (
     Path("third_party/RmlUi/CMakeLists.txt"),
     Path("third_party/lucent/CMakeLists.txt"),

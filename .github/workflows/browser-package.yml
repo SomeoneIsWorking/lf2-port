@@ -53,7 +53,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: SomeoneIsWorking/port-assets
-          ref: e34f49fae18c1abc573d149700acc2245e805615
+          ref: c477e3eaa4514135fc34ee372bd3c771789ab848
           path: vendor/shared/port-assets
           fetch-depth: 1
           submodules: recursive
