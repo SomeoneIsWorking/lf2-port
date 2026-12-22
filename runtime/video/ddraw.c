@@ -391,7 +391,7 @@ static void hud_device_labels(const Surface *s)
         const int dev = device_for_player(i);
         if (dev < 0) continue; /* a computer, or nobody claimed it */
         const int off = hud_offset_x(s->w, (i >> 2) * 54 + 54);
-        device_icon_draw(s, (i & 3) * 198 + off + 2, (i >> 2) * 54 + 2, dev);
+        device_icon_draw(s, (i & 3) * 198 + off - 1, (i >> 2) * 54 - 1, dev);
     }
 }
 

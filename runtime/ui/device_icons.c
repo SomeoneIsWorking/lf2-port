@@ -55,7 +55,7 @@ static SDL_Surface *native_icon_surface(DeviceAsset asset, float scale)
     if (key != native_scale_x100) native_icons_reset(key);
     if (!native_icons[asset] && !native_failed[asset]) {
         /* Follow the renderer's existing high-resolution text path: rasterise at the final
-         * output footprint, while the quad stays 18 composition pixels. The host-tile sampler
+         * output footprint, while the quad stays DEVICE_ICON_SIZE composition pixels. The host-tile sampler
          * preserves the SVG's coverage when fractional scaling needs a small resample.
          * Re-rasterise when a resize changes scale. */
         int pixels = (int)((float)DEVICE_ICON_SIZE * scale + 0.5f);

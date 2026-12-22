@@ -511,6 +511,7 @@ function(lf2_embed_bytes symbol src output_list)
         message(FATAL_ERROR "required asset ${src} is missing -- the binary cannot be built "
                             "without it")
     endif()
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${src}")
     file(READ "${src}" hex HEX)
     string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," body "${hex}")
     string(REGEX REPLACE "((0x[0-9a-f][0-9a-f],){16})" "\\1\n" body "${body}")
@@ -531,7 +532,6 @@ lf2_embed_bytes(lf2_font_choice ${CMAKE_SOURCE_DIR}/assets/fonts/LF2Menu-Choice.
 lf2_embed_bytes(lf2_font_title ${CMAKE_SOURCE_DIR}/assets/fonts/LF2Menu-Title.ttf LF2_FONT_SOURCES)
 lf2_embed_bytes(lf2_font_fallback ${CMAKE_SOURCE_DIR}/assets/fonts/DejaVuSans.ttf LF2_FONT_SOURCES)
 # The port menu's style sheet, embedded like the faces.
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/runtime/ui/menu.rcss)
 lf2_embed_bytes(lf2_menu_rcss ${CMAKE_SOURCE_DIR}/runtime/ui/menu.rcss LF2_FONT_SOURCES)
 target_sources(lf2 PRIVATE ${LF2_FONT_SOURCES})
 
