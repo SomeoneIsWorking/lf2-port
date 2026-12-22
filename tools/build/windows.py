@@ -26,7 +26,7 @@ PROGRAM = "LF2-Port.exe"
 LIBRARIES = ("zlib", "SDL3", "SDL3_image", "freetype", "SDL3_ttf", "openssl", "bzip2", "ffmpeg")
 # The tests that judge the repository rather than the program; the Linux tree runs them.
 REPOSITORY_TESTS = ("source_policy", "structure", "clang_format", "clang_tidy", "bootstrap", "appimage_tool",
-                    "android_tool", "release_packages", "shaders")
+                    "android_tool", "game_identity", "release_packages", "shaders")
 PREFIX_DEFINITION = "-DCMAKE_PREFIX_PATH="
 
 

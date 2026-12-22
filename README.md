@@ -29,6 +29,12 @@ touch controls and online play added. You bring the original game files; the por
 1. **Get the original game.** The port needs Little Fighter 2 **v2.0a**: the installer
    `LF2_v2.0a.exe`, free from [lf2.net](https://www.lf2.net), a .zip of the game, or the folder it
    was installed to. Other versions do not work.
+
+   | Accepted file | Size | CRC32 |
+   | --- | --- | --- |
+   | `LF2_v2.0a.exe`, the installer | 29,586,263 bytes | `49034b12` |
+   | `lf2.exe`, the game itself (in its folder or in a .zip) | 3,424,256 bytes | `937da83c` |
+
 2. **Download the port** for your system from the
    [latest release](https://github.com/SomeoneIsWorking/lf2-port/releases/latest), or let
    [RecompLauncher](https://recomplauncher.com/game/lf2-port) install it.

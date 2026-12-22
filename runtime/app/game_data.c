@@ -1,4 +1,5 @@
 #include "game_data.h"
+#include "game_identity.h"
 
 #include <errno.h>
 #include <libgen.h>
@@ -9,13 +10,6 @@
 #include <strings.h>
 #include <sys/stat.h>
 #include <unistd.h>
-
-#ifndef LF2_EXPECTED_EXE_SIZE
-#define LF2_EXPECTED_EXE_SIZE 3424256u
-#endif
-#ifndef LF2_EXPECTED_EXE_CRC32
-#define LF2_EXPECTED_EXE_CRC32 0x937da83cu
-#endif
 
 /* Absolute, with '/' between names on every system. */
 static char *canonical_path(const char *path, char output[GAME_DATA_PATH_CAPACITY])

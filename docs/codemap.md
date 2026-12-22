@@ -36,7 +36,7 @@ CPU-migration prerequisite.
 | Subsystem | Responsibility | Current/target location | Entry point or boundary | Deep doc |
 | --- | --- | --- | --- | --- |
 | Product composition | Compose game-file resolution, host subsystems, native entry, and the one gameplay executor | `runtime/app/` | `main.c`, `port_entry.c` (startup), `main_loop.{c,h}` (the game's main loop, one logic frame per advance), `guest_calls.{c,h}` (calls into guest code and imports) | `docs/migration.md` |
-| Game-file identity and activation | Resolve installer/EXE/tree/ZIP inputs, validate exact LF2 identity and complete data, persist accepted root | `runtime/app/` | `game_data.c`, `game_selection.cpp`, `installer_extract.cpp` | `docs/running.md` |
+| Game-file identity and activation | Resolve installer/EXE/tree/ZIP inputs, validate exact LF2 identity and complete data, persist accepted root | `runtime/app/` | `game_identity.h` (the accepted files), `game_data.c`, `game_selection.cpp`, `installer_extract.cpp` | `docs/running.md` |
 | Typed configuration | Own defaults, validation, load/save, settings schema, and the only process-environment read boundary | `runtime/app/` | `config.c`, `options.c`, `environment.c`, `environment_keys.inc` | `AGENTS.md` |
 | OS user-data placement | Compose LF2-specific filenames below Lucent's portable user-data root | `runtime/app/` and Lucent platform support | `user_paths.cpp` | `AGENTS.md` |
 | Native startup | Bypass guest PE entry/WinMain and run verified bounded initialization before normal guest execution | `runtime/app/`, `runtime/overrides/` | `port_entry.c`, `startup_init.c`, `startup_frontend.c`, `startup_world.c`, `boot_guest.c` | `external/lf2-decomp/docs/re-frontier.md` |
