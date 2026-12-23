@@ -153,6 +153,19 @@ def verify_minimum_system(files: list[Path]) -> None:
     print(f"macos: {len(files)} files run on macOS {MINIMUM_SYSTEM}")
 
 
+def is_program(path: Path) -> bool:
+    with path.open("rb") as source:
+        return source.read(4) == b"\xcf\xfa\xed\xfe"
+
+
+def verify_code_folders(contents: Path) -> None:
+    """codesign keeps the signature of any other file there in extended attributes, which most unpackers lose."""
+    wrong = [str(path.relative_to(contents)) for folder in ("MacOS", "Frameworks")
+             for path in sorted((contents / folder).rglob("*")) if path.is_file() and not is_program(path)]
+    if wrong:
+        refuse("files that are not programs belong in Contents/Resources: " + ", ".join(wrong))
+
+
 def verify_no_game_files(bundle: Path) -> None:
     forbidden = {"lf2.exe", "lf2_v2.0a.exe", "data.txt"}
     scanned = 0
@@ -188,7 +201,7 @@ def stage(binary: Path, output: Path, product: argparse.Namespace) -> None:
     shutil.copy2(binary, executable)
     executable.chmod(0o755)
     (contents / "Info.plist").write_bytes(info_plist(product.version))
-    shutil.copytree(ROOT / "stages", macos / "stages")
+    shutil.copytree(ROOT / "stages", resources / "stages")
     write_licences(binary.parent, resources / "licenses")
     staged = copy_closure(executable, frameworks)
     rewrite(executable, staged, executable=True)
@@ -196,6 +209,7 @@ def stage(binary: Path, output: Path, product: argparse.Namespace) -> None:
         rewrite(library, staged, executable=False)
     verify_minimum_system([executable, *sorted(frameworks.glob("*.dylib"))])
     verify_product(executable, product)
+    verify_code_folders(contents)
     run(["codesign", "--force", "--deep", "--sign", "-", str(output)])
     run(["codesign", "--verify", "--deep", str(output)])
     verify_no_game_files(output)

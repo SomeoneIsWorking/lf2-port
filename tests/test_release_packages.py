@@ -37,6 +37,22 @@ def refused(operation, expected: str) -> None:
         raise AssertionError(f"accepted release input that should be refused: {expected}")
 
 
+def test_macos_code_folders(work: Path) -> None:
+    contents = work / "Contents"
+    for name in ("MacOS/lf2", "Frameworks/libSDL3.0.dylib"):
+        (contents / name).parent.mkdir(parents=True)
+        (contents / name).write_bytes(b"\xcf\xfa\xed\xfe\x0c\x00\x00\x01")
+    MACOS.verify_code_folders(contents)
+    (contents / "MacOS/stages").mkdir()
+    (contents / "MacOS/stages/README.md").write_text("text", encoding="utf-8")
+    try:
+        MACOS.verify_code_folders(contents)
+    except SystemExit as error:
+        assert "MacOS/stages/README.md" in str(error)
+    else:
+        raise AssertionError("accepted a text file among the app's programs")
+
+
 def test_macos_minimum() -> None:
     current = "      cmd LC_BUILD_VERSION\n  cmdsize 32\n platform 1\n    minos 15.0\n      sdk 15.5\n"
     older = "      cmd LC_VERSION_MIN_MACOSX\n  cmdsize 16\n  version 10.13\n      sdk 10.15\n"
@@ -109,6 +125,7 @@ def main() -> int:
     dist.mkdir(parents=True)
     try:
         test_product(build)
+        test_macos_code_folders(build)
         expected = MANIFEST.expected_names("0.1.10")
         for name in expected:
             (dist / name).write_bytes(name.encode("ascii"))
