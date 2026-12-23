@@ -83,5 +83,7 @@ def write_licences(build: Path, folder: Path, newline: str = "\n") -> None:
     if not list(folder.glob("ffmpeg*")):
         raise SystemExit(f"{prefix} holds no FFmpeg licence")
     shutil.copyfile(ROOT / "third_party" / "RmlUi" / "LICENSE.txt", folder / "RmlUi-LICENSE.txt")
+    shutil.copyfile(ROOT / "third_party" / "self-update" / "third_party" / "monocypher" / "LICENCE.md",
+                    folder / "Monocypher-LICENSE.txt")
     for path in sorted((ROOT / "assets" / "fonts").glob("*LICENSE*")):
         shutil.copyfile(path, folder / f"font-{path.stem}.txt")

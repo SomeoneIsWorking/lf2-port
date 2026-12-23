@@ -14,6 +14,7 @@ import tarfile
 import urllib.request
 from pathlib import Path
 
+from product_version import add_product_options, verify_product
 from target_libraries import write_licences
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -22,7 +23,6 @@ DEFAULT_WORK = ROOT / "build" / "appimage"
 LINUXDEPLOY_SHA256 = "c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d"
 APPIMAGETOOL_SHA256 = "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0"
 APPIMAGE_RUNTIME_SHA256 = "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d"
-APPIMAGE_UPDATE_SHA256 = "52a58d7edf49eecf62b9d04e574406509cf58f204f0616b72724df03b1f3d37e"
 # Older patchelf (linuxdeploy's own 0.15, distribution packages) writes libraries the loader crashes on.
 PATCHELF_SHA256 = "a6818fef80128fb354423234ecacdcca3e993913d774e5d8346bc63f70fed4cf"
 PATCHELF_URL = "https://github.com/NixOS/patchelf/releases/download/0.19.1/patchelf-0.19.1-x86_64.tar.gz"
@@ -39,17 +39,16 @@ APPIMAGETOOL_URL = (
 APPIMAGE_RUNTIME_URL = (
     "https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64"
 )
-APPIMAGE_UPDATE_URL = (
-    "https://github.com/AppImageCommunity/AppImageUpdate/releases/download/"
-    "2.0.0-alpha-1-20251018/AppImageUpdate-x86_64.AppImage"
-)
+# Ubuntu's, whose static OpenSSL the build image links.
+SYSTEM_OPENSSL_LICENCE = Path("/usr/share/doc/libssl-dev/copyright")
 LAUNCHER_MANIFEST = ROOT / "recomplauncher.json"
 APP_ID = "io.github.SomeoneIsWorking.lf2-port"
+# For AppImageUpdate, AppImageLauncher and the copies up to 0.6.1, which bundle the first; the port itself reads
+# the signed list (third_party/self-update).
 UPDATE_INFORMATION = (
     "gh-releases-zsync|SomeoneIsWorking|lf2-port|latest|"
     "LF2-Port*x86_64.AppImage.zsync"
 )
-UPDATER_RELATIVE_PATH = Path("usr/libexec/lf2/AppImageUpdate-x86_64.AppImage")
 
 
 def refuse(message: str) -> None:
@@ -142,7 +141,10 @@ def stage(build_dir: Path, appdir: Path) -> None:
         env=environment,
         check=True,
     )
-    write_licences(build_dir, appdir / "usr/share/doc/lf2-port/licenses")
+    licences = appdir / "usr/share/doc/lf2-port/licenses"
+    write_licences(build_dir, licences)
+    if SYSTEM_OPENSSL_LICENCE.is_file():
+        shutil.copyfile(SYSTEM_OPENSSL_LICENCE, licences / "openssl-LICENSE.txt")
     verify_install_tree(appdir)
 
 
@@ -159,23 +161,15 @@ def verified_tool(path: Path, expected: str, name: str) -> Path:
     return path.resolve()
 
 
-def bundle_updater(appdir: Path, source: Path) -> Path:
-    source = verified_tool(source, APPIMAGE_UPDATE_SHA256, "AppImageUpdate")
-    destination = appdir / UPDATER_RELATIVE_PATH
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(source, destination)
-    destination.chmod(destination.stat().st_mode | 0o111)
-    return destination
-
-
 def sidecar_path(appimage: Path) -> Path:
     return appimage.with_name(appimage.name + ".zsync")
 
 
-def verify_update_payload(root: Path) -> None:
-    updater = root / UPDATER_RELATIVE_PATH
-    if not updater.is_file() or not os.access(updater, os.X_OK):
-        refuse(f"packaged AppImage updater is missing or not executable: {updater}")
+def verify_no_openssl(appdir: Path) -> None:
+    """A bundled OpenSSL would take the place of the one the system's libcurl needs, which may be newer."""
+    held = [path.name for path in appdir.rglob("lib*") if path.name.startswith(("libssl", "libcrypto"))]
+    if held:
+        refuse("the package bundles " + ", ".join(sorted(held)) + "; build with --appimage")
 
 
 def fetch_tool(path: Path, url: str, expected: str, name: str) -> None:
@@ -237,7 +231,7 @@ def patchelf_binary(archive: Path) -> Path:
     return binary
 
 
-def verify_artifact(appimage: Path, extraction_root: Path) -> None:
+def verify_artifact(appimage: Path, extraction_root: Path, product: argparse.Namespace) -> None:
     scoped_clean(extraction_root)
     extraction_root.mkdir(parents=True)
     environment = dict(os.environ)
@@ -254,13 +248,14 @@ def verify_artifact(appimage: Path, extraction_root: Path) -> None:
         refuse(f"{appimage} did not extract a squashfs-root for final artifact verification")
     verify_no_game_content(extracted)
     verify_glibc_floor(extracted)
-    verify_update_payload(extracted)
+    verify_no_openssl(extracted)
+    verify_product(extracted / "usr/bin/lf2", product)
     if (extracted / LAUNCHER_MANIFEST.name).read_bytes() != LAUNCHER_MANIFEST.read_bytes():
         refuse(f"the AppImage does not carry {LAUNCHER_MANIFEST.name}")
 
 
 def build_appimage(appdir: Path, linuxdeploy: Path, appimagetool: Path, runtime: Path,
-                   updater: Path, patchelf: Path, output: Path, version: str,
+                   patchelf: Path, output: Path, product: argparse.Namespace,
                    extraction_root: Path) -> None:
     if platform.system() != "Linux":
         refuse("AppImage packaging is supported only on Linux")
@@ -269,7 +264,6 @@ def build_appimage(appdir: Path, linuxdeploy: Path, appimagetool: Path, runtime:
     linuxdeploy = verified_tool(linuxdeploy, LINUXDEPLOY_SHA256, "linuxdeploy")
     appimagetool = verified_tool(appimagetool, APPIMAGETOOL_SHA256, "appimagetool")
     runtime = verified_tool(runtime, APPIMAGE_RUNTIME_SHA256, "AppImage runtime")
-    bundle_updater(appdir, updater)
     output.parent.mkdir(parents=True, exist_ok=True)
     if output.exists():
         output.unlink()
@@ -282,7 +276,7 @@ def build_appimage(appdir: Path, linuxdeploy: Path, appimagetool: Path, runtime:
         {
             "APPIMAGE_EXTRACT_AND_RUN": "1",
             "ARCH": "x86_64",
-            "VERSION": version,
+            "VERSION": product.version,
             "PATCHELF": str(patchelf_binary(patchelf)),
         }
     )
@@ -314,7 +308,7 @@ def build_appimage(appdir: Path, linuxdeploy: Path, appimagetool: Path, runtime:
         refuse(f"appimagetool reported success but did not create {output}")
     if not sidecar.is_file() or sidecar.stat().st_size == 0:
         refuse(f"appimagetool did not create the required update sidecar {sidecar}")
-    verify_artifact(output, extraction_root)
+    verify_artifact(output, extraction_root, product)
     print(
         f"appimage: wrote {output} ({output.stat().st_size} bytes)\n"
         f"appimage: wrote {sidecar} ({sidecar.stat().st_size} bytes)"
@@ -331,13 +325,11 @@ def main() -> int:
                         default=ROOT / "build/tools/appimagetool-x86_64.AppImage")
     parser.add_argument("--runtime", type=Path,
                         default=ROOT / "build/tools/runtime-x86_64")
-    parser.add_argument("--updater", type=Path,
-                        default=ROOT / "build/tools/AppImageUpdate-x86_64.AppImage")
     parser.add_argument("--patchelf", type=Path,
                         default=ROOT / "build/tools/patchelf-0.19.1-x86_64.tar.gz")
     parser.add_argument("--output", type=Path,
                         default=ROOT / "build/release/LF2-Port-x86_64.AppImage")
-    parser.add_argument("--version", default="dev")
+    add_product_options(parser)
     parser.add_argument("--fetch-tools", action="store_true")
     parser.add_argument("--stage-only", action="store_true")
     args = parser.parse_args()
@@ -350,11 +342,10 @@ def main() -> int:
             fetch_tool(args.linuxdeploy.resolve(), LINUXDEPLOY_URL, LINUXDEPLOY_SHA256, "linuxdeploy")
             fetch_tool(args.appimagetool.resolve(), APPIMAGETOOL_URL, APPIMAGETOOL_SHA256, "appimagetool")
             fetch_tool(args.runtime.resolve(), APPIMAGE_RUNTIME_URL, APPIMAGE_RUNTIME_SHA256, "AppImage runtime")
-            fetch_tool(args.updater.resolve(), APPIMAGE_UPDATE_URL, APPIMAGE_UPDATE_SHA256, "AppImageUpdate")
             fetch_tool(args.patchelf.resolve(), PATCHELF_URL, PATCHELF_SHA256, "patchelf")
         build_appimage(appdir, args.linuxdeploy.resolve(), args.appimagetool.resolve(),
-                       args.runtime.resolve(), args.updater.resolve(), args.patchelf.resolve(),
-                       args.output.resolve(), args.version,
+                       args.runtime.resolve(), args.patchelf.resolve(),
+                       args.output.resolve(), args,
                        args.work_dir.resolve() / "extracted-artifact")
     return 0
 

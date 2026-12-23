@@ -11,6 +11,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from product_version import add_product_options, verify_product
 from target_libraries import write_licences
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -113,7 +114,7 @@ def rewrite(target: Path, replacements: dict[str, str], *, executable: bool) -> 
         run(["install_name_tool", "-add_rpath", "@loader_path", str(target)])
 
 
-def info_plist() -> bytes:
+def info_plist(product_version: str) -> bytes:
     return plistlib.dumps(
         {
             "CFBundleName": BUNDLE_NAME,
@@ -121,8 +122,8 @@ def info_plist() -> bytes:
             "CFBundleIdentifier": BUNDLE_ID,
             "CFBundleExecutable": "lf2",
             "CFBundlePackageType": "APPL",
-            "CFBundleShortVersionString": os.environ.get("LF2_VERSION", "0.1.0"),
-            "CFBundleVersion": os.environ.get("LF2_VERSION", "0.1.0"),
+            "CFBundleShortVersionString": product_version,
+            "CFBundleVersion": product_version,
             "LSMinimumSystemVersion": MINIMUM_SYSTEM,
             "NSHighResolutionCapable": True,
             "NSDesktopFolderUsageDescription": "LF2 needs to read the game installation you choose.",
@@ -170,7 +171,7 @@ def verify_no_game_files(bundle: Path) -> None:
         refuse("bundle contains original game material: " + ", ".join(failures))
 
 
-def stage(binary: Path, output: Path) -> None:
+def stage(binary: Path, output: Path, product: argparse.Namespace) -> None:
     platform_system = os.uname().sysname
     if platform_system != "Darwin":
         refuse(f"macOS packaging requires Darwin, found {platform_system}")
@@ -186,7 +187,7 @@ def stage(binary: Path, output: Path) -> None:
     executable = macos / "lf2"
     shutil.copy2(binary, executable)
     executable.chmod(0o755)
-    (contents / "Info.plist").write_bytes(info_plist())
+    (contents / "Info.plist").write_bytes(info_plist(product.version))
     shutil.copytree(ROOT / "stages", macos / "stages")
     write_licences(binary.parent, resources / "licenses")
     staged = copy_closure(executable, frameworks)
@@ -194,6 +195,7 @@ def stage(binary: Path, output: Path) -> None:
     for library in sorted(frameworks.glob("*.dylib")):
         rewrite(library, staged, executable=False)
     verify_minimum_system([executable, *sorted(frameworks.glob("*.dylib"))])
+    verify_product(executable, product)
     run(["codesign", "--force", "--deep", "--sign", "-", str(output)])
     run(["codesign", "--verify", "--deep", str(output)])
     verify_no_game_files(output)
@@ -203,8 +205,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path, default=ROOT / "build/macos/lf2")
     parser.add_argument("--output", type=Path, default=ROOT / "build/release/LF2-Port.app")
+    add_product_options(parser)
     args = parser.parse_args()
-    stage(args.binary, args.output)
+    stage(args.binary, args.output, args)
     print(f"macos: created {args.output}")
     return 0
 

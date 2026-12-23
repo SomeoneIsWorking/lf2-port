@@ -194,6 +194,7 @@ class BootstrapCheckoutTest(unittest.TestCase):
     ) -> None:
         rmlui = self.root / "third_party" / "RmlUi"
         lucent = self.root / "third_party" / "lucent"
+        self_update = self.root / "third_party" / "self-update"
 
         def update(
             command: list[str], **kwargs: object
@@ -207,6 +208,8 @@ class BootstrapCheckoutTest(unittest.TestCase):
             (rmlui / "CMakeLists.txt").touch()
             lucent.mkdir(parents=True)
             (lucent / "CMakeLists.txt").touch()
+            self_update.mkdir(parents=True)
+            (self_update / "CMakeLists.txt").touch()
             return subprocess.CompletedProcess(command, 0)
 
         with mock.patch.object(bootstrap.subprocess, "run", side_effect=update) as run:

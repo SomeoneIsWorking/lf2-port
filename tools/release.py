@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""Make a release: a draft and its tag, then its packages checked, signed and published.
+
+    uv run --frozen python tools/release.py cut 0.7.0 --notes-file NOTES.md
+    uv run --frozen python tools/release.py check 0.7.0
+
+`cut` makes the draft with its notes and pushes the tag; the workflow the tag starts adds the packages. `check`
+waits for it, checks the packages, signs the list the updater asks for, publishes, and updates the packages of the
+release before it from the public page, on Linux and under Wine.
+
+The release is made and published from here, by the user: GitHub mails every watcher about one its workflow account
+makes, and the signing key is on no other computer.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import shutil
+import subprocess
+import sys
+import time
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "build"))
+from product_version import verify_product, version_argument  # noqa: E402
+from release_manifest import expected_names  # noqa: E402
+from windows import PROGRAM  # noqa: E402
+
+REPOSITORY = "SomeoneIsWorking/lf2-port"
+WORKFLOW = "release.yml"
+SIGNING = ROOT / "third_party" / "self-update" / "tools" / "release_signing.py"
+SUMS = "SHA256SUMS.txt"
+SIGNED_LIST = ("self-update.json", "self-update.json.minisig")
+UPDATED_BY_THE_PORT = {
+    "linux-x86_64": "LF2-Port-x86_64.AppImage",
+    "windows-x86_64": "LF2-Port-windows-x86_64.zip",
+    "macos-arm64": "LF2-Port-macos-arm64.zip",
+}
+
+
+def refuse(message: str) -> None:
+    raise SystemExit(f"release: {message}")
+
+
+def run(*command: str) -> None:
+    print("release:", " ".join(command), flush=True)
+    subprocess.run(command, cwd=ROOT, check=True)
+
+
+def output(*command: str) -> str:
+    return subprocess.run(command, cwd=ROOT, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def releases() -> dict[str, bool]:
+    """Every release's tag, newest first, and whether it is a draft."""
+    listed = json.loads(output("gh", "release", "list", "--repo", REPOSITORY, "--json", "tagName,isDraft"))
+    return {release["tagName"]: release["isDraft"] for release in listed}
+
+
+def cut(version: str, notes: Path) -> None:
+    tag = f"v{version}"
+    if not notes.is_file() or not notes.read_text(encoding="utf-8").strip():
+        refuse(f"{notes} holds no release notes")
+    if tag in releases():
+        refuse(f"GitHub already has a release for {tag}")
+    run("git", "fetch", "--quiet", "origin", "main")
+    if output("git", "status", "--porcelain") or output("git", "branch", "--show-current") != "main":
+        refuse("releases are cut from a clean main")
+    if output("git", "rev-parse", "HEAD") != output("git", "rev-parse", "origin/main"):
+        refuse("push main first")
+    # The workflow the tag starts fails without the draft.
+    run("gh", "release", "create", tag, "--repo", REPOSITORY, "--draft", "--title", f"Little Fighter 2 {tag}",
+        "--notes-file", str(notes.resolve()))
+    run("git", "tag", tag)
+    run("git", "push", "--quiet", "origin", tag)
+
+
+def wait_for_packages(tag: str) -> None:
+    while True:
+        listed = json.loads(output("gh", "run", "list", "--repo", REPOSITORY, "--workflow", WORKFLOW, "--branch", tag,
+                                   "--limit", "1", "--json", "databaseId,status,conclusion"))
+        if listed and listed[0]["status"] == "completed":
+            if listed[0]["conclusion"] != "success":
+                refuse(f"run {listed[0]['databaseId']} ended: {listed[0]['conclusion']}")
+            return
+        time.sleep(30)
+
+
+def check_sums(folder: Path, version: str) -> None:
+    listed = {}
+    for line in (folder / SUMS).read_text(encoding="utf-8").splitlines():
+        digest, name = line.split("  ", 1)
+        listed[name] = digest
+    present = {path.name for path in folder.iterdir()} - {SUMS, *SIGNED_LIST}
+    if set(listed) != present or present != expected_names(version):
+        refuse(f"{SUMS} lists {sorted(listed)}, and the release has {sorted(present)}")
+    for name, digest in listed.items():
+        with (folder / name).open("rb") as content:
+            if hashlib.file_digest(content, "sha256").hexdigest() != digest:
+                refuse(f"{name} does not match {SUMS}")
+
+
+def check_programs(folder: Path, packages: Path, version: str) -> None:
+    """Every package the port replaces takes the release keys and knows its version."""
+    wanted = argparse.Namespace(version=version, release=True, test_key="")
+    appimage = packages / UPDATED_BY_THE_PORT["linux-x86_64"]
+    appimage.chmod(0o755)
+    subprocess.run([str(appimage), "--appimage-extract", "usr/bin/lf2"], cwd=folder, check=True,
+                   stdout=subprocess.DEVNULL)
+    verify_product(folder / "squashfs-root/usr/bin/lf2", wanted)
+    for system, inside in (("windows-x86_64", PROGRAM), ("macos-arm64", "LF2-Port.app/Contents/MacOS/lf2")):
+        with zipfile.ZipFile(packages / UPDATED_BY_THE_PORT[system]) as archive:
+            verify_product(Path(archive.extract(inside, folder / system)), wanted)
+
+
+def sign(version: str, packages: Path) -> None:
+    """Only packages this tag's run built, says GitHub's attestation, get the signature."""
+    commit = output("git", "rev-list", "-n1", f"v{version}")
+    run(sys.executable, str(SIGNING), "sign", str(packages), "--repository", REPOSITORY, "--product", "LF2-Port",
+        "--version", version, "--commit", commit, "--workflow", f".github/workflows/{WORKFLOW}",
+        *(f"{system}={name}" for system, name in UPDATED_BY_THE_PORT.items()))
+    run("gh", "release", "upload", f"v{version}", *(str(packages / name) for name in SIGNED_LIST), "--repo", REPOSITORY,
+        "--clobber")
+
+
+def update_the_previous(version: str, folder: Path) -> None:
+    """Players' copies of the release before update themselves to this one."""
+    previous = next((tag for tag, draft in releases().items() if not draft and tag != f"v{version}"), None)
+    if previous is None:
+        return
+    old = folder / "previous"
+    run("gh", "release", "download", previous, "--repo", REPOSITORY, "--dir", str(old))
+    if not (old / SIGNED_LIST[0]).is_file():
+        print(f"release: {previous} cannot update itself with a signed list; try the update with a package of this "
+              "source built with --release and a lower --version (tools/update_check.py --live)")
+        return
+    for system in ("linux", "windows"):
+        package = old / UPDATED_BY_THE_PORT[f"{system}-x86_64"]
+        run(sys.executable, str(ROOT / "tools/update_check.py"), system, "--old",
+            f"{previous.removeprefix('v')}={package}", "--live", version)
+
+
+def check(version: str) -> None:
+    tag = f"v{version}"
+    wait_for_packages(tag)
+    folder = ROOT / "build" / "release-check"
+    if folder.exists():
+        shutil.rmtree(folder)
+    packages = folder / "packages"
+    packages.mkdir(parents=True)
+    run("gh", "release", "download", tag, "--repo", REPOSITORY, "--dir", str(packages))
+    check_sums(packages, version)
+    check_programs(folder, packages, version)
+    sign(version, packages)
+    if releases()[tag]:
+        run("gh", "release", "edit", tag, "--repo", REPOSITORY, "--draft=false", "--latest")
+    print(f"release: {tag} is public; its packages match their sums and are signed")
+    update_the_previous(version, folder)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("step", choices=("cut", "check"))
+    parser.add_argument("version", type=version_argument)
+    parser.add_argument("--notes-file", type=Path, help="what players read; cut needs it")
+    options = parser.parse_args()
+    if options.step == "check":
+        check(options.version)
+    elif options.notes_file is None:
+        parser.error("cut needs --notes-file")
+    else:
+        cut(options.version, options.notes_file)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

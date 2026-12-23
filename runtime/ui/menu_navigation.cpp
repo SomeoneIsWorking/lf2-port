@@ -9,7 +9,7 @@
 namespace lf2::ui {
 namespace {
 
-constexpr std::array<MenuPage, 9> PAGES = {{
+constexpr std::array<MenuPage, 10> PAGES = {{
     {"menu", "", "Menu", "freeze"},
     {"settings", "menu", "Settings", "dennis"},
     {"display", "settings", "Display", "henry"},
@@ -19,6 +19,7 @@ constexpr std::array<MenuPage, 9> PAGES = {{
     {"cheats", "menu", "Cheats", "louis"},
     {"online", "menu", "Play online", "john"},
     {"lobbies", "online", "Open games", "deep"},
+    {"updates", "menu", "Updates", "rudolf"},
 }};
 
 using Row = std::vector<Rml::Element *>;

@@ -60,6 +60,7 @@ PORT_ASSETS_REVISION = "c477e3eaa4514135fc34ee372bd3c771789ab848"
 SUBMODULE_INPUTS = (
     Path("third_party/RmlUi/CMakeLists.txt"),
     Path("third_party/lucent/CMakeLists.txt"),
+    Path("third_party/self-update/CMakeLists.txt"),
 )
 
 

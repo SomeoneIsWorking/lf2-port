@@ -16,3 +16,6 @@
 [submodule "third_party/symbol-constants"]
 	path = third_party/symbol-constants
 	url = https://github.com/SomeoneIsWorking/symbol-constants.git
+[submodule "third_party/self-update"]
+	path = third_party/self-update
+	url = https://github.com/SomeoneIsWorking/self-update.git

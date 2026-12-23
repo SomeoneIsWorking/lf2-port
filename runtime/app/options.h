@@ -77,6 +77,10 @@ const char *opt_nostr_relays(void);
 int opt_online_listed(void);
 void opt_set_online_listed(int on);
 
+/* Whether the port looks for a newer version by itself, at most once a day. Asking by hand always works. */
+int opt_update_check(void);
+void opt_set_update_check(int on);
+
 #ifdef __cplusplus
 }
 #endif

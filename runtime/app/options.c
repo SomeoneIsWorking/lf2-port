@@ -171,3 +171,14 @@ void opt_set_online_listed(int on)
 {
     (void)config_set("online_listed", on ? "on" : "off");
 }
+
+int opt_update_check(void)
+{
+    const char *configured = config_get("update_check");
+    return !configured || strcmp(configured, "off") != 0;
+}
+
+void opt_set_update_check(int on)
+{
+    (void)config_set("update_check", on ? "on" : "off");
+}

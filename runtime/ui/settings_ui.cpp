@@ -27,6 +27,7 @@
 #include "rmlui_input.h"
 #include "rmlui_lifecycle.h"
 #include "rmlui_system.h"
+#include "update.h"
 
 extern "C" {
 #include "config.h"
@@ -38,11 +39,13 @@ extern "C" {
 #include "keyboard.h"
 #include "options.h"
 #include "sprite_presets.h"
-#include "update.h"
 }
 
 #ifdef LF2_ONLINE
 #include "online_ui.h"
+#endif
+#ifdef LF2_SELF_UPDATE
+#include "update_ui.h"
 #endif
 
 #include <algorithm>
@@ -86,6 +89,9 @@ static long g_render_frames;
 static int g_metrics_reported;
 #ifdef LF2_ONLINE
 static lf2::ui::OnlinePage g_online;
+#endif
+#ifdef LF2_SELF_UPDATE
+static lf2::ui::UpdatePage g_update;
 #endif
 
 /* The menu document writes ids, settings and help as text; a value of any other type reads empty. */
@@ -316,7 +322,7 @@ static void model_load(void)
     M.touch_controls = opt_touch_controls() != 0;
     M.in_match = pause_menu_in_match() != 0;
     M.can_drop = pause_menu_can_drop() != 0;
-    M.updates = update_supported() != 0;
+    M.updates = update_by_system() != 0;
 #ifdef __ANDROID__
     M.quit_supported = false;
 #else
@@ -519,6 +525,9 @@ int rmlui_init(SDL_Renderer *r, SDL_Window *w)
 #ifdef LF2_ONLINE
     g_online.bind(ctor);
 #endif
+#ifdef LF2_SELF_UPDATE
+    g_update.bind(ctor);
+#endif
     ctor.Bind("light_angle", &M.light_angle);
     ctor.Bind("light_height", &M.light_height);
     ctor.Bind("light_pct", &M.light_pct);
@@ -706,8 +715,8 @@ void rmlui_render(void)
     if (M.local_play != local_play) {
         M.local_play = local_play;
         data_model().DirtyVariable("local_play");
-        /* A session that starts under the menu takes the cheats away with the page they are on. */
-        if (!local_play && M.page == "cheats") show_page("menu");
+        /* A session that starts under the menu takes the cheats and the updates away with the page they are on. */
+        if (!local_play && (M.page == "cheats" || M.page == "updates")) show_page("menu");
     }
     /* The context follows the render output, so the panel stays centred however the window
      * is sized or resized. */
@@ -731,6 +740,9 @@ void rmlui_render(void)
     if (!rmlui_lifecycle_frame_continues(&g_lifecycle, frame)) return;
 #ifdef LF2_ONLINE
     if (g_doc) g_online.update(data_model(), *g_doc, M.page);
+#endif
+#ifdef LF2_SELF_UPDATE
+    g_update.update(data_model(), M.page);
 #endif
     const bool sprites = std::string{g_navigation.page().id} == "sprites";
     set_variable(M.previewing, sprites && g_render->sprite_preview().draw(M.chain, scale), "previewing");

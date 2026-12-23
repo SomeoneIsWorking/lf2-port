@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import importlib.util
 import shutil
@@ -24,6 +25,7 @@ sys.path.insert(0, str(ROOT / "tools/build"))
 CONTEXT = load("lf2_release_context", ROOT / "tools/build/release_context.py")
 MANIFEST = load("lf2_release_manifest", ROOT / "tools/build/release_manifest.py")
 MACOS = load("lf2_macos", ROOT / "tools/build/macos.py")
+PRODUCT = load("lf2_product", ROOT / "tools/build/product_version.py")
 
 
 def refused(operation, expected: str) -> None:
@@ -42,6 +44,25 @@ def test_macos_minimum() -> None:
     assert MACOS.needed_system(older) == "10.13"
     assert MACOS.needed_system("cmd LC_RPATH\n") is None
     assert MACOS.version("15.0") > MACOS.version(MACOS.MINIMUM_SYSTEM) > MACOS.version("10.13")
+
+
+def test_product(folder: Path) -> None:
+    """A build folder that remembers a test's key or version makes a package that is refused."""
+    assert all(key in (ROOT / "CMakeLists.txt").read_text(encoding="utf-8") for key in PRODUCT.KEYS)
+    release = argparse.Namespace(version="0.7.0", release=True, test_key="")
+    assert "-ULF2_UPDATE_KEYS" in PRODUCT.product_definitions(release)
+    good = b"\0".join([b"0.7.0", *(key.encode() for key in PRODUCT.KEYS), PRODUCT.RELEASE_MARK, b""])
+    program = folder / "program"
+    program.write_bytes(good)
+    PRODUCT.verify_product(program, release)
+    for damaged in (good.replace(b"0.7.0", b"1.0.0"), good.replace(PRODUCT.KEYS[1].encode(), b"RWtest"),
+                    good.replace(PRODUCT.RELEASE_MARK, b"developer build")):
+        program.write_bytes(damaged)
+        try:
+            PRODUCT.verify_product(program, release)
+        except SystemExit:
+            continue
+        raise AssertionError("a package of another version, key or kind was accepted")
 
 
 def main() -> int:
@@ -87,6 +108,7 @@ def main() -> int:
     output = build / "release_assets"
     dist.mkdir(parents=True)
     try:
+        test_product(build)
         expected = MANIFEST.expected_names("0.1.10")
         for name in expected:
             (dist / name).write_bytes(name.encode("ascii"))

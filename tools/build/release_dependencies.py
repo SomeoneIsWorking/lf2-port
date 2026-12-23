@@ -106,6 +106,13 @@ DEPENDENCIES = (
             "-DFT_DISABLE_BROTLI=ON",
         ),
     ),
+    # Lucent's log messages: Ubuntu 22.04's C++ library has no std::format.
+    Dependency(
+        "fmt",
+        "https://github.com/fmtlib/fmt.git",
+        "208219daff58f2a7438f6931cc2ddc358acf33ef",
+        ("-DBUILD_SHARED_LIBS=OFF", "-DFMT_DOC=OFF", "-DFMT_TEST=OFF"),
+    ),
 )
 
 
@@ -146,7 +153,8 @@ def checkout(dependency: Dependency, sources: Path) -> Path:
     return target
 
 
-def build(dependency: Dependency, source: Path, builds: Path, prefix: Path, environment: dict[str, str]) -> None:
+def build(dependency: Dependency, source: Path, builds: Path, prefix: Path, environment: dict[str, str],
+          jobs: int) -> None:
     build_directory = builds / dependency.name
     subprocess.run(
         [
@@ -167,7 +175,7 @@ def build(dependency: Dependency, source: Path, builds: Path, prefix: Path, envi
         check=True,
     )
     subprocess.run(
-        ["cmake", "--build", str(build_directory), "--parallel", str(os.cpu_count() or 1)],
+        ["cmake", "--build", str(build_directory), "--parallel", str(jobs)],
         cwd=ROOT,
         env=environment,
         check=True,
@@ -178,6 +186,7 @@ def build(dependency: Dependency, source: Path, builds: Path, prefix: Path, envi
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--work-dir", type=Path, default=DEFAULT_WORK)
+    parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
     args = parser.parse_args()
     if platform.system() != "Linux" or platform.machine() not in {"x86_64", "AMD64"}:
         refuse("the AppImage dependency stack currently supports Linux x86_64 only")
@@ -209,7 +218,7 @@ def main() -> int:
     )
     for dependency in DEPENDENCIES:
         source = checkout(dependency, sources)
-        build(dependency, source, builds, prefix, environment)
+        build(dependency, source, builds, prefix, environment, args.jobs)
     stamp.write_text(pins)
     print(f"release dependencies: installed pinned SDL and FreeType stack in {prefix}")
     return 0

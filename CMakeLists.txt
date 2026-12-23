@@ -39,6 +39,21 @@ else()
     message(FATAL_ERROR "third_party/lucent is missing -- run `git submodule update --init --recursive`")
 endif()
 
+# The port replaces itself where no app store does: LF2_SELF_UPDATE.
+if(NOT ANDROID AND NOT EMSCRIPTEN)
+    if(NOT EXISTS "${CMAKE_SOURCE_DIR}/third_party/self-update/CMakeLists.txt")
+        message(FATAL_ERROR "third_party/self-update is missing -- run `git submodule update --init --recursive`")
+    endif()
+    add_subdirectory(third_party/self-update EXCLUDE_FROM_ALL)
+endif()
+set(LF2_VERSION "0.0.0" CACHE STRING "The version this build says it is, MAJOR.MINOR.PATCH")
+# The working key and the spare one. A test signs with a key of its own.
+set(LF2_UPDATE_KEYS
+    "RWS9IahuJdQqEJiAVfZfeBJ288p/2Kl+WLvYAkmyciH7UmO0+1jgGh+k"
+    "RWRUMmTkVqeU/RO1kexGEzp9Y6kOMaMnF3NPM4CuSrw4d+wXVCQYAXEk"
+    CACHE STRING "Public minisign keys whose signature a new version may carry")
+option(LF2_RELEASE_BUILD "This is a package of the project's releases, which may replace itself" OFF)
+
 # lf2_symbols.h: every guest address, structure size and field offset, made from the decomp's maps.
 if(NOT EXISTS "${CMAKE_SOURCE_DIR}/third_party/symbol-constants/cmake/symbol_constants.cmake"
    OR NOT EXISTS "${CMAKE_SOURCE_DIR}/external/lf2-decomp/config/images.toml")
@@ -123,7 +138,6 @@ set(LF2_NATIVE_RUNTIME_SOURCES
     runtime/app/guest_calls.c
     runtime/app/main_loop.c
     runtime/app/port_entry.c
-    runtime/app/update.c
     runtime/app/launcher.c
     runtime/platform/window_policy.c
     runtime/input/gamepad.c
@@ -291,6 +305,19 @@ find_package(ZLIB REQUIRED)
 find_package(BZip2 REQUIRED)
 target_link_libraries(lf2 PRIVATE SDL3::SDL3 lf2_symbols lf2_environment lf2_diagnostics lucent::zip ZLIB::ZLIB BZip2::BZip2
                                   $<$<BOOL:${LF2_M}>:${LF2_M}>)
+if(TARGET self_update::self_update)
+    target_sources(lf2 PRIVATE runtime/app/update.cpp runtime/ui/update_ui.cpp)
+    target_link_libraries(lf2 PRIVATE self_update::self_update)
+    target_compile_definitions(lf2 PRIVATE LF2_SELF_UPDATE=1)
+    list(JOIN LF2_UPDATE_KEYS "\", \"" LF2_UPDATE_KEY_LIST)
+    set(LF2_UPDATE_DEFINITIONS "LF2_VERSION=\"${LF2_VERSION}\"" "LF2_UPDATE_KEYS=\"${LF2_UPDATE_KEY_LIST}\"")
+    if(LF2_RELEASE_BUILD)
+        list(APPEND LF2_UPDATE_DEFINITIONS LF2_RELEASE_BUILD)
+    endif()
+    set_source_files_properties(runtime/app/update.cpp PROPERTIES COMPILE_DEFINITIONS "${LF2_UPDATE_DEFINITIONS}")
+else()
+    target_sources(lf2 PRIVATE runtime/app/update_elsewhere.c)
+endif()
 if(TARGET lucent::online)
     target_sources(lf2 PRIVATE runtime/netplay/online_session.cpp runtime/netplay/packet.c
                                runtime/netplay/host_state.cpp runtime/netplay/start_state.cpp

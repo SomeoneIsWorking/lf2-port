@@ -18,6 +18,8 @@ int user_paths_bring_settings(char *error, size_t error_capacity);
 int user_paths_import_directory(char *output, size_t capacity, char *error, size_t error_capacity);
 /* The port's own copy of the game, for a launcher that keeps everything in one folder. */
 int user_paths_game_directory(char *output, size_t capacity, char *error, size_t error_capacity);
+/* The directory itself, which exists after this. */
+int user_paths_data_directory(char *output, size_t capacity, char *error, size_t error_capacity);
 /* Files of this process's own, which nothing keeps once the process is gone. */
 int user_paths_scratch_directory(char *output, size_t capacity, char *error, size_t error_capacity);
 

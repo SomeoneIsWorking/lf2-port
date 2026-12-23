@@ -11,13 +11,13 @@ on:
         required: false
         default: ''
       publish:
-        description: 'Publish the collected artifacts as a GitHub release'
+        description: 'Add the packages to the draft release of this tag'
         required: false
         type: boolean
         default: false
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.workflow }}-${{ github.ref }}
@@ -36,6 +36,9 @@ jobs:
       tag: ${{ steps.context.outputs.tag }}
       version: ${{ steps.context.outputs.version }}
       release: ${{ steps.context.outputs.release }}
+      product: >-
+        --version ${{ steps.context.outputs.version }}
+        ${{ steps.context.outputs.release == 'true' && '--release' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -83,13 +86,51 @@ jobs:
         run: >-
           uv run --frozen python tools/build/appimage_container.py --engine docker
           --output build/release/LF2-Port-x86_64.AppImage
-          --version "${{ needs.release-context.outputs.version }}"
+          ${{ needs.release-context.outputs.product }}
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: lf2-linux-appimage
           path: |
             build/release/LF2-Port-x86_64.AppImage
             build/release/LF2-Port-x86_64.AppImage.zsync
+
+  windows-package:
+    name: Windows package (x86-64)
+    needs: release-context
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      PORT_ASSETS_DIR: ${{ github.workspace }}/build/deps/port-assets
+      PRODUCT: ${{ needs.release-context.outputs.product }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          submodules: true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: SomeoneIsWorking/port-assets
+          ref: c477e3eaa4514135fc34ee372bd3c771789ab848
+          path: build/deps/port-assets
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          version: ${{ env.UV_VERSION }}
+      - name: Install Ninja
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y ninja-build
+      - name: Cross-build the program
+        run: uv run --frozen python tools/build/windows.py --target lf2 $PRODUCT
+      - name: Pack the ZIP
+        run: uv run --frozen python tools/build/windows_package.py $PRODUCT
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: lf2-windows-package
+          path: build/release/LF2-Port-windows-x86_64.zip
 
   macos-app:
     name: macOS app (Apple Silicon)
@@ -98,7 +139,7 @@ jobs:
     timeout-minutes: 60
     env:
       PORT_ASSETS_DIR: ${{ github.workspace }}/build/deps/port-assets
-      LF2_VERSION: ${{ needs.release-context.outputs.version }}
+      PRODUCT: ${{ needs.release-context.outputs.product }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -121,9 +162,9 @@ jobs:
       - name: Install native dependencies
         run: brew install ninja
       - name: Build native release binary
-        run: CC=clang CXX=clang++ uv run --frozen python tools/build/build.py --build-dir build/macos
+        run: CC=clang CXX=clang++ uv run --frozen python tools/build/build.py --build-dir build/macos $PRODUCT
       - name: Stage and verify the .app
-        run: uv run --frozen python tools/build/macos.py --binary build/macos/lf2
+        run: uv run --frozen python tools/build/macos.py --binary build/macos/lf2 $PRODUCT
       - name: Zip the bundle
         run: |
           mkdir build/release/zip
@@ -204,11 +245,15 @@ jobs:
           path: build/release/*.apk
 
   publish:
-    name: Publish GitHub release
+    name: Add the packages to the draft release
     if: needs.release-context.outputs.release == 'true'
-    needs: [release-context, linux-appimage, macos-app, android-apk]
+    needs: [release-context, linux-appimage, windows-package, macos-app, android-apk]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -227,15 +272,19 @@ jobs:
           uv run --frozen python tools/build/release_manifest.py
           --dist dist --output release_assets
           --version "${{ needs.release-context.outputs.version }}"
-      - name: Create or update GitHub release
+      # tools/release.py signs only what GitHub says was built here, from the tag.
+      - name: Attest that this run built the packages
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            release_assets/*.AppImage
+            release_assets/*.zip
+            release_assets/*.apk
+      # The draft is made, checked, signed and published on the maintainer's computer.
+      - name: Upload to the existing draft
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.release-context.outputs.tag }}
         run: |
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" release_assets/* --clobber
-          else
-            gh release create "$RELEASE_TAG" release_assets/* --latest \
-              --title "Little Fighter 2 $RELEASE_TAG" \
-              --notes "Bring your own Little Fighter 2 v2.0a files; the port asks for them the first time it starts."
-          fi
+          test "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" = true
+          gh release upload "$RELEASE_TAG" release_assets/* --clobber

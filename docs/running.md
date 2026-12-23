@@ -147,22 +147,34 @@ tidy_cache.py release . -p build/agent
 It runs clang-tidy, with the slow analyzer checks that everyday runs leave out, over the sources
 changed since the last tag. `release.yml` runs no clang-tidy of its own.
 
-The release workflow builds an asset-free Linux AppImage, Apple Silicon `.app`
-ZIP, and signed Android APK from one `vMAJOR.MINOR.PATCH` tag. A tag push publishes
-the GitHub release, marked latest, only after all three package jobs pass and the publisher
-checks the exact package set and checksums. The AppImage catalog (appimage.github.io)
-tests only the latest full release, never a prerelease.
-
-The Windows package is made on the developer's machine, not by the workflow. Once the tag's release is out,
-from a clean checkout of exactly that tag:
+Then make the release, with its notes for players in a file:
 
 ```sh
-python3 tools/build/windows.py --test
-python3 tools/build/windows_package.py
-python3 tools/build/windows_package.py --publish vMAJOR.MINOR.PATCH
+uv run --frozen python tools/release.py cut MAJOR.MINOR.PATCH --notes-file NOTES.md
+uv run --frozen python tools/release.py check MAJOR.MINOR.PATCH
 ```
 
-adds `LF2-Port-windows-x86_64.zip` to the release and its line to `SHA256SUMS.txt`. The tests run under Wine.
+`cut` makes a draft and pushes the tag. The workflow the tag starts builds the asset-free Linux AppImage, Windows ZIP,
+Apple Silicon `.app` ZIP and signed Android APK, checks the exact package set, attests that it built them, and adds
+them to the draft; it fails when there is no draft. `check` waits for it, checks the sums, the version and the updater's
+keys inside the packages, signs the list the port's updater asks for (`self-update.json`, with the key in
+`~/.config/port-signing`), publishes, and updates the packages of the release before it from the public page, on Linux
+and under Wine. The AppImage catalog (appimage.github.io) tests only the latest full release, never a prerelease.
+
+The `.zsync` file and the package names stay as they are: the AppImages up to 0.6.1 and the Android app find a new
+version by them.
+
+To try an update before anything is released, build two versions with a test key and let the older one replace itself:
+
+```sh
+key=$(python3 third_party/self-update/tools/local_release.py key build/update-keys working)
+uv run --frozen python tools/build/appimage_container.py --release --version 1.0.0 --test-key "$key" --output build/release/old/LF2-Port-x86_64.AppImage
+uv run --frozen python tools/build/appimage_container.py --release --version 1.1.0 --test-key "$key" --output build/release/new/LF2-Port-x86_64.AppImage
+uv run --frozen python tools/update_check.py linux --keys build/update-keys --old 1.0.0=build/release/old/LF2-Port-x86_64.AppImage --new 1.1.0=build/release/new/LF2-Port-x86_64.AppImage
+```
+
+`tools/build/windows.py` and `tools/build/windows_package.py` take the same three options, and `update_check.py windows`
+runs under Wine. `tools/build/windows.py --test` runs the port's tests there.
 
 The AppImage is built in the shared Ubuntu 22.04 image (submodule `third_party/ubuntu-build-image`)
 by `uv run --frozen python tools/build/appimage_container.py`, locally under podman and in
@@ -173,7 +185,7 @@ finds) and a static FreeType, then `build.py` and `appimage.py` run as on the ho
 the way the catalog does, start it with no arguments, a fresh `HOME` and no game files
 under Xvfb in Ubuntu 22.04: the setup window must be visible to
 `xdotool search --onlyvisible --name .` within 30 seconds. A manual dispatch on `main` is a
-package smoke build and does not publish. To repair a tag's publication, dispatch
+package smoke build and uploads nothing. To fill a tag's draft again, dispatch
 the workflow **at that same tag ref** with `publish=true`; the workflow rejects
 a requested tag that differs from its source ref. Branch smoke packages use
 the unpublishable `0.0.0` version. Update LF2's entry in the

@@ -19,6 +19,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from product_version import add_product_options, product_definitions
 from source_dependencies import DependencyError, resolve_runtime_dependencies
 from target_libraries import provision
 
@@ -70,6 +71,11 @@ def main() -> int:
         action="store_true",
         help="replace only build/deps runtime checkouts with clean pinned clones",
     )
+    parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
+    parser.add_argument("--appimage", action="store_true",
+                        help="for the package built in the Ubuntu 22.04 image: OpenSSL is held in the program, as the "
+                             "system's own is loaded beside it, and fmt stands in for the missing std::format")
+    add_product_options(parser)
     args = parser.parse_args()
     build = args.build_dir.resolve()
 
@@ -109,7 +115,7 @@ def main() -> int:
         f"x86port={dependencies['x86port']} jit-common={dependencies['jit-common']}"
     )
 
-    jobs = os.cpu_count() or 1
+    jobs = args.jobs
     if sys.platform == "darwin":
         definitions, prefix = provision("macos", jobs)
         definitions.append(f"-DOPENSSL_ROOT_DIR={prefix}")
@@ -132,6 +138,9 @@ def main() -> int:
             f"-DX86PORT_JITCOMMON_DIR={dependencies['jit-common']}",
             f"-DLF2_FFMPEG_ROOT={prefix}",
             *definitions,
+            f"-DOPENSSL_USE_STATIC_LIBS={'ON' if args.appimage else 'OFF'}",
+            f"-DLUCENT_FORMAT_BACKEND={'fmt' if args.appimage else 'auto'}",
+            *product_definitions(args),
         ],
         cwd=ROOT,
         check=True,

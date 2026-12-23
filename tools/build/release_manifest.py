@@ -13,6 +13,7 @@ def expected_names(version: str) -> set[str]:
     return {
         "LF2-Port-x86_64.AppImage",
         "LF2-Port-x86_64.AppImage.zsync",
+        "LF2-Port-windows-x86_64.zip",
         "LF2-Port-macos-arm64.zip",
         f"LF2-Port-{version}-android-arm64-release.apk",
     }

@@ -110,6 +110,7 @@ arrow { display: block; flex: 0 0 34dp; line-height: 32dp; text-align: center; c
 .section { margin-top: 8dp; }
 
 .note, .status { display: block; padding: 7dp 10dp; margin-bottom: 4dp; color: #95bdff; font-size: 13dp; }
+.lines { white-space: pre-line; line-height: 17dp; }
 .status { text-align: center; background-color: #000000; color: #ffffff; font-size: 14dp; }
 
 input.range { flex: 1 1 0; min-width: 0; height: 32dp; margin-left: 12dp; focus: none; tab-index: none; }

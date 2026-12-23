@@ -56,19 +56,17 @@ def main() -> int:
         "gh-releases-zsync|SomeoneIsWorking|lf2-port|latest|"
         "LF2-Port*x86_64.AppImage.zsync"
     )
-    updater = appdir / APPIMAGE.UPDATER_RELATIVE_PATH
-    updater.parent.mkdir(parents=True)
-    updater.write_bytes(b"\x7fELF-updater")
-    updater.chmod(0o755)
-    APPIMAGE.verify_update_payload(appdir)
-    updater.chmod(0o644)
+    library = appdir / "usr" / "lib" / "libssl.so.3"
+    library.parent.mkdir(parents=True)
+    library.write_bytes(b"\x7fELF")
     try:
-        APPIMAGE.verify_update_payload(appdir)
+        APPIMAGE.verify_no_openssl(appdir)
     except SystemExit as error:
-        assert "not executable" in str(error)
+        assert "libssl.so.3" in str(error)
     else:
-        raise AssertionError("non-executable AppImage updater was accepted")
-    updater.chmod(0o755)
+        raise AssertionError("a bundled OpenSSL was accepted")
+    library.unlink()
+    APPIMAGE.verify_no_openssl(appdir)
 
     original = appdir / "usr" / "share" / "LF2_v2.0a.exe"
     original.parent.mkdir(parents=True)

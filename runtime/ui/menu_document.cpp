@@ -9,6 +9,9 @@ extern "C" {
 #ifdef LF2_ONLINE
 #include "online_ui.h"
 #endif
+#ifdef LF2_SELF_UPDATE
+#include "update_ui.h"
+#endif
 
 #include <cstddef>
 
@@ -62,7 +65,11 @@ std::string first_page()
 #ifdef LF2_ONLINE
     rows += menu_open_choice("Play online", "online", {}, "Host a game, or join a friend's.");
 #endif
+#ifdef LF2_SELF_UPDATE
+    rows += UpdatePage::opener();
+#else
     rows += menu_choice("Check for updates", "check-updates", "update", "updates", "Look for a newer version.");
+#endif
     rows += menu_choice("Quit game", "quit-game", "quit", "quit_supported", "Close Little Fighter 2.");
     return rows;
 }
@@ -224,6 +231,9 @@ std::string menu_document()
                 menu_pane("cheats", cheats_page());
 #ifdef LF2_ONLINE
     document += OnlinePage::markup();
+#endif
+#ifdef LF2_SELF_UPDATE
+    document += UpdatePage::markup();
 #endif
     document += "</columns><div class=\"help short-help\" data-if=\"help != ''\">{{help}}</div></sheet>" + hints() +
                 "</body></rml>";

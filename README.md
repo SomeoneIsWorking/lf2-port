@@ -38,6 +38,7 @@ touch controls and online play added. You bring the original game files; the por
 - **Sprite looks.** Seven presets, from the original pixels to smooth or outlined, with a preview.
 - **A menu in the game's own look** (Escape, or Start on a controller) for display, lighting,
   sprites, controls, cheats and online play. Every key and button can be changed there.
+- **Updates itself.** The menu says when a new version is out, and installs it when you choose to.
 - **Sharp text, full screen and borderless windows.** Alt+Enter switches full screen.
 
 ## Start playing

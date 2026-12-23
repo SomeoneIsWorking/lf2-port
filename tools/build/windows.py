@@ -18,6 +18,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from product_version import add_product_options, product_definitions
 from source_dependencies import DependencyError, resolve_runtime_dependencies
 from target_libraries import provision
 
@@ -29,7 +30,7 @@ REPOSITORY_TESTS = ("source_policy", "structure", "clang_format", "clang_tidy", 
                     "android_tool", "game_identity", "release_packages", "shaders")
 
 
-def configure(build: Path, jobs: int) -> Path:
+def configure(build: Path, jobs: int, product: list[str]) -> Path:
     """Configure the tree and return the library prefix it links."""
     try:
         runtime = resolve_runtime_dependencies(ROOT)
@@ -45,7 +46,7 @@ def configure(build: Path, jobs: int) -> Path:
                     f"-DLF2_FFMPEG_ROOT={prefix}",
                     f"-DOPENSSL_ROOT_DIR={prefix}",
                     f"-DX86PORT_DIR={runtime['x86port']}",
-                    f"-DX86PORT_JITCOMMON_DIR={runtime['jit-common']}"],
+                    f"-DX86PORT_JITCOMMON_DIR={runtime['jit-common']}", *product],
                    cwd=ROOT, check=True)
     return prefix
 
@@ -83,9 +84,10 @@ def main() -> int:
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
     parser.add_argument("--target", action="append", default=[], help="build only this target (repeatable)")
     parser.add_argument("--test", action="store_true", help="run the port's tests under Wine")
+    add_product_options(parser)
     args = parser.parse_args()
     build = args.build_dir.resolve()
-    configure(build, args.jobs)
+    configure(build, args.jobs, product_definitions(args))
     command = ["cmake", "--build", str(build), "--parallel", str(args.jobs)]
     if args.target:
         command += ["--target", *args.target]

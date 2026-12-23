@@ -16,6 +16,7 @@
 #include "hostwin.h"
 #include "jit_executor.h"
 #include "startup_init.h"
+#include "update.h"
 #include <stdint.h>
 #include <stdio.h>
 
@@ -125,6 +126,9 @@ static void construct_global_sounds(void)
     }
 }
 
+/* This many frames in, the game is running. */
+enum { WORKING_FRAMES = 50 };
+
 static int run_main_loop(void)
 {
     main_loop_start();
@@ -138,6 +142,7 @@ static int run_main_loop(void)
     const int rollback_check = lf2_environment_get(LF2_ENV_ROLLBACK_CHECK) != NULL;
 #endif
     for (uint32_t logic_frame = 0;; logic_frame++) {
+        if (logic_frame == WORKING_FRAMES) update_confirm_started();
 #ifdef LF2_ONLINE
         while (lf2_online_holding()) {
             lf2_online_poll();

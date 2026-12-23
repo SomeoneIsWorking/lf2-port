@@ -20,6 +20,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "third_party" / "ubuntu-build-image"))
 import ubuntu_build_image  # noqa: E402
+from product_version import add_product_options, product_arguments  # noqa: E402
 
 DEPENDENCIES = ROOT / "build" / "release-deps"
 NATIVE = ROOT / "build" / "appimage-native"
@@ -61,7 +62,8 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engine", choices=("podman", "docker"), default="podman")
     parser.add_argument("--output", type=Path, default=OUTPUT)
-    parser.add_argument("--version", default="dev")
+    parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
+    add_product_options(parser)
     return parser.parse_args()
 
 
@@ -79,11 +81,12 @@ def main() -> int:
         refuse(str(error))
     uv = ["uv", "run", "--frozen", "python"]
     in_container(args.engine, tag, assets, [*uv, "tools/build/release_dependencies.py",
-                                            "--work-dir", str(DEPENDENCIES)])
-    in_container(args.engine, tag, assets, [*uv, "tools/build/build.py", "--build-dir", str(NATIVE)])
+                                            "--work-dir", str(DEPENDENCIES), "--jobs", str(args.jobs)])
+    in_container(args.engine, tag, assets, [*uv, "tools/build/build.py", "--build-dir", str(NATIVE),
+                                            "--jobs", str(args.jobs), "--appimage", *product_arguments(args)])
     in_container(args.engine, tag, assets, [*uv, "tools/build/appimage.py", "--build-dir", str(NATIVE),
                                             "--work-dir", str(WORK), "--output", str(output),
-                                            "--version", args.version, "--fetch-tools"])
+                                            *product_arguments(args), "--fetch-tools"])
     print(f"appimage_container: {output}")
     return 0
 

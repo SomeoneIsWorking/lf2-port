@@ -115,3 +115,8 @@ extern "C" int user_paths_scratch_directory(char *output, size_t capacity, char 
     }
     return 1;
 }
+
+extern "C" int user_paths_data_directory(char *output, size_t capacity, char *error, size_t error_capacity)
+{
+    return user_path("", output, capacity, 1, error, error_capacity);
+}

@@ -11,6 +11,7 @@
 #include "game_selection.h"
 #include "launcher.h"
 #include "setup_screen.h"
+#include "update.h"
 #ifdef __ANDROID__
 #include "android_bridge.h"
 #endif
@@ -145,6 +146,8 @@ static int prepare_game_data(int argc, char **argv, GameData *game)
          * LF2 v2.0a install and only this port's own bookkeeping is left. */
         const SetupScreenResult choice =
             setup_screen_run(game->error, executable, sizeof executable, game->error, sizeof game->error);
+        /* The player has seen this version work, whatever they chose. */
+        if (choice != SETUP_SCREEN_ERROR) update_confirm_started();
         if (choice != SETUP_SCREEN_RESOLVED) return 0;
         if (launcher_data_directory() ? !keep_launcher_copy(executable, game)
                                       : !game_data_validate_executable(executable, game))
@@ -171,7 +174,26 @@ static int prepare_game_data(int argc, char **argv, GameData *game)
     }
 }
 
-int main(int argc, char **argv)
+/* Everything this process still has to say, save and close, once: from main's end, or from the exit()
+ * the guest's CRT can call instead of returning. */
+static void shut_down(void)
+{
+    static int done;
+    if (done) return;
+    done = 1;
+    /* A player who closed the window saw the game run, however early. */
+    if (hostwin_quit_requested()) update_confirm_started();
+    lf2_paths_remove_scratch();
+    loadprof_report();
+    blt_stack_report();
+    mix_dump_close();
+    load_span_report();
+    scan_prof_report();
+    import_stats_report();
+    hostwin_shutdown();
+}
+
+static int run(int argc, char **argv)
 {
 #ifdef __ANDROID__
     if (!android_bridge_initialize()) return 2;
@@ -191,6 +213,7 @@ int main(int argc, char **argv)
         lf2_log_writef(LF2_LOG_ERROR, "startup", "no scratch directory: %s %s\n", scratch_error, scratch);
         return 2;
     }
+    update_begin();
     GameData game;
     if (!prepare_game_data(argc, argv, &game)) return 2;
     guest_init();
@@ -200,17 +223,16 @@ int main(int argc, char **argv)
     com_init();
     guest_load_image("lf2.exe");
     lf2_log_write(LF2_LOG_INFO, "startup", "authenticated image loaded; using native entry and x86port JIT");
-    /* The game exits through the CRT's exit(), not by returning from its entry point, so
-     * teardown has to be an atexit hook -- calling it after dispatch() would never run.
-     * Registered here at startup rather than lazily, so it is armed on every path. */
-    atexit(hostwin_shutdown);
-    atexit(import_stats_report);
-    atexit(scan_prof_report);
-    atexit(load_span_report);
-    atexit(mix_dump_close);
-    atexit(blt_stack_report);
-    atexit(loadprof_report);
-    atexit(lf2_paths_remove_scratch);
+    atexit(shut_down);
 
-    return port_entry_run();
+    const int code = port_entry_run();
+    shut_down();
+    return code;
+}
+
+int main(int argc, char **argv)
+{
+    int code;
+    if (update_startup(argc, argv, &code)) return code;
+    return update_finish(run(argc, argv));
 }
