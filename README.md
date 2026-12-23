@@ -8,9 +8,25 @@ touch controls and online play added. You bring the original game files; the por
 
 **[Download the latest release](https://github.com/SomeoneIsWorking/lf2-port/releases/latest)**
 
-![Stage Mode at 3440x1440](docs/screenshots/stage-mode-pve-ultrawide.png)
+## Showcase
 
-*Stage Mode on an ultrawide screen: more of the stage is visible, and nothing is stretched.*
+[![Watch the trailer](docs/screenshots/trailer.webp)](https://youtu.be/GzG7w5CDh-o)
+
+*[Watch the trailer](https://youtu.be/GzG7w5CDh-o) (35 seconds), or its [upright version](https://youtube.com/shorts/MEjlt2UlrIg) for phones.*
+
+![A match on an ultrawide screen](docs/screenshots/ultrawide.webp)
+
+*A match on an ultrawide screen: more of the stage is visible, and nothing is stretched.*
+
+![Both screens of an online match](docs/screenshots/online.webp)
+
+*Both screens of one online match.*
+
+| | |
+| --- | --- |
+| ![Lighting off and on](docs/screenshots/lighting.webp) *The same moment without lighting and with it* | ![Touch controls](docs/screenshots/touch.webp) *Touch controls* |
+| ![Four sprite looks side by side](docs/screenshots/sprite-looks.webp) *Four of the seven sprite looks* | ![The Controls settings page](docs/screenshots/port-menu-controls.png) *Every key and button can be changed* |
+| ![The port menu's first page](docs/screenshots/port-menu-overview.png) *The port's menu* | ![The Lighting settings page](docs/screenshots/port-menu-lighting.png) *Lighting settings* |
 
 ## What the port adds
 
@@ -57,20 +73,6 @@ To play online, both players need the same version. Windows and Linux players ca
 another Mac, and Android cannot play online. They connect to each other directly,
 so each can see the other's internet address. Update before you play:
 versions before 0.4.1 have a security problem in online play.
-
-## Screenshots
-
-![A 16:9 demo match](docs/screenshots/demo-match-widescreen.png)
-
-*A match in 16:9.*
-
-![Stage Mode on Android](docs/screenshots/android-stage-mode-touch.png)
-
-*Stage Mode on Android with touch controls.*
-
-| Port menu | Lighting | Controls |
-| --- | --- | --- |
-| ![The port menu's first page](docs/screenshots/port-menu-overview.png) | ![The Lighting settings page](docs/screenshots/port-menu-lighting.png) | ![The Controls settings page](docs/screenshots/port-menu-controls.png) |
 
 ## Known problems
 

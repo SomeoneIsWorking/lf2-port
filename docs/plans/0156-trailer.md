@@ -1,7 +1,7 @@
 ---
 id: 156
 title: A trailer of the port's features on the SomeoneIsWorking YouTube channel
-status: in-progress
+status: done
 created: 2026-12-23
 ---
 
@@ -31,4 +31,16 @@ Left out: Stage Mode and Cheats, which are the original game's, and full screen,
 - The arena is picked by the frame Fight! is pressed on. HK Coliseum (issue 0139) and, for ultrawide, the campus
   (issue 0155) are avoided.
 - The invite code is made in a network of its own with a made-up address, and is never on screen.
+- Every take runs with the same `LF2_WALL_EPOCH`: the fight follows the calendar, so takes shown side by side differ
+  without it. With it, original, outlined and chunky sprites give the same logic hashes over all 1,700 game frames compared.
 - Uploaded unlisted; public only if YouTube's copyright check is clean.
+
+## Result
+
+Public since 2026-12-23, both 35 seconds; YouTube's check found no copyrighted content in either.
+
+- Landscape: https://youtu.be/GzG7w5CDh-o
+- Short: https://youtube.com/shorts/MEjlt2UlrIg
+
+The README opens with the trailer, and its pictures come from the takes; the three menu pictures come from
+`tools/capture_readme_gallery.py`.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Capture the five README gallery candidates from the current LF2 build.
+"""Capture the README's three menu pictures from the current LF2 build.
 
 The game launches are deliberately serial. Raw presented-target PPMs, run logs, and converted
 PNG candidates stay under ``scratch/readme_gallery``; this tool never writes tracked screenshots.
@@ -46,47 +46,10 @@ class CaptureRun:
     candidates: tuple[Candidate, ...]
     quit_after: int
     timeout_seconds: int
-    mode: str | None = None
     rmlui_debug: bool = False
-    camera_debug: bool = False
-
-
-def stage_pad_actions() -> tuple[str, ...]:
-    """The deterministic Stage 1-1 PvE route used for the ultrawide showcase."""
-    actions = [
-        "south@modemenu+60",
-        "south@charselect+58",
-        "south@charselect+118",
-        "south@charselect+178",
-        "south@charselect+238",
-        "up@charselect+298",
-        "up@charselect+358",
-        "south@charselect+418",
-        "south@charselect+618",
-        "south@charselect+838",
-        "up@overlay+99",
-        "up@overlay+159",
-        "south@overlay+219",
-    ]
-    actions.extend(f"right@match+{frame}" for frame in range(60, 601, 30))
-    actions.extend(
-        f"south@match+{frame}"
-        for frame in (180, 300, 420, 540, 660, 780, 900, 1020, 1140, 1260, 1380, 1500, 1620)
-    )
-    actions.extend(f"east@match+{frame}" for frame in (240, 720, 1200))
-    return tuple(actions)
 
 
 RUNS = (
-    CaptureRun(
-        name="demo",
-        window_size="1920x1080",
-        mode="demo",
-        pad_actions=("south@modemenu+60",),
-        candidates=(Candidate("demo-match-widescreen.png", "@match+120", 1920, 1080),),
-        quit_after=400,
-        timeout_seconds=300,
-    ),
     CaptureRun(
         name="graphics",
         window_size="1920x1080",
@@ -126,16 +89,6 @@ RUNS = (
         timeout_seconds=300,
         rmlui_debug=True,
     ),
-    CaptureRun(
-        name="stage",
-        window_size="3440x1440",
-        mode="stage",
-        pad_actions=stage_pad_actions(),
-        candidates=(Candidate("stage-mode-pve-ultrawide.png", "@match+720", 3440, 1440),),
-        quit_after=2600,
-        timeout_seconds=400,
-        camera_debug=True,
-    ),
 )
 
 
@@ -159,8 +112,8 @@ def validate_output_path(path: Path) -> Path:
 
 def validate_recipes(runs: Sequence[CaptureRun] = RUNS) -> None:
     candidates = [candidate for run in runs for candidate in run.candidates]
-    if len(candidates) != 5:
-        raise GalleryError(f"gallery recipe must produce five candidates, found {len(candidates)}")
+    if len(candidates) != 3:
+        raise GalleryError(f"gallery recipe must produce three candidates, found {len(candidates)}")
     filenames = [candidate.filename for candidate in candidates]
     if len(set(filenames)) != len(filenames):
         raise GalleryError("gallery recipe contains duplicate candidate filenames")
@@ -188,12 +141,8 @@ def capture_environment(parent: Mapping[str, str], run: CaptureRun, dump_dir: Pa
         LF2_DUMP_DIR=str(dump_dir),
         LF2_QUIT_AFTER=str(run.quit_after),
     )
-    if run.mode is not None:
-        env["LF2_MODE"] = run.mode
     if run.rmlui_debug:
         env["LF2_RMLUI_DEBUG"] = "1"
-    if run.camera_debug:
-        env["LF2_CAMERA"] = "1"
     return env
 
 
@@ -352,7 +301,7 @@ def print_plan(output: Path, build: Path, game: Path) -> None:
 
 def parse_args(argv: Sequence[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Capture five current-build README screenshots into a scratch candidate directory."
+        description="Capture three current-build README screenshots into a scratch candidate directory."
     )
     parser.add_argument(
         "--output",
