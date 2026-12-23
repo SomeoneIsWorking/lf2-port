@@ -230,6 +230,10 @@ plan 0151) from `13185a5`, and the Windows ZIP was added from the same commit. A
 published AppImage reaches the mode menu, and the ZIP plays Stage Mode under Wine from LF2's own installer. Its APK and
 macOS app have not been run.
 
+Release run `51204583842` published `v0.6.1` (macOS 13.3, issue 0154; music without `ffmpeg`, issue 0153) from
+`5211134`, and the Windows ZIP was added from the same tag. All checksums match. The published AppImage, unpacked and
+started by its `AppRun`, sets itself up and reaches Character Selection with music. Its APK and macOS app have not been run.
+
 Gap: issue #100's real Metal acceptance and the representative macOS
 gameplay/release gate remain open despite the passing native/quality CI job.
 
