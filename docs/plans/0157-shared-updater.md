@@ -43,5 +43,6 @@ first time.
 - 2026-12-24: v0.7.0 is the first signed release. A 0.6.9 package with the release keys replaced itself with 0.7.0 from
   the public page, on Linux and under Wine. The published 0.6.1 AppImage's own updater replaced it with 0.7.0 too.
 - 2026-12-24: on a Mac the update to 0.7.0 was refused for how the app was packed (issue 0158).
-- Left: an update on a Mac with the packing fixed, one on a real Windows computer, and an installed Android copy
-  updating itself.
+  With the packing fixed, a 1.0.0 trial package there replaced itself with 1.1.0.
+- Left: a release with the Mac fix and an update to it from the public page on a Mac, one on a real Windows computer, and
+  an installed Android copy updating itself.

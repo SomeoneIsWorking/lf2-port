@@ -1,7 +1,7 @@
 ---
 id: 158
 title: A Mac refuses the updated app's signature
-status: investigating
+status: resolved
 symptom: On macOS the update downloads and then says "macOS refuses the new version's own signature"; the old version stays.
 state_items: S027
 tags: macos,updater,release,codesign
@@ -23,5 +23,7 @@ SDL's base path inside an app is `Contents/Resources`, so the port did not find 
 that is not a program. The zip is made without extended attributes, and the release workflow verifies the app after a
 plain `unzip`.
 
-**Left.** An update on a Mac with packages made this way. The updater refuses the downloaded package, not something of
-its own, so a Mac on 0.7.0 is expected to take a release with this fix.
+**Shown.** On 2026-12-24 on a Mac, a 1.0.0 trial package made this way replaced itself with 1.1.0 from a release on that
+computer, and the updated app passed `codesign --verify --deep --strict`. The run was hidden and started from the command
+line. v0.7.0 has the fault for good: no Mac can update to it. The first release with the fix is still to be tried from the
+public page (plan 0157).

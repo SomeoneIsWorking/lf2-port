@@ -57,7 +57,7 @@ preserving the native entry, HLE, override, and host subsystem boundaries.
 | S024 | The port menu is drawn in LF2's own look, with settings grouped into pages, for keyboard, controller, mouse and touch | partial | plan 0137 | G002 |
 | S025 | RecompLauncher installs the port, sets it up from the player's copy and starts it | partial | plan 0143; in every download since v0.4.0; not yet installed through the launcher itself | G003 |
 | S026 | A portable Windows x86-64 build runs the same native/JIT game | partial | S005, plan 0144; released in v0.6.0; not yet run on real Windows | G003 |
-| S027 | The port finds a newer version of itself, installs it and starts it, from its own menu | partial | plan 0157; Linux, Windows and macOS through shared/self-update, Android through its own updater; from the public page seen on Linux and under Wine; refused on a Mac (issue 0158); not tried on real Windows or Android | G003 |
+| S027 | The port finds a newer version of itself, installs it and starts it, from its own menu | partial | plan 0157; Linux, Windows and macOS through shared/self-update, Android through its own updater; from the public page seen on Linux and under Wine; on a Mac seen with trial packages, as v0.7.0 is packed wrongly for it (issue 0158); not tried on real Windows or Android | G003 |
 
 ## Capability details
 
