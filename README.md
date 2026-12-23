@@ -76,8 +76,8 @@ versions before 0.4.1 have a security problem in online play.
 
 - **HK Coliseum** is drawn one 4:3 screen wide, so a wide view shows nothing beside the arena.
 - **Stage Mode** has been played through stage 1-5 only; later stages are untested.
-- **macOS:** the current app starts on a Mac but has not been played there, and fighters' cast shadows
-  were missing the last time one was used.
+- **macOS:** an automated VS match runs correctly at full speed on an M2 Mac; sound, controllers and the other
+  modes have not been tried there.
 - **Android:** the port has had little use on real devices.
 - **Online play** has been tested between two copies on one computer, not between two homes. Two players
   whose routers are both of the strictest kind cannot connect; a phone hotspot for one of them helps.

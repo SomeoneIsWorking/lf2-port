@@ -1,11 +1,11 @@
 ---
 id: 100
 title: macOS: character cast shadows do not appear
-status: investigating
+status: resolved
 symptom: On macOS the game runs, but the native HD2D character shadows are absent even though Character shading and shadows is enabled by default.
 tags: reported,macos,rendering,hd2d,shadows
 created: 2026-08-24
-updated: 2026-08-24
+updated: 2026-12-23
 ---
 
 ## Root cause
@@ -29,6 +29,7 @@ shipping-engine character/caster and earlier/equal/later shadow-depth arms on Vu
 
 ## Resolution
 
-Pending real-platform acceptance. A macOS run must report Metal with MSL shaders and a ready
-engine, successfully wrap the lit target, and show or procedurally measure the cast shadows in a
-match. Until that evidence exists this issue remains `investigating`, not resolved.
+Fixed by the MSL shader payloads and the shared selector above. Shown on 2026-12-23 with the published `v0.6.1`
+app on an M2 Mac with macOS 26.7.3: the log reports the engine up on the metal backend with MSL shaders, and the
+captured VS frames show the slanted cast shadow of each standing fighter and of a thrown bottle. The frames match
+those of the same scripted run on Linux by eye.

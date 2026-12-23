@@ -233,11 +233,10 @@ macOS app have not been run.
 Release run `51204583842` published `v0.6.1` (macOS 13.3, issue 0154; music without `ffmpeg`, issue 0153) from
 `5211134`, and the Windows ZIP was added from the same tag. All checksums match. The published AppImage, unpacked and
 started by its `AppRun`, sets itself up and reaches Character Selection with music. The macOS app starts on an M2 Mac with macOS 26.7.3 without
-Homebrew, links only system libraries, and exits with code 2 when hidden without a game; drawing, play and music there are
-not shown. RecompLauncher's check passes for Windows, Linux and macOS. Its APK has not been run.
+Homebrew, links only system libraries, and exits with code 2 when hidden without a game. A hidden scripted VS match there
+plays at a steady 30 frames per second on Metal with no translation refusals, and its frames show the cast shadows (issue 0100). RecompLauncher's check passes for Windows, Linux and macOS. Its APK has not been run.
 
-Gap: issue #100's real Metal acceptance and the representative macOS
-gameplay/release gate remain open despite the passing native/quality CI job.
+Gap: a visible window, sound and a real controller are not shown on a Mac, nor any mode but VS.
 
 ### S013 — Android release and touch controls
 
