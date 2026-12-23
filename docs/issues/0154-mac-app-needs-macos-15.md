@@ -16,4 +16,5 @@ the app needs more than the app says.
 
 Fixed: `build.py` takes every macOS library from `target-platform` and builds for its 13.3 target; `macos.py` refuses a
 file that needs more, and README, Info.plist and `recomplauncher.json` say 13.3. The app from hosted run `51201823963`
-is one file with `minos 13.3` and no bundled library. It has not been started on macOS 13.
+is one file with `minos 13.3` and no bundled library. The released v0.6.1 starts on macOS 26.7.3; it has not been started
+on macOS 13.
