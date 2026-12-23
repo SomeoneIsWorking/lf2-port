@@ -74,7 +74,8 @@ versions before 0.4.1 have a security problem in online play.
 
 ## Known problems
 
-- **HK Coliseum** is drawn one 4:3 screen wide, so a wide view shows nothing beside the arena.
+- **HK Coliseum** is drawn one 4:3 screen wide, so a wide view shows nothing beside the arena. The CUHK campus has
+  a black strip at its right edge on an ultrawide screen.
 - **Stage Mode** has been played through stage 1-5 only; later stages are untested.
 - **macOS:** an automated VS match runs correctly at full speed on an M2 Mac; sound, controllers and the other
   modes have not been tried there.

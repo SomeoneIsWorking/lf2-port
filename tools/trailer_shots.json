@@ -1,0 +1,17 @@
+{
+  "music": "main.wma", "music_from": 14.06, "bpm": 120, "music_db": -6.5, "sfx_db": -8.5,
+  "caption": {"font": "Adwaita-Sans-Black", "text": "#ffffff", "band": "#10205c", "accent": "#6f8ff0"},
+  "shots": [
+    {"name": "wide", "src": "wide.mov", "frame": 80, "beats": 14, "paspect": 1.7778, "caption": "Widescreen and ultrawide"},
+    {"name": "code", "src": "code.mov", "frame": 130, "beats": 5, "zoom": 1.45, "cy": 0.38, "paspect": 1.25, "caption": "Send a friend a code..."},
+    {"name": "online", "frame": 60, "beats": 11, "aspect": 1.444, "caption": "...and play online together",
+     "panels": [{"src": "online-host.mov", "label": "PLAYER 1"}, {"src": "online-friend.mov", "label": "PLAYER 2"}]},
+    {"name": "light", "src": "light-off.mov", "frame": 20, "beats": 10, "zoom": 1.9, "cx": 0.33, "cy": 0.75, "paspect": 1.0, "caption": "Lighting and shadows", "caption_at": "top",
+     "wipe": {"src": "light-on.mov", "from": 75, "to": 135}},
+    {"name": "touch", "src": "touch.mov", "frame": 0, "beats": 11, "paspect": 1.7778, "caption": "Touch controls", "caption_at": "top"},
+    {"name": "looks", "frame": 110, "beats": 5, "aspect": 0.51, "zoom": 2.0, "cx": 0.36, "cy": 0.71, "caption": "Seven sprite looks",
+     "panels": [{"src": "look-original.mov", "label": "ORIGINAL"}, {"src": "look-smooth.mov", "label": "SMOOTH"}, {"src": "look-outlined.mov", "label": "OUTLINED"}, {"src": "look-chunky.mov", "label": "CHUNKY"}]},
+    {"name": "controls", "src": "controls.mov", "frame": 290, "beats": 7, "zoom": 1.3, "cy": 0.45, "paspect": 1.25, "caption": "Controllers, and every button can be changed"}
+  ],
+  "card": {"frame": 0, "beats": 8}
+}
