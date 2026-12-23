@@ -312,7 +312,7 @@ static void dump_trace(void)
     {
         lf2_log_writef(LF2_LOG_INFO, "guest", "COM pointers in the image data:\n");
         int shown = 0;
-        for (uint32_t a = 0x400000; a < 0x460000 && shown < 16; a += 4) {
+        for (uint32_t a = GUEST_IMAGE_BASE; a < GUEST_IMAGE_BASE + 0x60000u && shown < 16; a += 4) {
             const uint32_t v = LD32(a);
             if (v >= 0x30000000u && v < 0x30010000u) {
                 lf2_log_writef(LF2_LOG_INFO, "guest", "  [%08x] = %08x\n", a, v);

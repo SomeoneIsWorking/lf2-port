@@ -210,7 +210,7 @@ static void h_GetCurrentThreadId(void)
 }
 static void h_GetModuleHandleA(void)
 {
-    ret_stdcall(1, 0x400000);
+    ret_stdcall(1, GUEST_IMAGE_BASE);
 }
 
 static void h_GetStartupInfoA(void)

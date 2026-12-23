@@ -75,6 +75,8 @@
 
 #include <stdint.h>
 
+#include "lf2_symbols.h"
+
 /* The game's top-level mode, as the front-end menu sets it every frame. 2 covers BOTH
  * character selection and the match, which is why "is a match on screen" has to be asked of
  * panel_hud_up() rather than of this. */
@@ -103,19 +105,19 @@ int lf2_wide_width(void);
  */
 
 /* Mouse position, as the menu itself reads it. */
-enum { GX_MOUSE_X = 0x004546f0, GX_MOUSE_Y = 0x00453cdc };
+enum { GX_MOUSE_X = LF2_g_MouseX, GX_MOUSE_Y = LF2_g_MouseY };
 
 /* The pre-fight overlay on the character-select screen: Fight! / Reset All / Reset Random
  * / Background / Difficulty / Exit, index 0..5, up decrements and wraps. Located by
  * diffing .data across a single d-pad press rather than by reading fn_0041bc90, where a
  * search for the compare returned 20+ indistinguishable candidates; confirmed by matching
  * 2 -> 1 against the frame where the highlight moved Reset Random -> Reset All. */
-enum { OVERLAY_SEL = 0x0044d06c };
+enum { OVERLAY_SEL = LF2_g_OverlaySelection };
 
 /* The ad system's update notice in the top-right corner; declined in text.c. */
-enum { MENU_CLIP7 = 0x00451188 };      /* sheet handle, loaded from "MENU_CLIP7" */
-enum { CURSOR_SHEET = 0x00451170 };    /* sheet handle of the game's own mouse cursor */
-enum { NOTICE_X = 725, NOTICE_Y = 5 }; /* the game's own constants for the notice */
+enum { MENU_CLIP7 = LF2_g_MenuClip7 };     /* sheet handle, loaded from "MENU_CLIP7" */
+enum { CURSOR_SHEET = LF2_g_CursorSheet }; /* sheet handle of the game's own mouse cursor */
+enum { NOTICE_X = 725, NOTICE_Y = 5 };     /* the game's own constants for the notice */
 
 /* input.c: which player the keyboard claimed, or -1. The mouse drives the same one, so the
  * two never disagree about who they are. */

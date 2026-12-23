@@ -1,48 +1,45 @@
 ---
 id: 135
 title: Guest addresses from the decomp's symbol map
-status: in-progress
+status: done
 created: 2026-11-17
 ---
 
 # Guest addresses from the decomp's symbol map
 
+## Request
+
+2026-12-23: the user wants every port's decomp work to go forward, and for LF2 that means this plan
+finished: no guest address written by hand, no change in how the game behaves, and a generator the
+other ports can use too.
+
 ## Goal
 
 The port reads every guest address, structure size and field offset from constants generated
-from `external/lf2-decomp/config/symbols/lf2.txt`, never a hand copy. A finding is committed to
+from `external/lf2-decomp/config/`, never a hand copy. A finding is committed to
 the decomp first; the port bumps the submodule in the change that uses it.
 
-## Where it stands
+## Design
 
-- The map holds every name the port gives an address (104 symbols: the 23 native overrides,
-  `Sprite_DrawFill`, `CharMenu_Flow`, the IAT slots, strings and `.data` words). Addresses the port
-  names twice are listed in the decomp's `docs/our-names.md`.
-- x86port's `tools/symbol_constants.py` accepts the map (format, duplicates, sections, code in
-  `.text`), but it writes only a C++ header (`inline constexpr` in a namespace). Every LF2 owner
-  that names an address is C, so stage 1 waits on a C output from that generator.
+- `third_party/symbol-constants` (its own repository, shared by all ports) turns the decomp's
+  `config/symbols/lf2.txt` and `config/layouts/lf2.txt` into `lf2_symbols.h` during the build:
+  `LF2_<Name>`, `LF2_<Name>_size`, `LF2_<Struct>_<field>`, `LF2_<Struct>_size`.
+- A name is used directly. `world.h` and `overrides.h` keep a port name where they explain a word at
+  length, and define it from the generated constant.
+- `native_override.c` registers each override by its name in the map.
+- Not in the maps, because they are not facts about LF2's own program: the image base
+  (`GUEST_IMAGE_BASE`), Win32, COM, CRT and PE structure offsets, and stack arguments. Addresses in
+  comments stay as prose.
+- Two values are not addresses in the game: the native frame parser's return addresses are
+  `LF2_Object_ParseFrames` plus 0 to 4, and the gameplay graphics' are the true return addresses plus 5.
+  Nothing returns through them; they are kept as they were.
 
-## Stages
+## Result
 
-1. **Generator.** x86port's `symbol_constants.py` and `x86port_symbol_constants()` gain a C
-   output: one header of `#define <PREFIX><Name> 0x...u` (and `<PREFIX><Name>_size`), usable in
-   `enum` initialisers and `case` labels, from the same checks. LF2 calls it with prefix `LF2_`
-   into `build/<tree>/lf2_symbols/include/`.
-2. **Named addresses.** Replace the hand-written enums with the generated names, owner by owner,
-   highest count first: `runtime/overrides/startup_frontend.c`, `runtime/app/port_entry.c`,
-   `runtime/overrides/startup_world.c`, `text.c`, `menu.c`, `world.h`, `objects.c`,
-   `boot_guest.c`, `background.c`, `cheats.c`, `runtime/app/main_loop.c`, `screens.c`,
-   `object_parser.c`, then the rest. `native_override.c` registers each override by its generated
-   function constant. Each step resolves its `our-names.md` entry to the map's name and is proven
-   by identical object code for the touched files, then a `tools/routes/jit_scan.py` run.
-3. **Unnamed literals.** Name each remaining address literal (330 distinct in `runtime/` today)
-   in the decomp, then use the constant.
-4. **Layouts.** Move structure sizes and field offsets (world `0x00458B00` fields, the object
-   stride `0x420`) into the decomp, then drop the port's hand-written layouts.
-
-## Done when
-
-A search of `runtime/` finds no guest address or field offset literal outside generated code, and
-the state scan still reaches the same screens with the same JIT stats.
+Done 2026-12-23: 230 more names and 12 structures in the maps, and no hand-written guest address or field offset
+left in the code of `runtime/`. The program behaves as before: of the 223 object files on Linux, 219 have the
+same code and data as before the change. The other four are two tests whose source changed, the build's identity
+stamp, and `rwatch.c`, where a diagnostic now takes the key array's address from the map. Since the game's code is
+the same, no state scan was needed. The Linux tests pass, and the Windows tests under Wine.
 
 A new address is named in the symbol map first and used through the generated constant.

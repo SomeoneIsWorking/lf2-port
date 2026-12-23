@@ -4,6 +4,7 @@
 #include "lf2_log.h"
 #include "environment.h"
 #include "guest.h"
+#include "lf2_symbols.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -227,7 +228,11 @@ void rwatch_init(void)
     const char *spec = lf2_environment_get(LF2_ENV_READ_WATCH);
     /* LF2_AUTOKEY_AFTER needs the key array watched to see the trigger, so arm it here
      * rather than making the caller remember to pass both. */
-    if (!spec && lf2_environment_get(LF2_ENV_AUTOKEY_AFTER)) spec = "0x455378:0x455478";
+    char key_array[32];
+    if (!spec && lf2_environment_get(LF2_ENV_AUTOKEY_AFTER)) {
+        snprintf(key_array, sizeof key_array, "0x%x:0x%x", LF2_g_KeyState, LF2_g_KeyState + 0x100u);
+        spec = key_array;
+    }
     if (!spec) return;
     char *end = NULL;
     const uint32_t lo = (uint32_t)strtoul(spec, &end, 0);

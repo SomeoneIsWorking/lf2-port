@@ -19,7 +19,7 @@ Read `docs/project-state.md`, then `docs/migration.md`, before non-trivial work.
 | `docs/migration.md` | the LF2 native/JIT migration: ownership boundary, first JIT discriminator (constructor `0x004031b0`), representative-gameplay restoration gate |
 | `docs/codemap.md` | subsystem ownership and where new work belongs |
 | `external/lf2-decomp/docs/re-frontier.md` | which native replacements are grounded in the binary |
-| `external/lf2-decomp/config/symbols/lf2.txt` | every named guest address; a new one is named there first (plan 0135) |
+| `external/lf2-decomp/config/symbols/lf2.txt`, `config/layouts/lf2.txt` | every guest address, structure size and field offset; a new one is named there first and used as `LF2_<name>` from the generated `lf2_symbols.h` (plan 0135) |
 | `docs/issues/` | open atomic work and unfixed defects |
 | `external/lf2-decomp/docs/notes/platform-surface.md` | observed Win32, DirectDraw, DirectSound, GDI, and input surface |
 | `docs/isa-scope.md` | title-specific x86 coverage evidence for the JIT |

@@ -127,6 +127,7 @@ def main() -> int:
             f"-DCMAKE_CXX_COMPILER={cxx}",
             "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
             "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+            f"-DPython3_EXECUTABLE={sys.executable}",
             f"-DX86PORT_DIR={dependencies['x86port']}",
             f"-DX86PORT_JITCOMMON_DIR={dependencies['jit-common']}",
             f"-DLF2_FFMPEG_ROOT={prefix}",

@@ -66,6 +66,7 @@ def main(arguments: list[str]) -> int:
                     str(ROOT),
                     "-B",
                     str(directory),
+                    f"-DPython3_EXECUTABLE={sys.executable}",
                     f"-DX86PORT_DIR={dependencies['x86port']}",
                     f"-DX86PORT_JITCOMMON_DIR={dependencies['jit-common']}",
                 ],

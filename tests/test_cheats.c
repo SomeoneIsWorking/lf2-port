@@ -1,4 +1,5 @@
 #include "cheats.h"
+#include "lf2_symbols.h"
 #include "guest.h"
 
 #include <assert.h>
@@ -77,45 +78,45 @@ int main(void)
     assert(!cheats_action_from_id("pause", &action));
 
     assert(cheats_request(CHEAT_SECRET_FIGHTERS));
-    assert(*(uint32_t *)(g_mem + 0x458428) == 1);
+    assert(*(uint32_t *)(g_mem + LF2_g_SecretFighters) == 1);
     assert(cheats_request(CHEAT_DROP_ITEMS) && requested_vk == 0x77);
-    assert(*(uint32_t *)(g_mem + 0x450c28) == 0);
+    assert(*(uint32_t *)(g_mem + LF2_g_FunctionKeyState) == 0);
 
     /* F3 keeps its replay bit but can no longer create the lock state. */
     stack3(EVENT, STATE, 0);
     *(uint32_t *)(g_mem + STATE) = 0;
-    *(uint32_t *)(g_mem + 0x450c28) = 2;
+    *(uint32_t *)(g_mem + LF2_g_FunctionKeyState) = 2;
     fn_00416e10();
     assert(R(ESP) == STACK + 4);
     assert((g_mem[EVENT + 8] & 4) != 0);
-    assert(*(uint32_t *)(g_mem + 0x450c28) == 0);
+    assert(*(uint32_t *)(g_mem + LF2_g_FunctionKeyState) == 0);
 
     /* Mode is deliberately 1 (Stage) with HEROFIGHTER.COM off: the native ports remove
      * that hidden gate while preserving every actual cheat effect. */
-    *(uint32_t *)(g_mem + 0x44d020) = 0;
-    *(uint32_t *)(g_mem + 0x450bdc) = 0;
-    *(uint32_t *)(g_mem + 0x45842c) = 0;
+    *(uint32_t *)(g_mem + LF2_g_ScreenState) = 0;
+    *(uint32_t *)(g_mem + LF2_g_Countdown) = 0;
+    *(uint32_t *)(g_mem + LF2_g_FunctionKeyUnlock) = 0;
 
-    stack3(EVENT, 0x44d020, STATE);
+    stack3(EVENT, LF2_g_ScreenState, STATE);
     *(uint32_t *)(g_mem + STATE) = 1;
     fn_00416e60();
-    assert(*(uint32_t *)(g_mem + 0x44d034) == 1);
-    assert(*(uint32_t *)(g_mem + 0x450c18) == 1);
+    assert(*(uint32_t *)(g_mem + LF2_g_F6State) == 1);
+    assert(*(uint32_t *)(g_mem + LF2_g_F6Count) == 1);
 
-    stack3(EVENT, 0x44d020, STATE);
+    stack3(EVENT, LF2_g_ScreenState, STATE);
     fn_00416eb0();
-    assert(*(uint32_t *)(g_mem + 0x450bc0) == 1);
-    assert(*(uint32_t *)(g_mem + 0x450c1c) == 1);
+    assert(*(uint32_t *)(g_mem + LF2_g_F7State) == 1);
+    assert(*(uint32_t *)(g_mem + LF2_g_F7Count) == 1);
 
-    stack3(EVENT, 0x44d020, STATE);
+    stack3(EVENT, LF2_g_ScreenState, STATE);
     fn_00416f10();
-    assert(*(uint32_t *)(g_mem + 0x450c20) == 1);
-    assert(*(uint32_t *)(g_mem + 0x450bb8) == 1);
+    assert(*(uint32_t *)(g_mem + LF2_g_F8Count) == 1);
+    assert(*(uint32_t *)(g_mem + LF2_g_WeaponRequest) == 1);
 
-    stack3(EVENT, 0x44d020, STATE);
+    stack3(EVENT, LF2_g_ScreenState, STATE);
     fn_00416f60();
-    assert(*(uint32_t *)(g_mem + 0x450c24) == 1);
-    assert(*(uint32_t *)(g_mem + 0x450bb8) == 2);
+    assert(*(uint32_t *)(g_mem + LF2_g_F9Count) == 1);
+    assert(*(uint32_t *)(g_mem + LF2_g_WeaponRequest) == 2);
 
     free(g_mem);
     puts("cheat descriptors and native leaves: ok");

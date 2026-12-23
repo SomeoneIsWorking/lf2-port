@@ -1,11 +1,10 @@
 #include "guest_calls.h"
+#include "lf2_symbols.h"
 
 #include "guest.h"
 #include "jit_executor.h"
 
 #include <stddef.h>
-
-enum { IAT_TIME_GET_TIME = 0x00447250 };
 
 void push_arguments(const uint32_t *args, unsigned count)
 {
@@ -37,5 +36,5 @@ uint32_t call_guest_no_args(uint32_t guest_address, uint32_t return_address)
 
 uint32_t guest_time_ms(void)
 {
-    return call_import(IAT_TIME_GET_TIME, NULL, 0, 0, 0x0043d162);
+    return call_import(LF2_Iat_timeGetTime, NULL, 0, 0, LF2_WinMain_AfterTimeGetTime);
 }

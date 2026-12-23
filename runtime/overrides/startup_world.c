@@ -1,4 +1,5 @@
 #include "startup_init.h"
+#include "lf2_symbols.h"
 
 #include "guest.h"
 #include "jit_executor.h"
@@ -6,13 +7,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-enum {
-    WORLD_INIT_LATCH = 0x0044d05c,
-    OBJECT_COUNT = 400,
-    OBJECT_BYTES = 0x420,
-    REGISTRY_BYTES = 0x04d823a8,
-    GRAPHIC_BYTES = 0x1f50,
-};
+enum { OBJECT_COUNT = 400 };
 
 typedef struct {
     uint32_t sound_slot;
@@ -30,42 +25,43 @@ typedef struct {
 } PlayerSeed;
 
 static const SoundSpec STARTUP_SOUNDS[] = {
-    {0x00451db0, 0x00449588}, {0x00451db4, 0x00449578}, {0x00451db8, 0x00449568}, {0x00451dbc, 0x00449558},
-    {0x00451dc0, 0x00449548}, {0x00451dc4, 0x00449538}, {0x00451dc8, 0x00449528}, {0x00451dcc, 0x00449518},
-    {0x00451dd0, 0x00449508}, {0x00451dd4, 0x004494f8}, {0x00451dd8, 0x004494e8}, {0x00451ddc, 0x004494d8},
-    {0x00451de0, 0x004494c8}, {0x00451de4, 0x004494b8}, {0x00451de8, 0x004494a8}, {0x00451dec, 0x00449498},
-    {0x00451df0, 0x00449488}, {0x00451df4, 0x00449478},
+    {LF2_g_Sound_001, LF2_s_Sound_001}, {LF2_g_Sound_002, LF2_s_Sound_002}, {LF2_g_Sound_006, LF2_s_Sound_006},
+    {LF2_g_Sound_010, LF2_s_Sound_010}, {LF2_g_Sound_011, LF2_s_Sound_011}, {LF2_g_Sound_004, LF2_s_Sound_004},
+    {LF2_g_Sound_016, LF2_s_Sound_016}, {LF2_g_Sound_017, LF2_s_Sound_017}, {LF2_g_Sound_020, LF2_s_Sound_020},
+    {LF2_g_Sound_021, LF2_s_Sound_021}, {LF2_g_Sound_025, LF2_s_Sound_025}, {LF2_g_Sound_032, LF2_s_Sound_032},
+    {LF2_g_Sound_033, LF2_s_Sound_033}, {LF2_g_Sound_039, LF2_s_Sound_039}, {LF2_g_Sound_065, LF2_s_Sound_065},
+    {LF2_g_Sound_066, LF2_s_Sound_066}, {LF2_g_Sound_068, LF2_s_Sound_068}, {LF2_g_Sound_085, LF2_s_Sound_085},
 };
 
 static const GraphicSpec GAMEPLAY_GRAPHICS[] = {
-    {0x0044ff8c, 0x00449454}, /* PAUSE */
-    {0x0044f8f8, 0x0044944c}, /* DEMO */
-    {0x0044fcb4, 0x0044943c}, /* SCORE_BOARD1 */
-    {0x0044fd8c, 0x0044942c}, /* SCORE_BOARD2 */
-    {0x0044f88c, 0x0044941c}, /* SCORE_BOARD3 */
-    {0x0044f87c, 0x0044940c}, /* SCORE_BOARD4 */
-    {0x0044fd90, 0x00449400}, /* WIN_ALIVE */
-    {0x0044fd94, 0x004493f4}, /* WIN_DEAD */
-    {0x0044fb64, 0x004493e8}, /* LOSE_DEAD */
-    {0x0044fd7c, 0x004493e0}, /* BARS */
+    {LF2_g_PauseSheet, LF2_s_PAUSE},              /* PAUSE */
+    {LF2_g_DemoSheet, LF2_s_DEMO},                /* DEMO */
+    {LF2_g_ScoreBoard1Sheet, LF2_s_SCORE_BOARD1}, /* SCORE_BOARD1 */
+    {LF2_g_ScoreBoard2Sheet, LF2_s_SCORE_BOARD2}, /* SCORE_BOARD2 */
+    {LF2_g_ScoreBoard3Sheet, LF2_s_SCORE_BOARD3}, /* SCORE_BOARD3 */
+    {LF2_g_ScoreBoard4Sheet, LF2_s_SCORE_BOARD4}, /* SCORE_BOARD4 */
+    {LF2_g_WinAliveSheet, LF2_s_WIN_ALIVE},       /* WIN_ALIVE */
+    {LF2_g_WinDeadSheet, LF2_s_WIN_DEAD},         /* WIN_DEAD */
+    {LF2_g_LoseDeadSheet, LF2_s_LOSE_DEAD},       /* LOSE_DEAD */
+    {LF2_g_BarsSheet, LF2_s_BARS},                /* BARS */
 };
 
 static const PlayerSeed PLAYER_SEEDS[] = {
-    {0x00449470, 0x00447928}, /* 200, 0 */
-    {0x00449468, 0x00447928}, /* 210, 0 */
-    {0x00449468, 0x00447928}, /* 210, 0 */
-    {0x00449468, 0x00447928}, /* 210, 0 */
-    {0x00447938, 0x00447930}, /* 580, -200 */
-    {0x00449460, 0x00447928}, /* 570, 0 */
-    {0x00447938, 0x00447930}, /* 580, -200 */
-    {0x00449460, 0x00447928}, /* 570, 0 */
+    {LF2_g_Double200, LF2_g_Double300},      /* 200, 0 */
+    {LF2_g_Double210, LF2_g_Double300},      /* 210, 0 */
+    {LF2_g_Double210, LF2_g_Double300},      /* 210, 0 */
+    {LF2_g_Double210, LF2_g_Double300},      /* 210, 0 */
+    {LF2_g_Double580, LF2_g_DoubleMinus200}, /* 580, -200 */
+    {LF2_g_Double570, LF2_g_Double300},      /* 570, 0 */
+    {LF2_g_Double580, LF2_g_DoubleMinus200}, /* 580, -200 */
+    {LF2_g_Double570, LF2_g_Double300},      /* 570, 0 */
 };
 
 static uint32_t guest_allocate(uint32_t bytes, uint32_t return_address)
 {
     PUSH32(bytes);
     PUSH32(return_address);
-    lf2_jit_call(0x004450ac);
+    lf2_jit_call(LF2_Heap_Alloc);
     R(ESP) += 4;
     return R(EAX);
 }
@@ -73,27 +69,27 @@ static uint32_t guest_allocate(uint32_t bytes, uint32_t return_address)
 static void object_reset(uint32_t object)
 {
     R(ECX) = object;
-    PUSH32(0x0041c096);
-    lf2_jit_call(0x004061d0);
+    PUSH32(LF2_World_Update_AfterObjectReset);
+    lf2_jit_call(LF2_Object_Reset);
 }
 
 static uint32_t graphic_create(uint32_t name)
 {
-    const uint32_t graphic = guest_allocate(GRAPHIC_BYTES, 0x0041c2ff);
+    const uint32_t graphic = guest_allocate(LF2_Graphic_size, LF2_World_Update_AfterGraphicAlloc + 5);
     if (!graphic) return 0;
     PUSH32(0);
     PUSH32(name);
     PUSH32(0x40);
     R(ECX) = graphic;
-    PUSH32(0x0041c325);
-    lf2_jit_call(0x0043ee50);
+    PUSH32(LF2_World_Update_AfterGraphicConstruct + 5);
+    lf2_jit_call(LF2_Graphic_Construct);
     return R(EAX);
 }
 
 static void clear_runtime_tables(void)
 {
-    for (uint32_t i = 0; i < 400; ++i) ST32(0x00457588 + 4 * i, 0);
-    for (uint32_t i = 0; i < 80; ++i) ST32(0x00453e10 + 4 * i, 0);
+    for (uint32_t i = 0; i < 400; ++i) ST32(LF2_g_PanASeen + 4 * i, 0);
+    for (uint32_t i = 0; i < 80; ++i) ST32(LF2_g_PanBSeen + 4 * i, 0);
 }
 
 static void load_sound_effects(void)
@@ -101,54 +97,54 @@ static void load_sound_effects(void)
     for (size_t i = 0; i < sizeof STARTUP_SOUNDS / sizeof STARTUP_SOUNDS[0]; ++i) {
         PUSH32(STARTUP_SOUNDS[i].path);
         R(ECX) = STARTUP_SOUNDS[i].sound_slot;
-        PUSH32(0x0041bed7 + (uint32_t)(15 * i));
-        lf2_jit_call(0x004014e0);
+        PUSH32(LF2_World_Update_AfterSound0 + (uint32_t)(15 * i));
+        lf2_jit_call(LF2_Sound_Load);
     }
-    ST32(0x0045843c, (uint32_t)(sizeof STARTUP_SOUNDS / sizeof STARTUP_SOUNDS[0]));
+    ST32(LF2_g_StartupSoundCount, (uint32_t)(sizeof STARTUP_SOUNDS / sizeof STARTUP_SOUNDS[0]));
 }
 
 static uint32_t create_registry(uint32_t frame_surface)
 {
-    const uint32_t allocation = guest_allocate(REGISTRY_BYTES, 0x0041bff5);
+    const uint32_t allocation = guest_allocate(LF2_Registry_size, LF2_World_Update_AfterRegistryAlloc);
     if (!allocation) return 0;
     PUSH32(frame_surface);
-    PUSH32(0x00448980); /* data\\data.txt */
+    PUSH32(LF2_s_DataList); /* data\\data.txt */
     R(ECX) = allocation;
-    PUSH32(0x0041c018);
-    lf2_jit_call(0x004122f0);
+    PUSH32(LF2_World_Update_AfterRegistryConstruct);
+    lf2_jit_call(LF2_Registry_Construct);
     return R(EAX);
 }
 
 static void initialise_object(uint32_t object, uint32_t data)
 {
     object_reset(object);
-    guest_store_f64(object + 88, guest_load_f64(0x00449470)); /* 200 */
-    guest_store_f64(object + 96, 0.0);
-    guest_store_f64(object + 104, guest_load_f64(0x00447928)); /* 300 */
-    ST32(object + 872, data);
+    guest_store_f64(object + LF2_Object_x_double, guest_load_f64(LF2_g_Double200)); /* 200 */
+    guest_store_f64(object + LF2_Object_y_double, 0.0);
+    guest_store_f64(object + LF2_Object_z_double, guest_load_f64(LF2_g_Double300)); /* 300 */
+    ST32(object + LF2_Object_data, data);
 }
 
 static void create_object_pool(uint32_t world, uint32_t data)
 {
     for (uint32_t i = 0; i < OBJECT_COUNT; ++i) {
-        const uint32_t object = guest_allocate(OBJECT_BYTES, 0x0041c07a);
+        const uint32_t object = guest_allocate(LF2_Object_size, LF2_World_Update_AfterObjectAlloc);
         if (object) initialise_object(object, data);
-        ST32(world + 404 + 4 * i, object);
-        ST8(world + 4 + i, 0);
+        ST32(world + LF2_World_objects + 4 * i, object);
+        ST8(world + LF2_World_exists + i, 0);
     }
 }
 
 static void seed_player_slots(uint32_t world, uint32_t data)
 {
     for (size_t i = 0; i < sizeof PLAYER_SEEDS / sizeof PLAYER_SEEDS[0]; ++i) {
-        const uint32_t object = LD32(world + 404 + 4 * i);
+        const uint32_t object = LD32(world + LF2_World_objects + 4 * i);
         object_reset(object);
-        ST32(object + 872, data);
-        ST32(object + 796, LD32(data + 144));
-        guest_store_f64(object + 88, guest_load_f64(PLAYER_SEEDS[i].x_value));
-        guest_store_f64(object + 96, guest_load_f64(PLAYER_SEEDS[i].y_value));
-        guest_store_f64(object + 104, guest_load_f64(0x00447928)); /* 300 */
-        ST8(world + 4 + i, 1);
+        ST32(object + LF2_Object_data, data);
+        ST32(object + LF2_Object_field_31c, LD32(data + LF2_ObjectData_field_90));
+        guest_store_f64(object + LF2_Object_x_double, guest_load_f64(PLAYER_SEEDS[i].x_value));
+        guest_store_f64(object + LF2_Object_y_double, guest_load_f64(PLAYER_SEEDS[i].y_value));
+        guest_store_f64(object + LF2_Object_z_double, guest_load_f64(LF2_g_Double300)); /* 300 */
+        ST8(world + LF2_World_exists + i, 1);
     }
 }
 
@@ -168,7 +164,7 @@ void startup_world_initialise(uint32_t world, uint32_t frame_surface)
 
     startup_init_step_begin(STARTUP_INIT_OBJECT_REGISTRY, "object-registry");
     const uint32_t registry = create_registry(frame_surface);
-    ST32(world + 2004, registry);
+    ST32(world + LF2_World_registry, registry);
     const uint32_t data = LD32(registry);
     startup_init_step_done(STARTUP_INIT_OBJECT_REGISTRY, "object-registry");
 
@@ -182,6 +178,6 @@ void startup_world_initialise(uint32_t world, uint32_t frame_surface)
 
     startup_init_step_begin(STARTUP_INIT_GAMEPLAY_RESOURCES, "gameplay-resources");
     create_gameplay_graphics();
-    ST32(WORLD_INIT_LATCH, 0);
+    ST32(LF2_g_WorldInitLatch, 0);
     startup_init_step_done(STARTUP_INIT_GAMEPLAY_RESOURCES, "gameplay-resources");
 }

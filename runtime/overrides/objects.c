@@ -22,6 +22,7 @@
  * pointer into a bitmap resource.
  */
 #include "overrides.h"
+#include "lf2_symbols.h"
 #include "world.h"
 #include "geom.h"
 
@@ -37,27 +38,13 @@
 
 /* The globals this pass reads, named rather than repeated as hex. */
 enum {
-    OBJ_TABLE = 0x194,         /* this + OBJ_TABLE + i*4 -- 400 object pointers */
-    OBJ_EXISTS = 4,            /* this + OBJ_EXISTS + i  -- the in-world byte (claim C001) */
-    NAME_TABLE = 0x0044fcc0,   /* player names, 0xb bytes each, slots 0..9 */
-    NAME_MARK = 0x00450b4c,    /* per-slot dword; -1 means the name is bracketed */
-    NAME_TAIL = 0x00449060,    /* the word appended after a bracketed name */
-    GLYPH_SHEET = 0x0044faf4,  /* the font sheet every tag glyph is drawn from */
-    EFFECT_SHEET = 0x0044f8fc, /* blood/impact icon sheet, loaded at 0041ad17/6b/bc */
-    GLYPH_SURF = 0x00455608,   /* the surface those glyphs go to */
-    GLYPH_W = 9,               /* one glyph cell, and the tag's per-character step */
+    GLYPH_W = 9, /* one glyph cell, and the tag's per-character step */
 };
 
-/* The shadow's geometry lives in the background record, at offsets Ghidra folds a base into. */
-enum {
-    BG_REC_PTR = 0x7d4, /* this + BG_REC_PTR -- the record array */
-    BG_REC_SIZE = 0x990,
-    SHADOW_W = 0x4d45dc4,
-    SHADOW_H = 0x4d45dc8,
-    SHADOW_SHEET = 0x4d4673c,
-};
+/* The shadow's geometry lives in the background record, inside the registry. */
+#define BACKGROUND(field) (LF2_Registry_backgrounds + LF2_Background_##field)
 
-#define OBJ(i) LD32(self + OBJ_TABLE + (uint32_t)(i) * 4)
+#define OBJ(i) LD32(self + LF2_World_objects + (uint32_t)(i) * 4)
 
 /* strlen over guest memory. The game recomputes this before every use of the string -- the
  * same `do { c = *p++; } while (c)` appears eleven times -- and the result is all that the
@@ -88,7 +75,7 @@ static void draw_clip(uint32_t ret, uint32_t sheet, int32_t x, int32_t y, int32_
     PUSH32((uint32_t)x);
     PUSH32(ret);
     R(ECX) = sheet;
-    lf2_jit_call(0x0043f010);
+    lf2_jit_call(LF2_Sprite_DrawClip);
 }
 
 /* THE CLAMP, and the one line this whole port exists for.
@@ -110,8 +97,8 @@ static int32_t tag_clamp(int32_t x, int len)
  * stack, which nothing else reads, so building it here changes no guest state. */
 static void draw_tag(uint32_t ret, int32_t x, int32_t y, const char *host, uint32_t gsrc, int len)
 {
-    const uint32_t sheet = LD32(GLYPH_SHEET);
-    const uint32_t surf = LD32(GLYPH_SURF);
+    const uint32_t sheet = LD32(LF2_g_FontSheet0);
+    const uint32_t surf = LD32(LF2_g_FrameSurface);
     for (int i = 0; i < len; i++) {
         const int32_t ch = host ? (int32_t)(signed char)host[i] : (int32_t)(int8_t)LD8(gsrc + (uint32_t)i);
         draw_clip(ret, sheet, x, y, ch, 1, 0, surf);
@@ -135,7 +122,7 @@ void fn_0041a5a0(void)
     int list[400];
     int n = 0;
     for (int i = 0; i < 400; i++)
-        if (LD8(self + OBJ_EXISTS + (uint32_t)i)) list[n++] = i;
+        if (LD8(self + LF2_World_exists + (uint32_t)i)) list[n++] = i;
 
     /* ---- depth sort, the game's own bubble sort on obj[0x18], ascending ----
      * Reproduced exactly rather than replaced with a better sort: it is not stable, and two
@@ -143,7 +130,7 @@ void fn_0041a5a0(void)
     for (int m = n - 1; m > 0; m--)
         for (int j = 0; j < m; j++) {
             const int a = list[j];
-            if ((int32_t)LD32(OBJ(list[j + 1]) + 0x18) < (int32_t)LD32(OBJ(a) + 0x18)) {
+            if ((int32_t)LD32(OBJ(list[j + 1]) + LF2_Object_z) < (int32_t)LD32(OBJ(a) + LF2_Object_z)) {
                 list[j] = list[j + 1];
                 list[j + 1] = a;
             }
@@ -154,38 +141,42 @@ void fn_0041a5a0(void)
     for (int k = 0; k < n; k++) {
         const int idx = list[k];
         uint32_t o = OBJ(idx);
-        const int32_t state = (int32_t)LD32(o + 8);
+        const int32_t state = (int32_t)LD32(o + LF2_Object_blink);
         const int32_t mag = state < 0 ? -state : state;
         const int32_t phase = mag & 3; /* the game's signed %4 on a value already >= 0 */
-        const uint32_t data = LD32(o + 0x368);
+        const uint32_t data = LD32(o + LF2_Object_data);
 
         /* ---- the stage's own shadow ellipse ---- */
-        const int draws_ellipse = (int32_t)LD32(o + 0x98) >= 0 &&
-                                  LD32(LD32(o + 0x70) * 0x178 + 0x7ac + data) != 0xbbd &&
-                                  LD32(LD32(o + 0x70) * 0x178 + 0x7ac + data) != 0x270d && LD32(data + 0x6f4) != 0xdf &&
-                                  LD32(data + 0x6f4) != 0xe0 && state > -0x46 && phase < 2;
+        const int draws_ellipse =
+            (int32_t)LD32(o + LF2_Object_field_98) >= 0 &&
+            LD32(LD32(o + LF2_Object_frame) * LF2_Frame_size + LF2_ObjectData_frames + LF2_Frame_state + data) !=
+                0xbbd &&
+            LD32(LD32(o + LF2_Object_frame) * LF2_Frame_size + LF2_ObjectData_frames + LF2_Frame_state + data) !=
+                0x270d &&
+            LD32(data + LF2_ObjectData_id) != 0xdf && LD32(data + LF2_ObjectData_id) != 0xe0 && state > -0x46 &&
+            phase < 2;
         if (draws_ellipse) {
-            const uint32_t rec = LD32(self + BG_REC_PTR) + (uint32_t)bg * BG_REC_SIZE;
-            const int32_t sw = (int32_t)LD32(rec + SHADOW_W);
-            const int32_t sh = (int32_t)LD32(rec + SHADOW_H);
-            const uint32_t sheet = LD32(rec + SHADOW_SHEET);
+            const uint32_t rec = LD32(self + LF2_World_registry) + (uint32_t)bg * LF2_Background_size;
+            const int32_t sw = (int32_t)LD32(rec + BACKGROUND(shadow_w));
+            const int32_t sh = (int32_t)LD32(rec + BACKGROUND(shadow_h));
+            const uint32_t sheet = LD32(rec + BACKGROUND(shadow_graphic));
             o = OBJ(idx);
-            const int32_t x = (int32_t)LD32(o + 0x1c) - half(sw) + (int32_t)LD32(o + 0x10) - cam;
-            const int32_t y = (int32_t)LD32(o + 0x18) - half(sh);
-            draw_clip(0x0041a76cu, sheet, x, y, -1, 1, 0, arg1);
+            const int32_t x = (int32_t)LD32(o + LF2_Object_x_offset) - half(sw) + (int32_t)LD32(o + LF2_Object_x) - cam;
+            const int32_t y = (int32_t)LD32(o + LF2_Object_z) - half(sh);
+            draw_clip(LF2_Stage_DrawObjects_AfterShadow, sheet, x, y, -1, 1, 0, arg1);
         }
 
         /* ---- the sprite itself ---- */
-        if (phase < 2 && (int32_t)LD32(OBJ(idx) + 8) > -0x19) {
-            const int type = (int32_t)LD32(data + DATA_TYPE);
-            render_shadow_object_begin((int32_t)LD32(OBJ(idx) + 0x18), type == DATA_TYPE_CHARACTER,
+        if (phase < 2 && (int32_t)LD32(OBJ(idx) + LF2_Object_blink) > -0x19) {
+            const int type = (int32_t)LD32(data + LF2_ObjectData_type);
+            render_shadow_object_begin((int32_t)LD32(OBJ(idx) + LF2_Object_z), type == DATA_TYPE_CHARACTER,
                                        shadowcaster_should_cast(draws_ellipse, type));
             PUSH32(arg2);
             PUSH32(arg1);
             PUSH32((uint32_t)cam);
-            PUSH32(0x0041a7a4u);
+            PUSH32(LF2_Stage_DrawObjects_AfterObject);
             R(ECX) = OBJ(idx);
-            lf2_jit_call(0x0040de30);
+            lf2_jit_call(LF2_Object_Draw);
             render_shadow_object_end();
         }
 
@@ -193,38 +184,41 @@ void fn_0041a5a0(void)
          * NO clamp on this one: the game does not bound it, and adding one here would be a
          * change rather than a port. */
         o = OBJ(idx);
-        const int32_t mult = (int32_t)LD32(o + 0x30c);
+        const int32_t mult = (int32_t)LD32(o + LF2_Object_multiplier);
         if (mult > 1) {
             char lbl[8];
             const int len = snprintf(lbl, sizeof lbl, "x%d", mult % 100);
-            const int32_t x =
-                ((int32_t)LD32(o + 0x1c) - (int32_t)((uint32_t)(len * GLYPH_W) >> 1) + (int32_t)LD32(o + 0x10)) - cam;
-            const int32_t y =
-                ((int32_t)LD32(o + 0x18) - (int32_t)LD32(LD32(o + 0x70) * 0x178 + 0x7f8 + LD32(o + 0x368))) - 7 +
-                (int32_t)LD32(o + 0x14);
-            draw_tag(0x0041a8a2u, x, y, lbl, 0, len);
+            const int32_t x = ((int32_t)LD32(o + LF2_Object_x_offset) - (int32_t)((uint32_t)(len * GLYPH_W) >> 1) +
+                               (int32_t)LD32(o + LF2_Object_x)) -
+                              cam;
+            const int32_t y = ((int32_t)LD32(o + LF2_Object_z) -
+                               (int32_t)LD32(LD32(o + LF2_Object_frame) * LF2_Frame_size + LF2_ObjectData_frames +
+                                             LF2_Frame_centery + LD32(o + LF2_Object_data))) -
+                              7 + (int32_t)LD32(o + LF2_Object_y);
+            draw_tag(LF2_Stage_DrawObjects_AfterMultiplier, x, y, lbl, 0, len);
         }
 
         /* ---- the name tag: the draw this port exists for ---- */
         o = OBJ(idx);
-        if ((idx < 0x14 || ((int32_t)LD32(o + 0x364) != 5 && LD32(LD32(o + 0x368) + 0x6f8) == 0)) &&
-            (int32_t)LD32(o + 8) > -0x19) {
+        if ((idx < 0x14 || ((int32_t)LD32(o + LF2_Object_selection) != 5 &&
+                            LD32(LD32(o + LF2_Object_data) + LF2_ObjectData_type) == 0)) &&
+            (int32_t)LD32(o + LF2_Object_blink) > -0x19) {
             char built[32];
             const char *host = NULL;
             uint32_t gsrc = 0;
             int len;
 
             if (idx < 10) {
-                gsrc = NAME_TABLE + (uint32_t)idx * 0xb;
+                gsrc = LF2_g_NameTable + (uint32_t)idx * LF2_PlayerName_size;
                 len = gstrlen(gsrc);
-                if ((int32_t)LD32(NAME_MARK + (uint32_t)idx * 4) == -1) {
+                if ((int32_t)LD32(LF2_g_PlayerDevice + (uint32_t)idx * 4) == -1) {
                     /* "[" + name + the word at 0x00449060. The game builds this in a stack
                      * buffer nothing else reads, so building it here perturbs no guest state. */
                     int w = 0;
                     built[w++] = '[';
                     for (int i = 0; i < len && w < (int)sizeof built - 3; i++)
                         built[w++] = (char)LD8(gsrc + (uint32_t)i);
-                    const uint32_t tail = LD32(NAME_TAIL);
+                    const uint32_t tail = LD32(LF2_s_NameTail);
                     if ((tail & 0xff) && w < (int)sizeof built - 2) built[w++] = (char)(tail & 0xff);
                     if (((tail >> 8) & 0xff) && w < (int)sizeof built - 1) built[w++] = (char)((tail >> 8) & 0xff);
                     built[w] = '\0';
@@ -237,24 +231,28 @@ void fn_0041a5a0(void)
                 len = 3;
             }
 
-            int32_t x =
-                ((int32_t)LD32(o + 0x1c) - (int32_t)((uint32_t)(len * GLYPH_W) >> 1) + (int32_t)LD32(o + 0x10)) - cam;
-            const int32_t y = (int32_t)LD32(o + 0x18) + 3;
+            int32_t x = ((int32_t)LD32(o + LF2_Object_x_offset) - (int32_t)((uint32_t)(len * GLYPH_W) >> 1) +
+                         (int32_t)LD32(o + LF2_Object_x)) -
+                        cam;
+            const int32_t y = (int32_t)LD32(o + LF2_Object_z) + 3;
             x = tag_clamp(x, len);
-            draw_tag(0x0041ab26u, x, y, host, gsrc, len);
+            draw_tag(LF2_Stage_DrawObjects_AfterNameTag, x, y, host, gsrc, len);
 
-        } else if (idx > 0x13 && (int32_t)LD32(o + 8) > -0x19 && LD32(LD32(o + 0x368) + 0x6f8) == 0 &&
-                   (int32_t)LD32(o + 0x364) == 5 &&
-                   ((int32_t)LD32(LD32(o + 0x368) + 0x6f4) < 0x1e || (int32_t)LD32(LD32(o + 0x368) + 0x6f4) >= 0x32 ||
-                    (int32_t)LD32(LD32(o + 0x368) + 0x6f4) == 0x26)) {
+        } else if (idx > 0x13 && (int32_t)LD32(o + LF2_Object_blink) > -0x19 &&
+                   LD32(LD32(o + LF2_Object_data) + LF2_ObjectData_type) == 0 &&
+                   (int32_t)LD32(o + LF2_Object_selection) == 5 &&
+                   ((int32_t)LD32(LD32(o + LF2_Object_data) + LF2_ObjectData_id) < 0x1e ||
+                    (int32_t)LD32(LD32(o + LF2_Object_data) + LF2_ObjectData_id) >= 0x32 ||
+                    (int32_t)LD32(LD32(o + LF2_Object_data) + LF2_ObjectData_id) == 0x26)) {
             /* The second tag variant. Ghidra renders its string as a pointer into a bitmap
              * resource; the listing writes 0x6d6f43 into a stack buffer, which is "Com". */
             const int len = 3;
-            int32_t x =
-                ((int32_t)LD32(o + 0x1c) - (int32_t)((uint32_t)(len * GLYPH_W) >> 1) + (int32_t)LD32(o + 0x10)) - cam;
-            const int32_t y = (int32_t)LD32(o + 0x18) + 3;
+            int32_t x = ((int32_t)LD32(o + LF2_Object_x_offset) - (int32_t)((uint32_t)(len * GLYPH_W) >> 1) +
+                         (int32_t)LD32(o + LF2_Object_x)) -
+                        cam;
+            const int32_t y = (int32_t)LD32(o + LF2_Object_z) + 3;
             x = tag_clamp(x, len);
-            draw_tag(0x0041ac61u, x, y, "Com", 0, len);
+            draw_tag(LF2_Stage_DrawObjects_AfterComTag, x, y, "Com", 0, len);
         }
 
         /* ---- the effects/icon loop, which WRITES BACK ----
@@ -262,9 +260,9 @@ void fn_0041a5a0(void)
          * per live effect and drops obj[0x36c] when the last one expires. The four categories
          * differ only in their clip index and their offset from the object. */
         o = OBJ(idx);
-        int32_t live = (int32_t)LD32(o + 0x36c);
+        int32_t live = (int32_t)LD32(o + LF2_Object_effect_count);
         if (live > 0) {
-            uint32_t slot = 0x3c0;
+            uint32_t slot = LF2_Object_effect_state;
             int e = 0;
             do {
                 uint32_t obj = OBJ(idx);
@@ -290,17 +288,19 @@ void fn_0041a5a0(void)
                 }
 
                 if (clip >= 0) {
-                    const int32_t x = ((int32_t)LD32(obj - 0x50 + slot) + (int32_t)LD32(obj + 0x1c)) - cam + dx;
-                    const int32_t y = (int32_t)LD32(obj - 0x28 + slot) + dy;
-                    draw_clip(0x0041ad22u, LD32(EFFECT_SHEET), x, y, clip, 1, 0, arg1);
+                    const int32_t x = ((int32_t)LD32(obj - (LF2_Object_effect_state - LF2_Object_effect_x) + slot) +
+                                       (int32_t)LD32(obj + LF2_Object_x_offset)) -
+                                      cam + dx;
+                    const int32_t y = (int32_t)LD32(obj - (LF2_Object_effect_state - LF2_Object_effect_y) + slot) + dy;
+                    draw_clip(LF2_Stage_DrawObjects_AfterEffect, LD32(LF2_g_EffectSheet), x, y, clip, 1, 0, arg1);
                     obj = OBJ(idx);
                     ST32(obj + slot, LD32(obj + slot) + 1);
                 } else if (e == live - 1) {
                     obj = OBJ(idx);
-                    ST32(obj + 0x36c, (uint32_t)((int32_t)LD32(obj + 0x36c) - 1));
+                    ST32(obj + LF2_Object_effect_count, (uint32_t)((int32_t)LD32(obj + LF2_Object_effect_count) - 1));
                 }
 
-                live = (int32_t)LD32(OBJ(idx) + 0x36c);
+                live = (int32_t)LD32(OBJ(idx) + LF2_Object_effect_count);
                 e++;
                 slot += 4;
             } while (e < live);

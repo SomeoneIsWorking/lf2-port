@@ -7,6 +7,7 @@
  * retaining screen, countdown, event-mask, action, and usage-counter behavior.
  */
 #include "cheats.h"
+#include "lf2_symbols.h"
 
 #include "function_keys.h"
 #include "guest.h"
@@ -18,10 +19,6 @@
 
 enum {
     VK_F6 = 0x75,
-    GX_FUNCTION_KEY_STATE = 0x00450c28,
-    GX_SECRET_FIGHTERS = 0x00458428,
-    GX_SCREEN = 0x0044d020,
-    GX_COUNTDOWN = 0x00450bdc
 };
 
 static const CheatDescriptor DESCRIPTORS[] = {
@@ -65,9 +62,9 @@ int cheats_request(CheatAction action)
     const CheatDescriptor *command = descriptor(action);
     if (!command) return 0;
     if (action == CHEAT_SECRET_FIGHTERS) {
-        ST32(GX_SECRET_FIGHTERS, 1);
+        ST32(LF2_g_SecretFighters, 1);
     } else {
-        ST32(GX_FUNCTION_KEY_STATE, 0);
+        ST32(LF2_g_FunctionKeyState, 0);
         if (!function_key_request(command->vk)) return 0;
     }
     activations[action]++;
@@ -98,14 +95,14 @@ void fn_00416e10(void)
     if (LD32(state) == 0) {
         const uint32_t event = LD32(R(ESP) + 4);
         ST8(event + 8, LD8(event + 8) | 4u);
-        ST32(GX_FUNCTION_KEY_STATE, 0);
+        ST32(LF2_g_FunctionKeyState, 0);
     }
     R(ESP) += 4;
 }
 
 static int cheat_can_run(void)
 {
-    return LD32(GX_SCREEN) == 0;
+    return LD32(LF2_g_ScreenState) == 0;
 }
 
 static void mark(uint32_t event, uint8_t bit)
@@ -119,9 +116,9 @@ void fn_00416e60(void)
 {
     if (cheat_can_run()) {
         mark(LD32(R(ESP) + 4), 0x10);
-        ST32(0x0044d034, 1u - LD32(0x0044d034));
-        ST32(0x00450c18, LD32(0x00450c18) + 1);
-        ST32(GX_FUNCTION_KEY_STATE, 1);
+        ST32(LF2_g_F6State, 1u - LD32(LF2_g_F6State));
+        ST32(LF2_g_F6Count, LD32(LF2_g_F6Count) + 1);
+        ST32(LF2_g_FunctionKeyState, 1);
     }
     R(ESP) += 4;
 }
@@ -130,10 +127,10 @@ void fn_00416eb0(void)
 {
     if (cheat_can_run()) {
         mark(LD32(R(ESP) + 4), 0x20);
-        if (LD32(GX_COUNTDOWN) == 0) {
-            ST32(0x00450bc0, 1u - LD32(0x00450bc0));
-            ST32(0x00450c1c, LD32(0x00450c1c) + 1);
-            ST32(GX_FUNCTION_KEY_STATE, 1);
+        if (LD32(LF2_g_Countdown) == 0) {
+            ST32(LF2_g_F7State, 1u - LD32(LF2_g_F7State));
+            ST32(LF2_g_F7Count, LD32(LF2_g_F7Count) + 1);
+            ST32(LF2_g_FunctionKeyState, 1);
         }
     }
     R(ESP) += 4;
@@ -143,10 +140,10 @@ void fn_00416f10(void)
 {
     if (cheat_can_run()) {
         mark(LD32(R(ESP) + 4), 0x40);
-        if (LD32(GX_COUNTDOWN) == 0) {
-            ST32(0x00450c20, LD32(0x00450c20) + 1);
-            ST32(0x00450bb8, 1);
-            ST32(GX_FUNCTION_KEY_STATE, 1);
+        if (LD32(LF2_g_Countdown) == 0) {
+            ST32(LF2_g_F8Count, LD32(LF2_g_F8Count) + 1);
+            ST32(LF2_g_WeaponRequest, 1);
+            ST32(LF2_g_FunctionKeyState, 1);
         }
     }
     R(ESP) += 4;
@@ -156,10 +153,10 @@ void fn_00416f60(void)
 {
     if (cheat_can_run()) {
         mark(LD32(R(ESP) + 4), 0x80);
-        if (LD32(GX_COUNTDOWN) == 0) {
-            ST32(0x00450c24, LD32(0x00450c24) + 1);
-            ST32(0x00450bb8, 2);
-            ST32(GX_FUNCTION_KEY_STATE, 1);
+        if (LD32(LF2_g_Countdown) == 0) {
+            ST32(LF2_g_F9Count, LD32(LF2_g_F9Count) + 1);
+            ST32(LF2_g_WeaponRequest, 2);
+            ST32(LF2_g_FunctionKeyState, 1);
         }
     }
     R(ESP) += 4;

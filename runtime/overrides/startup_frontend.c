@@ -1,4 +1,5 @@
 #include "startup_init.h"
+#include "lf2_symbols.h"
 
 #include "guest.h"
 #include "jit_executor.h"
@@ -10,16 +11,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum {
-    FRONTEND_INIT_LATCH = 0x0044d068,
-    GRAPHIC_BYTES = 0x1f50,
-    GRAPHIC_COUNT = 0x0c,
-    GRAPHIC_X = 0x10,
-    GRAPHIC_Y = 0x7e0,
-    GRAPHIC_W = 0xfb0,
-    GRAPHIC_H = 0x1780,
-};
-
 typedef struct {
     uint16_t x, y, w, h;
 } GuestClip;
@@ -30,30 +21,30 @@ typedef struct {
 } GraphicSpec;
 
 static const GraphicSpec FRONTEND_GRAPHICS[] = {
-    {0x00451170, 0x004499b0}, /* LF2_CURSOR */
-    {0x004511a0, 0x004499a4}, /* MENU_CLIP */
-    {0x00451168, 0x00449998}, /* MENU_CLIP2 */
-    {0x00451178, 0x0044998c}, /* MENU_CLIP3 */
-    {0x0045116c, 0x00449980}, /* MENU_CLIP4 */
-    {0x0045117c, 0x00449974}, /* MENU_CLIP5 */
-    {0x004511a4, 0x00449968}, /* MENU_CLIP6 */
-    {0x00451188, 0x0044995c}, /* MENU_CLIP7 */
-    {0x0045118c, 0x00449950}, /* MENU_WAIT */
-    {0x0045119c, 0x00449948}, /* SLOGAN */
-    {0x00451190, 0x00449940}, /* ENDING */
-    {0x00451198, 0x004499b0}, /* LF2_CURSOR */
-    {0x00451174, 0x0044993c}, /* CS2 */
-    {0x00451164, 0x00449938}, /* CS3 */
-    {0x00451184, 0x00449934}, /* CS4 */
-    {0x00451194, 0x00449930}, /* CS5 */
-    {0x00451180, 0x0044992c}, /* CS6 */
-    {0x004511a8, 0x00449924}, /* FRAME */
-    {0x0044faf4, 0x0044991c}, /* WORDS0 */
-    {0x0044f888, 0x00449914}, /* WORDS1 */
-    {0x0044fcbc, 0x0044990c}, /* WORDS2 */
-    {0x0044fb68, 0x00449904}, /* WORDS3 */
-    {0x0044faf8, 0x004498fc}, /* WORDS4 */
-    {0x0044fd80, 0x004498f4}, /* WORDS5 */
+    {LF2_g_CursorSheet, LF2_s_LF2_CURSOR},  /* LF2_CURSOR */
+    {LF2_g_MenuClip, LF2_s_MENU_CLIP},      /* MENU_CLIP */
+    {LF2_g_MenuClip2, LF2_s_MENU_CLIP2},    /* MENU_CLIP2 */
+    {LF2_g_MenuClip3, LF2_s_MENU_CLIP3},    /* MENU_CLIP3 */
+    {LF2_g_MenuClip4, LF2_s_MENU_CLIP4},    /* MENU_CLIP4 */
+    {LF2_g_MenuClip5, LF2_s_MENU_CLIP5},    /* MENU_CLIP5 */
+    {LF2_g_MenuClip6, LF2_s_MENU_CLIP6},    /* MENU_CLIP6 */
+    {LF2_g_MenuClip7, LF2_s_MENU_CLIP7},    /* MENU_CLIP7 */
+    {LF2_g_MenuWait, LF2_s_MENU_WAIT},      /* MENU_WAIT */
+    {LF2_g_Slogan, LF2_s_SLOGAN},           /* SLOGAN */
+    {LF2_g_Ending, LF2_s_ENDING},           /* ENDING */
+    {LF2_g_CursorSheet2, LF2_s_LF2_CURSOR}, /* LF2_CURSOR */
+    {LF2_g_Cs2, LF2_s_CS2},                 /* CS2 */
+    {LF2_g_Cs3, LF2_s_CS3},                 /* CS3 */
+    {LF2_g_Cs4, LF2_s_CS4},                 /* CS4 */
+    {LF2_g_Cs5, LF2_s_CS5},                 /* CS5 */
+    {LF2_g_Cs6, LF2_s_CS6},                 /* CS6 */
+    {LF2_g_FrameSheet, LF2_s_FRAME},        /* FRAME */
+    {LF2_g_FontSheet0, LF2_s_WORDS0},       /* WORDS0 */
+    {LF2_g_FontSheet1, LF2_s_WORDS1},       /* WORDS1 */
+    {LF2_g_FontSheet2, LF2_s_WORDS2},       /* WORDS2 */
+    {LF2_g_FontSheet3, LF2_s_WORDS3},       /* WORDS3 */
+    {LF2_g_FontSheet4, LF2_s_WORDS4},       /* WORDS4 */
+    {LF2_g_FontSheet5, LF2_s_WORDS5},       /* WORDS5 */
 };
 
 static const GuestClip SLOGAN[] = {
@@ -115,9 +106,9 @@ static const GuestClip MENU_CLIP7[] = {
 
 static uint32_t guest_graphic_create(uint32_t name)
 {
-    PUSH32(GRAPHIC_BYTES);
-    PUSH32(0x00424784);
-    lf2_jit_call(0x004450ac);
+    PUSH32(LF2_Graphic_size);
+    PUSH32(LF2_FrontEnd_Menu_AfterGraphicAlloc);
+    lf2_jit_call(LF2_Heap_Alloc);
     R(ESP) += 4;
     const uint32_t graphic = R(EAX);
     if (!graphic) return 0;
@@ -126,8 +117,8 @@ static uint32_t guest_graphic_create(uint32_t name)
     PUSH32(name);
     PUSH32(0x40);
     R(ECX) = graphic;
-    PUSH32(0x004247a5);
-    lf2_jit_call(0x0043ee50);
+    PUSH32(LF2_FrontEnd_Menu_AfterGraphicConstruct);
+    lf2_jit_call(LF2_Graphic_Construct);
     return R(EAX);
 }
 
@@ -141,26 +132,26 @@ static void set_clips(uint32_t slot, const GuestClip *clips, size_t count)
 {
     const uint32_t graphic = LD32(slot);
     for (size_t i = 0; i < count; ++i) {
-        ST32(graphic + GRAPHIC_X + 4 * i, clips[i].x);
-        ST32(graphic + GRAPHIC_Y + 4 * i, clips[i].y);
-        ST32(graphic + GRAPHIC_W + 4 * i, clips[i].w);
-        ST32(graphic + GRAPHIC_H + 4 * i, clips[i].h);
+        ST32(graphic + LF2_Graphic_clip_x + 4 * i, clips[i].x);
+        ST32(graphic + LF2_Graphic_clip_y + 4 * i, clips[i].y);
+        ST32(graphic + LF2_Graphic_clip_w + 4 * i, clips[i].w);
+        ST32(graphic + LF2_Graphic_clip_h + 4 * i, clips[i].h);
     }
-    ST32(graphic + GRAPHIC_COUNT, (uint32_t)count);
+    ST32(graphic + LF2_Graphic_clip_count, (uint32_t)count);
 }
 
 static void set_direct_clip_tables(void)
 {
 #define SET_CLIPS(slot, table) set_clips((slot), (table), sizeof(table) / sizeof((table)[0]))
-    SET_CLIPS(0x0045119c, SLOGAN);
-    SET_CLIPS(0x00451190, ENDING);
-    SET_CLIPS(0x004511a0, MENU_CLIP);
-    SET_CLIPS(0x00451168, MENU_CLIP2);
-    SET_CLIPS(0x00451178, MENU_CLIP3);
-    SET_CLIPS(0x0045116c, MENU_CLIP4);
-    SET_CLIPS(0x0045117c, MENU_CLIP5);
-    SET_CLIPS(0x004511a4, MENU_CLIP6);
-    SET_CLIPS(0x00451188, MENU_CLIP7);
+    SET_CLIPS(LF2_g_Slogan, SLOGAN);
+    SET_CLIPS(LF2_g_Ending, ENDING);
+    SET_CLIPS(LF2_g_MenuClip, MENU_CLIP);
+    SET_CLIPS(LF2_g_MenuClip2, MENU_CLIP2);
+    SET_CLIPS(LF2_g_MenuClip3, MENU_CLIP3);
+    SET_CLIPS(LF2_g_MenuClip4, MENU_CLIP4);
+    SET_CLIPS(LF2_g_MenuClip5, MENU_CLIP5);
+    SET_CLIPS(LF2_g_MenuClip6, MENU_CLIP6);
+    SET_CLIPS(LF2_g_MenuClip7, MENU_CLIP7);
 #undef SET_CLIPS
 }
 
@@ -168,12 +159,12 @@ static void set_word_atlas(uint32_t slot)
 {
     const uint32_t graphic = LD32(slot);
     for (uint32_t i = 0; i < 256; ++i) {
-        ST32(graphic + GRAPHIC_X + 4 * i, (i & 15u) * 16u);
-        ST32(graphic + GRAPHIC_Y + 4 * i, (i & ~15u) + 1u);
-        ST32(graphic + GRAPHIC_W + 4 * i, 8);
-        ST32(graphic + GRAPHIC_H + 4 * i, 16);
+        ST32(graphic + LF2_Graphic_clip_x + 4 * i, (i & 15u) * 16u);
+        ST32(graphic + LF2_Graphic_clip_y + 4 * i, (i & ~15u) + 1u);
+        ST32(graphic + LF2_Graphic_clip_w + 4 * i, 8);
+        ST32(graphic + LF2_Graphic_clip_h + 4 * i, 16);
     }
-    ST32(graphic + GRAPHIC_COUNT, 256);
+    ST32(graphic + LF2_Graphic_clip_count, 256);
 }
 
 static void guest_string_write(uint32_t address, size_t capacity, const char *text)
@@ -201,36 +192,25 @@ static void discard_line(FILE *file)
 }
 
 enum {
-    PLAYER_KEYS = 0x0044fb70, /* 0x50 bytes a player, 11 words used */
-    PLAYER_KEYS_STRIDE = 0x50,
     PLAYER_KEYS_WORDS = 11,
-    PLAYER_NAMES = 0x0044fcc0, /* 11 bytes each */
-    PLAYER_NAME_BYTES = 11,
     CONTROL_PLAYERS = 4,
-    CONTROL_NAME = 0x0044fd18, /* the network player's name and e-mail, then free text */
-    CONTROL_EMAIL = 0x0044f890,
-    CONTROL_LINE_BYTES = 100,
-    CONTROL_INFO = 0x0044f900,
-    CONTROL_INFO_BYTES = 500,
-    CONTROL_FIRST_OPTION = 0x00450be8,
-    CONTROL_RECORDING = 0x00450be4,
 };
 
 void startup_frontend_clear_controls(void)
 {
     for (uint32_t player = 0; player < CONTROL_PLAYERS; ++player) {
         for (uint32_t field = 0; field < PLAYER_KEYS_WORDS; ++field)
-            ST32(PLAYER_KEYS + PLAYER_KEYS_STRIDE * player + 4 * field, 0);
+            ST32(LF2_g_PlayerKeys + LF2_PlayerKeys_size * player + 4 * field, 0);
         const char name[2] = {(char)('1' + player), 0};
-        uint8_t *slot = guest_write_pointer(PLAYER_NAMES + PLAYER_NAME_BYTES * player, PLAYER_NAME_BYTES);
-        memset(slot, 0, PLAYER_NAME_BYTES);
+        uint8_t *slot = guest_write_pointer(LF2_g_NameTable + LF2_PlayerName_size * player, LF2_PlayerName_size);
+        memset(slot, 0, LF2_PlayerName_size);
         memcpy(slot, name, sizeof name);
     }
-    ST32(CONTROL_FIRST_OPTION, 0);
-    ST32(CONTROL_RECORDING, 0);
-    memset(guest_write_pointer(CONTROL_NAME, CONTROL_LINE_BYTES), 0, CONTROL_LINE_BYTES);
-    memset(guest_write_pointer(CONTROL_EMAIL, CONTROL_LINE_BYTES), 0, CONTROL_LINE_BYTES);
-    memset(guest_write_pointer(CONTROL_INFO, CONTROL_INFO_BYTES), 0, CONTROL_INFO_BYTES);
+    ST32(LF2_g_ControlFirstOption, 0);
+    ST32(LF2_g_ControlRecording, 0);
+    memset(guest_write_pointer(LF2_g_ControlName, LF2_g_ControlName_size), 0, LF2_g_ControlName_size);
+    memset(guest_write_pointer(LF2_g_ControlEmail, LF2_g_ControlEmail_size), 0, LF2_g_ControlEmail_size);
+    memset(guest_write_pointer(LF2_g_ControlInfo, LF2_g_ControlInfo_size), 0, LF2_g_ControlInfo_size);
 }
 
 void startup_frontend_load_controls(void)
@@ -245,7 +225,7 @@ void startup_frontend_load_controls(void)
         for (uint32_t field = 0; field < PLAYER_KEYS_WORDS; ++field) {
             unsigned value;
             if (fscanf(file, "%u", &value) != 1) goto malformed;
-            ST32(PLAYER_KEYS + PLAYER_KEYS_STRIDE * player + 4 * field, value);
+            ST32(LF2_g_PlayerKeys + LF2_PlayerKeys_size * player + 4 * field, value);
         }
 
     char names[4][11];
@@ -253,22 +233,22 @@ void startup_frontend_load_controls(void)
     for (uint32_t player = 0; player < CONTROL_PLAYERS; ++player) {
         for (char *p = names[player]; *p; ++p)
             if (*p == '`') *p = ' ';
-        guest_string_write(PLAYER_NAMES + PLAYER_NAME_BYTES * player, PLAYER_NAME_BYTES, names[player]);
+        guest_string_write(LF2_g_NameTable + LF2_PlayerName_size * player, LF2_PlayerName_size, names[player]);
     }
 
     unsigned first_option, recording;
     if (fscanf(file, "%u %u", &first_option, &recording) != 2) goto malformed;
-    ST32(CONTROL_FIRST_OPTION, first_option);
-    ST32(CONTROL_RECORDING, recording);
+    ST32(LF2_g_ControlFirstOption, first_option);
+    ST32(LF2_g_ControlRecording, recording);
     discard_line(file);
 
     char line[500];
     if (!fgets(line, sizeof line, file)) goto malformed;
     trim_line(line);
-    guest_string_write(CONTROL_NAME, CONTROL_LINE_BYTES, line);
+    guest_string_write(LF2_g_ControlName, LF2_g_ControlName_size, line);
     if (!fgets(line, sizeof line, file)) goto malformed;
     trim_line(line);
-    guest_string_write(CONTROL_EMAIL, CONTROL_LINE_BYTES, line);
+    guest_string_write(LF2_g_ControlEmail, LF2_g_ControlEmail_size, line);
 
     size_t info_length = 0;
     while (fgets(line, sizeof line, file)) {
@@ -279,11 +259,12 @@ void startup_frontend_load_controls(void)
             fclose(file);
             abort();
         }
-        for (size_t i = 0; i < length; ++i) ST8(CONTROL_INFO + (uint32_t)info_length + (uint32_t)i, (uint8_t)line[i]);
+        for (size_t i = 0; i < length; ++i)
+            ST8(LF2_g_ControlInfo + (uint32_t)info_length + (uint32_t)i, (uint8_t)line[i]);
         info_length += length;
     }
     if (ferror(file)) goto malformed;
-    ST8(CONTROL_INFO + (uint32_t)info_length, 0);
+    ST8(LF2_g_ControlInfo + (uint32_t)info_length, 0);
     fclose(file);
     return;
 
@@ -297,18 +278,18 @@ void startup_frontend_initialise(void)
 {
     startup_init_step_begin(STARTUP_INIT_FRONTEND_RESOURCES, "frontend-resources");
     create_graphics(0, 1);
-    for (uint32_t i = 0; i < 8; ++i) ST16(PLAYER_NAMES + PLAYER_NAME_BYTES * i, (uint16_t)('1' + i));
+    for (uint32_t i = 0; i < 8; ++i) ST16(LF2_g_NameTable + LF2_PlayerName_size * i, (uint16_t)('1' + i));
     create_graphics(1, 11);
     set_direct_clip_tables();
     create_graphics(11, sizeof FRONTEND_GRAPHICS / sizeof FRONTEND_GRAPHICS[0]);
     static const uint32_t WORD_SLOTS[] = {
-        0x0044faf4, 0x0044f888, 0x0044fcbc, 0x0044fb68, 0x0044faf8, 0x0044fd80,
+        LF2_g_FontSheet0, LF2_g_FontSheet1, LF2_g_FontSheet2, LF2_g_FontSheet3, LF2_g_FontSheet4, LF2_g_FontSheet5,
     };
     for (size_t i = 0; i < sizeof WORD_SLOTS / sizeof WORD_SLOTS[0]; ++i) set_word_atlas(WORD_SLOTS[i]);
     startup_init_step_done(STARTUP_INIT_FRONTEND_RESOURCES, "frontend-resources");
 
     startup_init_step_begin(STARTUP_INIT_FRONTEND_CONTROLS, "frontend-controls");
     startup_frontend_load_controls();
-    ST32(FRONTEND_INIT_LATCH, 0);
+    ST32(LF2_g_FrontEndInitLatch, 0);
     startup_init_step_done(STARTUP_INIT_FRONTEND_CONTROLS, "frontend-controls");
 }

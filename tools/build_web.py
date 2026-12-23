@@ -48,6 +48,7 @@ def main() -> int:
     configure = [
         str(emcmake), "cmake", "-S", str(ROOT), "-B", str(build), "-G", "Ninja",
         "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+        f"-DPython3_EXECUTABLE={sys.executable}",
         "-DCMAKE_C_FLAGS=-pthread", "-DCMAKE_CXX_FLAGS=-pthread",
         f"-DLF2_WEB_PORT_SOURCE={web_port}", f"-DLF2_FFMPEG_ROOT={prefix}",
         f"-DX86PORT_DIR={runtime['x86port']}",

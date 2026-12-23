@@ -15,6 +15,7 @@ import argparse
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 from source_dependencies import DependencyError, resolve_runtime_dependencies
@@ -40,6 +41,7 @@ def configure(build: Path, jobs: int) -> Path:
     subprocess.run(["cmake", "-S", str(ROOT), "-B", str(build), "-G", "Ninja", *definitions, *caching,
                     "-DCMAKE_BUILD_TYPE=RelWithDebInfo",
                     "-DCMAKE_CROSSCOMPILING_EMULATOR=wine",
+                    f"-DPython3_EXECUTABLE={sys.executable}",
                     f"-DLF2_FFMPEG_ROOT={prefix}",
                     f"-DOPENSSL_ROOT_DIR={prefix}",
                     f"-DX86PORT_DIR={runtime['x86port']}",

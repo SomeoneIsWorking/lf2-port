@@ -1,29 +1,21 @@
 #include "boot_guest.h"
+#include "lf2_symbols.h"
 #include "startup_init.h"
 
 #include "dsound.h"
 #include "guest.h"
 #include "jit_executor.h"
 
-enum {
-    CLICK_FLAG = 0x00457580,
-    LOCAL_PLAY_MARKER = 0x004553bf,
-    PLAYER_DEVICE_1 = 0x00450b4c,
-    PLAYER_DEVICE_2 = 0x00450b50,
-    PLAYER_DEVICE_3 = 0x00450b54,
-    PLAYER_DEVICE_4 = 0x00450b58,
-};
-
 static void initialise_local_players(void)
 {
     /* No arguments; the function consumes only the synthetic return address. */
-    PUSH32(0x00427a31);
-    lf2_jit_call(0x00422ac0);
+    PUSH32(LF2_FrontEnd_Menu_AfterRandomFill);
+    lf2_jit_call(LF2_Random_FillTable);
 
-    ST32(PLAYER_DEVICE_1, 1);
-    ST32(PLAYER_DEVICE_2, 2);
-    ST32(PLAYER_DEVICE_3, 3);
-    ST32(PLAYER_DEVICE_4, 4);
+    ST32(LF2_g_PlayerDevice, 1);
+    ST32(LF2_g_PlayerDevice + 4, 2);
+    ST32(LF2_g_PlayerDevice + 8, 3);
+    ST32(LF2_g_PlayerDevice + 12, 4);
 }
 
 static int loading_data;
@@ -40,8 +32,8 @@ void fn_00419e40(void)
      * local loader, not the retired front end. This is earlier than the first update and does
      * not reproduce a menu selection, click flag, sound stop, or key/button event. */
     const uint32_t game = R(ECX);
-    lf2_jit_call_original(0x00419e40);
-    ST8(LOCAL_PLAY_MARKER, 'u');
+    lf2_jit_call_original(LF2_World_Construct);
+    ST8(LF2_g_LocalPlayMarker, 'u');
     ST32(game, BOOT_GUEST_LOAD);
 }
 
@@ -62,17 +54,17 @@ void boot_guest_load_data(uint32_t game, uint32_t frame_surface)
     startup_frontend_initialise();
 
     startup_init_step_begin(STARTUP_INIT_TRANSIENT_SERVICES, "transient-services");
-    PUSH32(0x00424708);
-    lf2_jit_call(0x00423910);
+    PUSH32(LF2_FrontEnd_Menu_AfterFreeBack);
+    lf2_jit_call(LF2_Menu_FreeBack);
     ST32(game, BOOT_GUEST_GAME);
     PUSH32(frame_surface);
-    PUSH32(0x00424728);
-    lf2_jit_call(0x004028a0);
+    PUSH32(LF2_FrontEnd_Menu_AfterVolume);
+    lf2_jit_call(LF2_Volume_Update);
     R(ESP) += 4;
     startup_init_step_done(STARTUP_INIT_TRANSIENT_SERVICES, "transient-services");
 
     startup_world_initialise(game, frame_surface);
-    ST32(CLICK_FLAG, 0);
+    ST32(LF2_g_Click, 0);
     loading_data = 0;
     audio_initialization_end();
 }
@@ -88,5 +80,5 @@ void fn_0043e940(void)
         R(ESP) += 4;
         return;
     }
-    lf2_jit_call_original(0x0043e940);
+    lf2_jit_call_original(LF2_Loading_Present);
 }

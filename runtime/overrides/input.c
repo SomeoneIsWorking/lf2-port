@@ -5,6 +5,7 @@
  */
 
 #include "overrides.h"
+#include "lf2_symbols.h"
 #include "session_inputs.h"
 #include "world.h"
 
@@ -25,9 +26,6 @@
 /* Set when a mouse click should read as the attack button for one gather; see
  * overrides.h. Defined here, where it is spent. */
 int mouse_confirm_frames;
-
-enum { NET_OR_RECORD = 0x00450b80 }; /* non-zero: the packed masks are being consumed */
-enum { RECORDING = 0x0044f1af, MASK_MIRROR = 0x0044d040 };
 
 /* Bit for each of the seven buttons in the packed mask, in button order. The game writes
  * these itself further down its own loop; a pad press has to appear in them too, or a
@@ -165,10 +163,10 @@ void fn_00419a60(void)
     const uint32_t self = R(ECX); /* __thiscall */
     const uint32_t mask_buf = LD32(R(ESP) + 12);
 
-    lf2_jit_call_original(0x00419a60); /* slots, recording, masks, unchanged */
+    lf2_jit_call_original(LF2_Input_GatherButtons); /* slots, recording, masks, unchanged */
 
-    const int want_mask = LD32(NET_OR_RECORD) != 0;
-    const int want_mirror = (int8_t)LD8(RECORDING) > 0;
+    const int want_mask = LD32(LF2_g_NetOrRecord) != 0;
+    const int want_mirror = (int8_t)LD8(LF2_g_Recording) > 0;
     const int in_game = game_top_mode() == MODE_IN_GAME;
 
     in_frames++;
@@ -356,6 +354,6 @@ void fn_00419a60(void)
             }
         }
         if (want_mask) ST8(mask_buf + i, mask);
-        if (want_mirror) ST8(MASK_MIRROR + i, mask);
+        if (want_mirror) ST8(LF2_g_InputMaskMirror + i, mask);
     }
 }

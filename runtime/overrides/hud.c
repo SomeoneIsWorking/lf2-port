@@ -39,6 +39,7 @@
  */
 
 #include "overrides.h"
+#include "lf2_symbols.h"
 #include "world.h"
 
 #include "guest.h"
@@ -78,7 +79,7 @@ void fn_0041ae60(void)
         }
     }
 
-    lf2_jit_call_original(0x0041ae60);
+    lf2_jit_call_original(LF2_Hud_DrawStrip);
 
     for (int k = 0; k < n; k++) ST8(EXISTS + (uint32_t)raised[k], 0);
 }

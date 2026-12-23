@@ -13,3 +13,6 @@
 [submodule "third_party/ubuntu-build-image"]
 	path = third_party/ubuntu-build-image
 	url = https://github.com/SomeoneIsWorking/ubuntu-build-image.git
+[submodule "third_party/symbol-constants"]
+	path = third_party/symbol-constants
+	url = https://github.com/SomeoneIsWorking/symbol-constants.git

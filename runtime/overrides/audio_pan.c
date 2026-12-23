@@ -44,6 +44,7 @@
  */
 
 #include "environment.h"
+#include "lf2_symbols.h"
 #include "overrides.h"
 #include "world.h"
 #include "geom.h"
@@ -62,8 +63,6 @@
 /* The two slot tables each function accumulates into, and the flag that says a slot has been
  * touched this frame. Two identical routines with two sets of tables -- the game keeps two
  * categories of sound and pans them the same way. */
-enum { PAN_A_SEEN = 0x00457588, PAN_A_L = 0x00457bc8, PAN_A_R = 0x00452170 };
-enum { PAN_B_SEEN = 0x00453e10, PAN_B_L = 0x004527e8, PAN_B_R = 0x004554c8 };
 
 static long pan_calls, pan_silent;
 
@@ -109,11 +108,11 @@ static void pan_apply(uint32_t seen_tab, uint32_t l_tab, uint32_t r_tab)
 
 void fn_00416fb0(void)
 {
-    pan_apply(PAN_A_SEEN, PAN_A_L, PAN_A_R);
+    pan_apply(LF2_g_PanASeen, LF2_g_PanALeft, LF2_g_PanARight);
 }
 void fn_00417090(void)
 {
-    pan_apply(PAN_B_SEEN, PAN_B_L, PAN_B_R);
+    pan_apply(LF2_g_PanBSeen, LF2_g_PanBLeft, LF2_g_PanBRight);
 }
 
 /* WHERE A SOUND CAN BE HEARD AT ALL, against the view being drawn.

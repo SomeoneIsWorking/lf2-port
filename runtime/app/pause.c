@@ -6,6 +6,7 @@
  * There is deliberately no second, hand-painted Escape menu here.
  */
 #include "lf2_log.h"
+#include "lf2_symbols.h"
 #include "environment.h"
 #include "hostwin.h"
 #include "cheats.h"
@@ -26,7 +27,7 @@ static unsigned leave_f4_pulses;
 static int frozen;
 static uint32_t saved_pause[3];
 
-enum { VK_F4 = 0x73, GX_PAUSE_EFFECTIVE = 0x00450bfc, GX_PAUSE_NEXT = 0x0044fb60, GX_PAUSE_REQUEST = 0x0044fcb0 };
+enum { VK_F4 = 0x73 };
 
 static int edge(int *was, int now)
 {
@@ -51,15 +52,15 @@ static void open_menu(void)
     opening_device = menu_device();
     /* A session's guest state is both players'; the menu does not pause it. */
     if (opened_in_match && hostwin_input_mode() == HOST_INPUT_LIVE) {
-        saved_pause[0] = LD32(GX_PAUSE_EFFECTIVE);
-        saved_pause[1] = LD32(GX_PAUSE_NEXT);
-        saved_pause[2] = LD32(GX_PAUSE_REQUEST);
+        saved_pause[0] = LD32(LF2_g_PauseEffective);
+        saved_pause[1] = LD32(LF2_g_PauseNext);
+        saved_pause[2] = LD32(LF2_g_PauseRequest);
         /* fn_0041bc90 treats effective==1 as paused but still runs its draw/present tail.
          * Pinning its three-stage pause pipeline freezes the current match without reviving
          * the retained-frame path removed by issue #94. */
-        ST32(GX_PAUSE_EFFECTIVE, 1);
-        ST32(GX_PAUSE_NEXT, 1);
-        ST32(GX_PAUSE_REQUEST, 1);
+        ST32(LF2_g_PauseEffective, 1);
+        ST32(LF2_g_PauseNext, 1);
+        ST32(LF2_g_PauseRequest, 1);
         frozen = 1;
     }
     rmlui_open();
@@ -80,9 +81,9 @@ void pause_menu_close(void)
 {
     rmlui_close();
     if (frozen) {
-        ST32(GX_PAUSE_EFFECTIVE, saved_pause[0]);
-        ST32(GX_PAUSE_NEXT, saved_pause[1]);
-        ST32(GX_PAUSE_REQUEST, saved_pause[2]);
+        ST32(LF2_g_PauseEffective, saved_pause[0]);
+        ST32(LF2_g_PauseNext, saved_pause[1]);
+        ST32(LF2_g_PauseRequest, saved_pause[2]);
         frozen = 0;
     }
     opened_in_match = 0;

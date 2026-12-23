@@ -5,6 +5,7 @@
  */
 
 #include "environment.h"
+#include "lf2_symbols.h"
 #include "overrides.h"
 #include "geom.h"
 #include "world.h"
@@ -49,9 +50,9 @@
  * known screen variables both turned out to track route progress instead -- so the gate is
  * built to be harmless without one rather than to depend on a guess.
  * ------------------------------------------------------------------------ */
-/* OBJ_TABLE is an array of pointers; the objects they point at are 0x420 apart, which is
+/* LF2_g_Objects is an array of pointers; the objects they point at are 0x420 apart, which is
  * how the table was recognised as a table. Only the pointers are indexed here. */
-enum { OBJ_TABLE = 0x00458c94, OBJ_SEL = 0x364, CS_SLOTS = 8 };
+enum { CS_SLOTS = 8 };
 
 /* x runs and y runs of the eight portrait panels, read off a frame dump. */
 static const struct {
@@ -110,18 +111,18 @@ void charselect_mouse(void)
     if (dbg) {
         const int kp0 = keyboard_player();
         const uint32_t e0 = (uint32_t)(1 + (kp0 >= 0 ? kp0 : 0));
-        const uint32_t p0 = LD32(OBJ_TABLE + e0 * 4);
+        const uint32_t p0 = LD32(LF2_g_Objects + e0 * 4);
         lf2_log_writef(LF2_LOG_INFO, "screens", "cs: ptr=(%d,%d) slot=%d kbplayer=%d entry=%u obj=%08x cur=%u\n", mx,
-                       my, slot, kp0, e0, p0, p0 ? LD32(p0 + OBJ_SEL) : 0xffffffffu);
+                       my, slot, kp0, e0, p0, p0 ? LD32(p0 + LF2_Object_selection) : 0xffffffffu);
     }
     if (slot < 0) return;
 
     const int kp = keyboard_player();
     const uint32_t e = (uint32_t)(1 + (kp >= 0 ? kp : 0));
-    const uint32_t objp = LD32(OBJ_TABLE + e * 4); /* a table of POINTERS, 4 bytes each */
+    const uint32_t objp = LD32(LF2_g_Objects + e * 4); /* a table of POINTERS, 4 bytes each */
     if (!objp) return;
 
-    const uint32_t cur = LD32(objp + OBJ_SEL);
+    const uint32_t cur = LD32(objp + LF2_Object_selection);
     if (cur >= CS_SLOTS) {
         /* No slot cursor yet: this player has not joined. A click inside a portrait is
          * the attack that joins -- gated on the screen being DRAWN so it cannot fire
@@ -138,10 +139,10 @@ void charselect_mouse(void)
      * never fights the keyboard or a pad. A click is an explicit act, so it is honoured
      * whether or not the pointer moved -- clicking twice in the same spot is how a player
      * joins and then confirms, and requiring motion between the two would drop the second. */
-    if (moved && (uint32_t)slot != cur) ST32(objp + OBJ_SEL, (uint32_t)slot);
+    if (moved && (uint32_t)slot != cur) ST32(objp + LF2_Object_selection, (uint32_t)slot);
 
     if (hostwin_mouse_clicked()) {
-        ST32(objp + OBJ_SEL, (uint32_t)slot);
+        ST32(objp + LF2_Object_selection, (uint32_t)slot);
         mouse_confirm_frames = 2;
     }
 }
@@ -196,7 +197,7 @@ static int screen_edge_seed(int *open_last, int open_now, int *last_x, int *last
  * from y 215, in the x band the labels occupy. Measured by scanning a dumped frame for
  * ink rows rather than by reading coordinates off a screenshot.
  * ------------------------------------------------------------------------ */
-enum { MODEMENU_SEL = 0x00451160, MODEMENU_ITEMS = 8 };
+enum { MODEMENU_ITEMS = 8 };
 enum { MM_X0 = 250, MM_X1 = 560, MM_Y0 = 202, MM_STEP_Q = 273 }; /* step 27.3 px, x10 */
 
 static int modemenu_item_at(int x, int y)
@@ -220,7 +221,7 @@ void modemenu_mouse(void)
     int mx, my;
     if (!hostwin_pointer(&mx, &my)) return;
 
-    /* IS THE MODE MENU ACTUALLY ON SCREEN. This used to ask `LD32(MODEMENU_SEL) < 8`, and
+    /* IS THE MODE MENU ACTUALLY ON SCREEN. This used to ask `LD32(LF2_g_ModeMenuSelection) < 8`, and
      * 0x00451160 is the game MODE, not a menu cursor -- FUN_00429730 and the score-board read
      * it as 1/4/5 DURING A MATCH, so the gate was satisfied in a match too and the early-out
      * was not doing the job its name claimed (issue #51). It is the same trap the pre-fight
@@ -234,7 +235,7 @@ void modemenu_mouse(void)
      * was not the mode menu. LF2_MODEMENU_DEBUG prints it with its denominator. */
     {
         static long live_frames, wrong_frames;
-        const int old_gate = LD32(MODEMENU_SEL) < MODEMENU_ITEMS;
+        const int old_gate = LD32(LF2_g_ModeMenuSelection) < MODEMENU_ITEMS;
         const int new_gate = panel_modemenu_up();
         live_frames++;
         if (old_gate && !new_gate) wrong_frames++;
@@ -251,7 +252,7 @@ void modemenu_mouse(void)
         modemenu_was_open = 0;
         return;
     }
-    const uint32_t cur = LD32(MODEMENU_SEL);
+    const uint32_t cur = LD32(LF2_g_ModeMenuSelection);
 
     static int last_x = -1, last_y = -1;
     const int moved = screen_edge_seed(&modemenu_was_open, 1, &last_x, &last_y, mx, my);
@@ -261,12 +262,12 @@ void modemenu_mouse(void)
 
     /* Hover selects, but only when the pointer actually moved, so an idle mouse resting
      * over an item never fights the keyboard or a pad. */
-    if (moved && (uint32_t)item != cur) ST32(MODEMENU_SEL, (uint32_t)item);
+    if (moved && (uint32_t)item != cur) ST32(LF2_g_ModeMenuSelection, (uint32_t)item);
 
     /* A click activates. The game acts on its own attack button, so the click is turned
      * into one, which keeps the dispatch, the sound and the screen change the game's. */
     if (hostwin_mouse_clicked()) {
-        ST32(MODEMENU_SEL, (uint32_t)item);
+        ST32(LF2_g_ModeMenuSelection, (uint32_t)item);
         mouse_confirm_frames = 2;
     }
 }

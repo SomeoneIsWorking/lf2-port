@@ -5,6 +5,7 @@
  */
 
 #include "environment.h"
+#include "lf2_symbols.h"
 #include "overrides.h"
 #include "world.h"
 
@@ -133,7 +134,7 @@ void fn_004148a0(void)
     static int native = -1;
     if (native < 0) native = lf2_environment_get(LF2_ENV_SLOW_DECRYPT) == NULL;
     if (!native) {
-        lf2_jit_call_original(0x004148a0);
+        lf2_jit_call_original(LF2_Data_DecryptFile);
         decrypt_dump();
         return;
     }
@@ -143,7 +144,7 @@ void fn_004148a0(void)
     snprintf(source, sizeof source, "%s", lf2_host_path(guest_string(arg)));
     const char *destination = lf2_host_path("data\\temporary.txt");
     if (!decrypt_file(source, destination)) {
-        lf2_jit_call_original(0x004148a0);
+        lf2_jit_call_original(LF2_Data_DecryptFile);
         return;
     }
     decrypt_dump();
@@ -158,7 +159,7 @@ void fn_00414a30(void)
     static int native = -1;
     if (native < 0) native = lf2_environment_get(LF2_ENV_SLOW_DECRYPT) == NULL;
     if (!native) {
-        lf2_jit_call_original(0x00414a30);
+        lf2_jit_call_original(LF2_Data_DecryptFileTo);
         decrypt_dump();
         return;
     }
@@ -167,7 +168,7 @@ void fn_00414a30(void)
     snprintf(source, sizeof source, "%s", lf2_host_path(guest_string(LD32(R(ESP) + 4))));
     const char *destination = lf2_host_write_path(guest_string(LD32(R(ESP) + 8)));
     if (!decrypt_file(source, destination)) {
-        lf2_jit_call_original(0x00414a30);
+        lf2_jit_call_original(LF2_Data_DecryptFileTo);
         return;
     }
     decrypt_dump();

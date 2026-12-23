@@ -39,6 +39,15 @@ else()
     message(FATAL_ERROR "third_party/lucent is missing -- run `git submodule update --init --recursive`")
 endif()
 
+# lf2_symbols.h: every guest address, structure size and field offset, made from the decomp's maps.
+if(NOT EXISTS "${CMAKE_SOURCE_DIR}/third_party/symbol-constants/cmake/symbol_constants.cmake"
+   OR NOT EXISTS "${CMAKE_SOURCE_DIR}/external/lf2-decomp/config/images.toml")
+    message(FATAL_ERROR "third_party/symbol-constants or external/lf2-decomp is missing -- "
+                        "run `git submodule update --init --recursive`")
+endif()
+include(third_party/symbol-constants/cmake/symbol_constants.cmake)
+symbol_constants(lf2_symbols IMAGES "${CMAKE_SOURCE_DIR}/external/lf2-decomp/config/images.toml" C_PREFIX LF2_)
+
 add_library(lf2_environment STATIC runtime/app/environment.c)
 target_include_directories(lf2_environment PUBLIC runtime/app)
 target_compile_options(lf2_environment PRIVATE -Wall -Wextra)
@@ -280,7 +289,7 @@ endif()
 find_library(LF2_M m)
 find_package(ZLIB REQUIRED)
 find_package(BZip2 REQUIRED)
-target_link_libraries(lf2 PRIVATE SDL3::SDL3 lf2_environment lf2_diagnostics lucent::zip ZLIB::ZLIB BZip2::BZip2
+target_link_libraries(lf2 PRIVATE SDL3::SDL3 lf2_symbols lf2_environment lf2_diagnostics lucent::zip ZLIB::ZLIB BZip2::BZip2
                                   $<$<BOOL:${LF2_M}>:${LF2_M}>)
 if(TARGET lucent::online)
     target_sources(lf2 PRIVATE runtime/netplay/online_session.cpp runtime/netplay/packet.c
@@ -438,7 +447,7 @@ add_test(NAME lf2_log COMMAND test_lf2_log)
 
 add_executable(test_cheats tests/test_cheats.c runtime/overrides/cheats.c)
 target_include_directories(test_cheats PRIVATE runtime/cpu runtime/video runtime/app runtime/overrides)
-target_link_libraries(test_cheats PRIVATE SDL3::SDL3)
+target_link_libraries(test_cheats PRIVATE SDL3::SDL3 lf2_symbols)
 target_compile_options(test_cheats PRIVATE -Wall -Wextra)
 add_test(NAME cheats COMMAND test_cheats)
 
@@ -449,6 +458,7 @@ add_test(NAME stage_banner COMMAND test_stage_banner)
 
 add_executable(test_guest_cursor tests/test_guest_cursor.c)
 target_include_directories(test_guest_cursor PRIVATE runtime/overrides)
+target_link_libraries(test_guest_cursor PRIVATE lf2_symbols)
 target_compile_options(test_guest_cursor PRIVATE -Wall -Wextra)
 add_test(NAME guest_cursor COMMAND test_guest_cursor)
 

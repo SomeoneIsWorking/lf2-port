@@ -4,6 +4,7 @@
  * address and the GDI text path can scribble into the same buffer. Everything is 8-bit
  * indexed, which is what the game's BMPs are. */
 #include "gdi.h"
+#include "lf2_symbols.h"
 #include "lf2_log.h"
 #include "environment.h"
 #include "com.h"
@@ -418,7 +419,7 @@ static void charselect_device_labels_draw(const Surface *s)
 
 static void charselect_device_labels_present(const Surface *s)
 {
-    const int charselect_up = LD32(0x0044d020u) == 1;
+    const int charselect_up = LD32(LF2_g_ScreenState) == 1;
     if (device_icon_charselect_phase(charselect_up, panel_overlay_up()) == DEVICE_ICON_CHARSELECT_PRESENT)
         charselect_device_labels_draw(s);
 }
@@ -833,7 +834,7 @@ void cursor_find_note(int dl, int dt, const char *via)
     static long frames;
     static int p_lo_x = 1 << 30, p_hi_x = -(1 << 30), p_lo_y = 1 << 30, p_hi_y = -(1 << 30);
 
-    const int mx = (int)LD32(0x004546f0), my = (int)LD32(0x00453cdc);
+    const int mx = (int)LD32(LF2_g_MouseX), my = (int)LD32(LF2_g_MouseY);
     if (mx < p_lo_x) p_lo_x = mx;
     if (mx > p_hi_x) p_hi_x = mx;
     if (my < p_lo_y) p_lo_y = my;
@@ -1420,7 +1421,7 @@ static void surf_Blt(uint32_t self)
 
     /* Record the label before the pre-fight panel so ordinary painter order covers it. */
     if (prefight_panel_draw && !d->primary &&
-        device_icon_charselect_phase(LD32(0x0044d020u) == 1, 1) == DEVICE_ICON_CHARSELECT_BEFORE_OVERLAY)
+        device_icon_charselect_phase(LD32(LF2_g_ScreenState) == 1, 1) == DEVICE_ICON_CHARSELECT_BEFORE_OVERLAY)
         charselect_device_labels_draw(d);
 
     /* A PICTURE THAT COVERS THE WHOLE OF THE GAME'S SCREEN IS THAT SCREEN'S BACKGROUND, and
@@ -1521,7 +1522,8 @@ static void surf_Blt(uint32_t self)
             uint32_t sp = R(ESP);
             for (int k = 0; k < 400; k++) {
                 const uint32_t v = LD32(sp + (uint32_t)k * 4);
-                if (v >= 0x401000u && v < 0x44e000u) lf2_log_writef(LF2_LOG_INFO, "ddraw", " %08x", v);
+                if (v >= GUEST_IMAGE_BASE + 0x1000u && v < LF2_g_DataStart + 0x1000u)
+                    lf2_log_writef(LF2_LOG_INFO, "ddraw", " %08x", v);
             }
             lf2_log_writef(LF2_LOG_INFO, "ddraw", "\n");
         }

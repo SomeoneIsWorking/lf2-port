@@ -151,7 +151,7 @@ Bitmap *bitmap_load_file(const char *path)
  * for them by name. The image is already mapped in guest memory, so the resource tree is
  * walked there. A resource bitmap is a DIB: BITMAPINFOHEADER, palette, pixels, with no
  * file header. */
-enum { IMAGE_BASE = 0x400000, RT_BITMAP = 2 };
+enum { IMAGE_BASE = GUEST_IMAGE_BASE, RT_BITMAP = 2 };
 
 static uint32_t rsrc_base;
 

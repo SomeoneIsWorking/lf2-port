@@ -19,8 +19,8 @@ independently.
 
 RE knowledge lives in [lf2-decomp](https://github.com/SomeoneIsWorking/lf2-decomp), pinned as
 `external/lf2-decomp`: the `lf2.exe` v2.0a image pin, the symbol map
-(`config/symbols/lf2.txt`), the RE frontier, prior art and behaviour notes. Port addresses move to
-constants generated from that map (plan 0135).
+(`config/symbols/lf2.txt`), the RE frontier, prior art and behaviour notes. The build makes the
+port's address and field-offset constants from it (plan 0135).
 
 ## Current focus
 

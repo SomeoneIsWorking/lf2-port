@@ -9,6 +9,7 @@
  */
 
 #include "environment.h"
+#include "lf2_symbols.h"
 #include "object_parser.h"
 
 #include "guest.h"
@@ -24,16 +25,7 @@
 #include <string.h>
 
 enum {
-    TEMP_PATH_GUEST = 0x00447b1c,
-    CHECKSUM = 0x0044f620,
-    OBJECT_BYTES = 0x25360,
     FRAME_COUNT = 400,
-    FRAME_STRIDE = 0x178,
-    FRAME_SOUND_PATH = 0x914,
-    FRAME_ITR_COUNT = 0x8cc,
-    FRAME_BDY_COUNT = 0x8d0,
-    FRAME_ITR_POINTER = 0x8d4,
-    FRAME_BDY_POINTER = 0x8d8,
 };
 
 int object_token_next(ObjectTokenStream *stream, char *out, size_t capacity)
@@ -89,27 +81,27 @@ static int write_prefix(const char *text, const char *frames)
 static void call_decrypt(uint32_t path)
 {
     PUSH32(path);
-    PUSH32(0x0040ef70);
-    lf2_jit_call(0x004148a0);
+    PUSH32(LF2_Object_ParseFrames);
+    lf2_jit_call(LF2_Data_DecryptFile);
     R(ESP) += 4;
 }
 
 static void call_prefix_super(uint32_t object, uint32_t id, uint32_t type, uint32_t presenter)
 {
     PUSH32(presenter);
-    PUSH32(TEMP_PATH_GUEST);
+    PUSH32(LF2_s_TempPath);
     PUSH32(type);
     PUSH32(id);
     R(ECX) = object;
-    PUSH32(0x0040ef71);
-    lf2_jit_call_original(0x0040ef70);
+    PUSH32(LF2_Object_ParseFrames + 1);
+    lf2_jit_call_original(LF2_Object_ParseFrames);
 }
 
 void object_parser_checksum_token(const char *token)
 {
-    uint32_t checksum = LD32(CHECKSUM);
+    uint32_t checksum = LD32(LF2_g_DataChecksum);
     for (size_t i = 0; token[i]; ++i) checksum += (uint32_t)(int32_t)(int8_t)token[i] * (uint32_t)i;
-    ST32(CHECKSUM, checksum);
+    ST32(LF2_g_DataChecksum, checksum);
 }
 
 static uint32_t checksum_token_value(const char *token)
@@ -134,10 +126,10 @@ static uint32_t last_token_value(const char *begin, const char *end)
  * EOF, so replace its repeated prefix token with the full file's repeated final token. */
 static void correct_prefix_eof_checksum(const char *text, const char *frames, size_t size)
 {
-    uint32_t checksum = LD32(CHECKSUM);
+    uint32_t checksum = LD32(LF2_g_DataChecksum);
     checksum -= last_token_value(text, frames);
     if (size && isspace((unsigned char)text[size - 1])) checksum += last_token_value(frames, text + size);
-    ST32(CHECKSUM, checksum);
+    ST32(LF2_g_DataChecksum, checksum);
 }
 
 static void dump_object(uint32_t object)
@@ -152,19 +144,21 @@ static void dump_object(uint32_t object)
         lf2_log_writef(LF2_LOG_INFO, "object-parser", "object parser: cannot write %s\n", path);
         return;
     }
-    fwrite(guest_pointer(object, OBJECT_BYTES), 1, OBJECT_BYTES, file);
+    fwrite(guest_pointer(object, LF2_ObjectData_size), 1, LF2_ObjectData_size, file);
     for (uint32_t i = 0; i < FRAME_COUNT; ++i) {
-        const uint32_t frame = object + i * FRAME_STRIDE;
-        const uint32_t sound = LD32(frame + FRAME_SOUND_PATH);
+        const uint32_t frame = object + i * LF2_Frame_size;
+        const uint32_t sound = LD32(frame + OBJECT_FRAME(sound_path));
         if (sound) fwrite(guest_string(sound), 1, strlen(guest_string(sound)) + 1, file);
-        const uint32_t itr_count = LD32(frame + FRAME_ITR_COUNT);
+        const uint32_t itr_count = LD32(frame + OBJECT_FRAME(itr_count));
         if (itr_count)
-            fwrite(guest_pointer(LD32(frame + FRAME_ITR_POINTER), (size_t)80 * itr_count), 80, itr_count, file);
-        const uint32_t bdy_count = LD32(frame + FRAME_BDY_COUNT);
+            fwrite(guest_pointer(LD32(frame + OBJECT_FRAME(itrs)), (size_t)LF2_Itr_size * itr_count), LF2_Itr_size,
+                   itr_count, file);
+        const uint32_t bdy_count = LD32(frame + OBJECT_FRAME(bdy_count));
         if (bdy_count)
-            fwrite(guest_pointer(LD32(frame + FRAME_BDY_POINTER), (size_t)40 * bdy_count), 40, bdy_count, file);
+            fwrite(guest_pointer(LD32(frame + OBJECT_FRAME(bdys)), (size_t)LF2_Bdy_size * bdy_count), LF2_Bdy_size,
+                   bdy_count, file);
     }
-    const uint32_t checksum = LD32(CHECKSUM);
+    const uint32_t checksum = LD32(LF2_g_DataChecksum);
     fwrite(&checksum, sizeof checksum, 1, file);
     fclose(file);
 }
@@ -185,7 +179,7 @@ void fn_0040ef70(void)
     if (!text || !frames || !write_prefix(text, frames)) {
         free(text);
         R(ESP) = entry_esp;
-        lf2_jit_call_original(0x0040ef70);
+        lf2_jit_call_original(LF2_Object_ParseFrames);
         dump_object(object);
         return;
     }

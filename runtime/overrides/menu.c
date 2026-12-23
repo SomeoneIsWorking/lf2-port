@@ -5,6 +5,7 @@
  */
 
 #include "environment.h"
+#include "lf2_symbols.h"
 #include "overrides.h"
 #include "world.h"
 
@@ -49,10 +50,9 @@
  * does not have to reproduce it. Activation sets the game's click flag for one frame, so
  * the game performs its own dispatch, sound and screen change.
  */
-enum { GX_CLICK = 0x00457580, GX_SCREEN = 0x0044d064 };
 
 /* The post-load mode menu's selection -- screens.c located it and drives it for the mouse. */
-enum { MODEMENU_SEL_W = 0x00451160, MODEMENU_ITEMS_W = 8 };
+enum { MODEMENU_ITEMS_W = 8 };
 
 static const char *const MODE_NAME[MODEMENU_ITEMS_W] = {"vs",     "stage", "championship1", "championship2",
                                                         "battle", "demo",  "playback",      "quit"};
@@ -94,8 +94,9 @@ static void mode_force_tick(void)
                        mode_force_frames);
         return;
     }
-    if (LD32(MODEMENU_SEL_W) >= MODEMENU_ITEMS_W) return; /* not that screen */
-    if (LD32(MODEMENU_SEL_W) != (uint32_t)mode_force_want) ST32(MODEMENU_SEL_W, (uint32_t)mode_force_want);
+    if (LD32(LF2_g_ModeMenuSelection) >= MODEMENU_ITEMS_W) return; /* not that screen */
+    if (LD32(LF2_g_ModeMenuSelection) != (uint32_t)mode_force_want)
+        ST32(LF2_g_ModeMenuSelection, (uint32_t)mode_force_want);
     mode_force_frames++;
 }
 
@@ -194,7 +195,7 @@ static int applied = 794;
 void wide_apply(void)
 {
     const int want = lf2_wide_width() ? lf2_wide_width() : 794;
-    static const uint32_t WIDTHS[] = {0x0044d014, 0x0044d78c, 0x00453cd4};
+    static const uint32_t WIDTHS[] = {LF2_g_ViewWidth, LF2_g_ViewWidth2, LF2_g_ViewWidth3};
     /* LF2_WIDE_ONLY=<i> writes just one of them, which is how the set gets narrowed:
      * writing all three works but says nothing about which one the drawing reads. */
     static int only = -2;
@@ -235,7 +236,7 @@ void fn_004246b0(void)
     pause_tick();
     const uint32_t self = R(ECX);
     const uint32_t mode = self ? LD32(self) : 0xffffffffu;
-    const uint32_t screen = LD32(GX_SCREEN);
+    const uint32_t screen = LD32(LF2_g_MenuAction);
     top_mode = mode;
     controls_hint_enable(mode != MODE_IN_GAME);
     if (lf2_environment_get(LF2_ENV_MENU_DEBUG)) {
@@ -243,7 +244,8 @@ void fn_004246b0(void)
         if (screen != last_screen || mode != last_mode) {
             last_screen = screen;
             last_mode = mode;
-            lf2_log_writef(LF2_LOG_INFO, "menu", "menu mode=%u screen=%u updater=%u\n", mode, screen, LD32(0x00458424));
+            lf2_log_writef(LF2_LOG_INFO, "menu", "menu mode=%u screen=%u updater=%u\n", mode, screen,
+                           LD32(LF2_g_AdUpdaterState));
         }
         /* The pre-fight overlay's selection index, located by diffing .data across one
          * d-pad press (lf2-decomp tools/re/diff_data.py) and confirmed against the frame it drew. */
@@ -291,14 +293,15 @@ void fn_004246b0(void)
      * bound on y -- the whole corner. Swallowing the click here rather than letting the
      * original body act on it is the port owning a control it removed; nothing else in the
      * menu is hit-tested in that region. */
-    if (LD32(GX_CLICK) && (int32_t)LD32(GX_MOUSE_X) >= NOTICE_X && (int32_t)LD32(GX_MOUSE_Y) < 18) ST32(GX_CLICK, 0);
+    if (LD32(LF2_g_Click) && (int32_t)LD32(GX_MOUSE_X) >= NOTICE_X && (int32_t)LD32(GX_MOUSE_Y) < 18)
+        ST32(LF2_g_Click, 0);
 
-    if (menu_click_debug() && LD32(GX_CLICK)) {
+    if (menu_click_debug() && LD32(LF2_g_Click)) {
         menu_click_seen++;
         lf2_log_writef(LF2_LOG_INFO, "menu",
                        "menu-click: frame %ld -- the menu is entered with click=1 at "
                        "mouse=(%d,%d), screen=%u\n",
-                       hostwin_frames(), (int32_t)LD32(GX_MOUSE_X), (int32_t)LD32(GX_MOUSE_Y), LD32(GX_SCREEN));
+                       hostwin_frames(), (int32_t)LD32(GX_MOUSE_X), (int32_t)LD32(GX_MOUSE_Y), LD32(LF2_g_MenuAction));
     }
 
     bg_table_report(); /* LF2_BG_TABLE=1: the loaded stage's layers, once */
@@ -308,7 +311,7 @@ void fn_004246b0(void)
      * same pointer and the slot cursor would wander while the player aims at "Fight!". */
     if (!overlay_open()) charselect_mouse();
 
-    lf2_jit_call_original(0x004246b0);
+    lf2_jit_call_original(LF2_FrontEnd_Menu);
 }
 
 /* fn_00423b00 -- shared element draw, called with a descriptor.
@@ -323,13 +326,12 @@ void fn_004246b0(void)
  * chain at the blit landing on (590,199)-(788,393) and matching the value that appears
  * there. It is the only descriptor this helper is called with on the main menu.
  */
-enum { DESC_AD_PANEL = 0x0044d060 };
 
 void fn_00423b00(void)
 {
-    if (LD32(R(ESP) + 4) == DESC_AD_PANEL) {
+    if (LD32(R(ESP) + 4) == LF2_g_AdPanelDesc) {
         R(ESP) += 4; /* RET c3: pop the return address, nothing else */
         return;
     }
-    lf2_jit_call_original(0x00423b00);
+    lf2_jit_call_original(LF2_Menu_DrawElement);
 }

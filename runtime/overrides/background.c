@@ -49,6 +49,7 @@
  */
 
 #include "environment.h"
+#include "lf2_symbols.h"
 #include "overrides.h"
 #include "world.h"
 #include "geom.h"
@@ -69,13 +70,8 @@
 #include <string.h>
 
 /* The camera's shadow copy and the two words that gate it, straight out of fn_0041b5d0. */
-enum { CAM_MIRROR = 0x00450b7c, CAM_MIRROR_ON_A = 0x00450b74, CAM_MIRROR_ON_B = 0x00450b84 };
 
 enum { BG_ALT_PASS = 99 }; /* the index fn_0041a250 hands to fn_0041a050 */
-enum {
-    DRAW_CLIP = 0x0043f010, /* six args, stdcall: the callee pops them */
-    DRAW_FILL = 0x00415160
-}; /* five args, cdecl:  this function pops them */
 
 /* A layer field, addressed the way the game addresses it. Kept local to the draw so the
  * per-layer reads read like the disassembly they came from. */
@@ -100,7 +96,7 @@ static void draw_layer(uint32_t obj, int32_t x, int32_t y, uint32_t transparent,
 {
     const uint32_t args[6] = {(uint32_t)x, (uint32_t)y, 0xffffffffu, transparent, 0u, arg0};
     R(ECX) = obj;
-    guest_call(DRAW_CLIP, args, 6);
+    guest_call(LF2_Sprite_DrawClip, args, 6);
 }
 
 /* A layer with a tint is a colour fill rather than a picture, and the game remaps four
@@ -144,7 +140,7 @@ static void fill_layer(uint32_t registry, uint32_t bg, int i, uint32_t tint)
      * So the answer comes from the call structure instead of from a rectangle. The background
      * pass is an override, so it can simply say. Same shape as shadow_hint_set. */
     world_band_hint_set(1);
-    guest_call(DRAW_FILL, args, 5);
+    guest_call(LF2_Sprite_DrawFill, args, 5);
     world_band_hint_set(0);
     R(ESP) += 5 * 4; /* cdecl: fn_00415160 pops only its return address */
 }
@@ -317,7 +313,7 @@ static void alt_fill(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t colour
 {
     const uint32_t args[5] = {(uint32_t)x, (uint32_t)y, (uint32_t)w, (uint32_t)h, colour};
     world_band_hint_set(1);
-    guest_call(DRAW_FILL, args, 5);
+    guest_call(LF2_Sprite_DrawFill, args, 5);
     world_band_hint_set(0);
     R(ESP) += 5 * 4;
 }
@@ -340,26 +336,21 @@ static void alt_fill(int32_t x, int32_t y, int32_t w, int32_t h, uint32_t colour
  * record -- Ghidra elides it at every call site, as it does throughout this binary.
  *
  */
-enum {
-    ALTBG_SKY = 0x4d81978, /* [[this+0x7d4]+off] -- the receiver of each clip draw */
-    ALTBG_CLOUD = 0x4d8197c,
-    ALTBG_POST = 0x4d81974
-};
 
 void fn_0041a050(void)
 {
     const uint32_t self = R(ECX);
     const uint32_t arg0 = LD32(R(ESP) + 4);
-    const uint32_t rec = LD32(self + 0x7d4);
+    const uint32_t rec = LD32(self + LF2_World_registry);
     const int32_t cam = (int32_t)LD32(BG_CAMERA_X);
     /* THE ONE SUBSTITUTION. Everything below that was 0x31a is this, and the fence's bound
      * 0x319 is one less than it, exactly as the game wrote them. */
     const int32_t w = bg_view_width();
 
-    draw_layer(LD32(rec + ALTBG_SKY), 0xfa - cam / 100, 0x78, 0, arg0);
+    draw_layer(LD32(rec + LF2_Registry_alt_sky), 0xfa - cam / 100, 0x78, 0, arg0);
 
     for (int32_t i = 0; i < 4000; i += 500)
-        draw_layer(LD32(rec + ALTBG_CLOUD), (i - (cam * 7) / 10) + 0x1e, 0xaf, 1, arg0);
+        draw_layer(LD32(rec + LF2_Registry_alt_cloud), (i - (cam * 7) / 10) + 0x1e, 0xaf, 1, arg0);
 
     alt_fill(0, 0x146, w, 0x14, 0x3f3f3f);
     alt_fill(0, 0x159, w, 0x9c, 0x575757);
@@ -377,7 +368,7 @@ void fn_0041a050(void)
     alt_fill(0, 0x123, w, 1, 0x2f4357);
 
     for (int32_t i = 0; i < 0xc80; i += 0x140)
-        draw_layer(LD32(LD32(self + 0x7d4) + ALTBG_POST), (i - cam) + 10, 0x186, 0, arg0);
+        draw_layer(LD32(LD32(self + LF2_World_registry) + LF2_Registry_alt_post), (i - cam) + 10, 0x186, 0, arg0);
 
     R(ESP) += 4 + 4; /* RET 4: the return address and one stack arg */
 }
@@ -767,11 +758,11 @@ static void camera_clamp_to_view(int32_t stage_width, int32_t view)
         if (want > cam_walk_max) cam_walk_max = want;
     }
 
-    /* The game mirrors the camera into CAM_MIRROR under the same two conditions it reads it
+    /* The game mirrors the camera into LF2_g_CameraMirror under the same two conditions it reads it
      * back from there (0x0041bc2f / 0x0041bc6e). Keeping the mirror in step matters because
      * that read happens BEFORE the clamp on the next frame -- leaving it stale would let the
      * unclamped value come back round. */
-    if (LD32(CAM_MIRROR_ON_A) && LD32(CAM_MIRROR_ON_B)) ST32(CAM_MIRROR, (uint32_t)camera);
+    if (LD32(LF2_g_CameraMirrorOnA) && LD32(LF2_g_CameraMirrorOnB)) ST32(LF2_g_CameraMirror, (uint32_t)camera);
 }
 
 void fn_0041a250(void)
@@ -808,13 +799,13 @@ void fn_0041a250(void)
          * itself, so it gets the same treatment as the object pass. */
         const uint32_t saved = LD32(BG_CAMERA_X);
         ST32(BG_CAMERA_X, (uint32_t)bg_draw_camera());
-        lf2_jit_call_original(0x0041a250);
+        lf2_jit_call_original(LF2_Background_DrawLayers);
         ST32(BG_CAMERA_X, saved);
         if (alt_forced) ST32(BG_INDEX, bg_saved);
         return;
     }
 
-    const uint32_t registry = LD32(self + 2004);
+    const uint32_t registry = LD32(self + LF2_World_registry);
     const uint32_t base = registry + bg * BG_STRIDE_DW * 4u;
     const int32_t count = (int32_t)LD32(base + BG_LAYER_COUNT);
     if (count <= 0) {
@@ -835,7 +826,7 @@ void fn_0041a250(void)
                            "record, so the game's own body is drawing this stage\n",
                            count, bg, BG_MAX_LAYERS);
         }
-        lf2_jit_call_original(0x0041a250);
+        lf2_jit_call_original(LF2_Background_DrawLayers);
         return;
     }
 

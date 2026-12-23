@@ -4,6 +4,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "lf2_symbols.h"
+
+/* A field of a frame record, counted from the object data: the 400 records start inside it. */
+#define OBJECT_FRAME(field) (LF2_ObjectData_frames + LF2_Frame_##field)
+
 typedef struct {
     const char *cursor;
     const char *end;

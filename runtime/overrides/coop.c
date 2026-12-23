@@ -5,6 +5,7 @@
  */
 
 #include "environment.h"
+#include "lf2_symbols.h"
 #include "overrides.h"
 #include "session_inputs.h"
 #include "world.h"
@@ -80,7 +81,7 @@ uint32_t coop_data_for_id(uint32_t self, int id)
     }
     for (int i = 0; i < count; i++) {
         const uint32_t d = LD32(reg + 4u * (uint32_t)i);
-        if (d >= GUEST_HEAP_BASE && d < GUEST_HEAP_END && (int32_t)LD32(d + DATA_ID) == id) return d;
+        if (d >= GUEST_HEAP_BASE && d < GUEST_HEAP_END && (int32_t)LD32(d + LF2_ObjectData_id) == id) return d;
     }
     lf2_log_writef(LF2_LOG_INFO, "coop",
                    "coop spawn: REFUSED -- no data block with object id %d among the %d "
@@ -118,8 +119,8 @@ int coop_roster(uint32_t self, int ids[], int max)
     for (int i = 0; i < count; i++) {
         const uint32_t d = LD32(reg + 4u * (uint32_t)i);
         if (d < GUEST_HEAP_BASE || d >= GUEST_HEAP_END) continue;
-        if ((int32_t)LD32(d + DATA_TYPE) != DATA_TYPE_CHARACTER) continue;
-        const int id = (int32_t)LD32(d + DATA_ID);
+        if ((int32_t)LD32(d + LF2_ObjectData_type) != DATA_TYPE_CHARACTER) continue;
+        const int id = (int32_t)LD32(d + LF2_ObjectData_id);
         if (id == DATA_ID_TEMPLATE) continue;
         if (n < max) ids[n++] = id;
         else skipped++;
@@ -156,12 +157,12 @@ int coop_random_character(uint32_t self, long seed)
 
 void coop_pos_from(uint32_t ref, double dx, struct coop_pos *p)
 {
-    p->i16 = (uint32_t)((int32_t)LD32(ref + 16) + (int32_t)dx);
-    p->i20 = LD32(ref + 20);
-    p->i24 = LD32(ref + 24);
-    p->d88 = guest_load_f64(ref + 88) + dx;
-    p->d96 = guest_load_f64(ref + 96);
-    p->d104 = guest_load_f64(ref + 104);
+    p->i16 = (uint32_t)((int32_t)LD32(ref + LF2_Object_x) + (int32_t)dx);
+    p->i20 = LD32(ref + LF2_Object_y);
+    p->i24 = LD32(ref + LF2_Object_z);
+    p->d88 = guest_load_f64(ref + LF2_Object_x_double) + dx;
+    p->d96 = guest_load_f64(ref + LF2_Object_y_double);
+    p->d104 = guest_load_f64(ref + LF2_Object_z_double);
 }
 
 /* Build object `id` into table entry `dst` at `p`, by the game's own sequence. The gate is
@@ -186,24 +187,24 @@ void coop_build(uint32_t self, int dst, int id, const struct coop_pos *p, int se
     /* The game's own reset, called in its own ABI: the lifted body pops the return address
      * itself, so the caller pushes one. It preserves EBX/ESI/EBP, which is what the
      * guest caller of this gather expects. */
-    PUSH32(0x00421243u);
+    PUSH32(LF2_World_Update_AfterSpawnReset);
     R(ECX) = d;
-    lf2_jit_call(0x004061d0);
+    lf2_jit_call(LF2_Object_Reset);
 
-    ST32(d + 872, data); /* the object-data pointer */
-    ST32(d + 796, LD32(data + 144));
-    ST32(d + 16, p->i16);
-    ST32(d + 20, p->i20);
-    ST32(d + 24, p->i24);
-    guest_store_f64(d + 88, p->d88);
-    guest_store_f64(d + 96, p->d96);
-    guest_store_f64(d + 104, p->d104);
-    ST32(d + 852, (uint32_t)dst); /* see the note above: imitation */
+    ST32(d + LF2_Object_data, data); /* the object-data pointer */
+    ST32(d + LF2_Object_field_31c, LD32(data + LF2_ObjectData_field_90));
+    ST32(d + LF2_Object_x, p->i16);
+    ST32(d + LF2_Object_y, p->i20);
+    ST32(d + LF2_Object_z, p->i24);
+    guest_store_f64(d + LF2_Object_x_double, p->d88);
+    guest_store_f64(d + LF2_Object_y_double, p->d96);
+    guest_store_f64(d + LF2_Object_z_double, p->d104);
+    ST32(d + LF2_Object_field_354, (uint32_t)dst); /* see the note above: imitation */
     /* The third field of LF2_COOP_SPAWN, for the portrait A/B. fn_004061d0 zeroes +0x364,
      * and a spawned fighter's HUD portrait is wrong, so this exists to test whether that
      * field is what the HUD reads -- two otherwise identical spawns with different values
      * either draw different portraits or they do not, and one run of each settles it. */
-    if (sel >= 0) ST32(d + 0x364, (uint32_t)sel);
+    if (sel >= 0) ST32(d + LF2_Object_selection, (uint32_t)sel);
     ST8(EXISTS + (uint32_t)dst, 1); /* the gate fn_004064d0 tests */
 
     if (watch) {

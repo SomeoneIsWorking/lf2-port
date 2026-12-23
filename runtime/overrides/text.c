@@ -5,6 +5,7 @@
  */
 
 #include "environment.h"
+#include "lf2_symbols.h"
 #include "overrides.h"
 #include "boot_guest.h"
 #include "world.h"
@@ -57,14 +58,13 @@
 /* The three 8x16 bitmap font sheets fn_00423940 selects between. Any clip drawn from one
  * of these is a text glyph, whatever code path asked for it -- which is the only place all
  * of the game's own text meets. */
-enum { FONT_SHEET_0 = 0x0044faf4, FONT_SHEET_1 = 0x0044f888, FONT_SHEET_2 = 0x0044fcbc };
 
 static int font_sheet_index(uint32_t obj)
 {
     if (!obj) return -1;
-    if (obj == LD32(FONT_SHEET_0)) return 0;
-    if (obj == LD32(FONT_SHEET_1)) return 1;
-    if (obj == LD32(FONT_SHEET_2)) return 2;
+    if (obj == LD32(LF2_g_FontSheet0)) return 0;
+    if (obj == LD32(LF2_g_FontSheet1)) return 1;
+    if (obj == LD32(LF2_g_FontSheet2)) return 2;
     return -1;
 }
 
@@ -115,7 +115,7 @@ void fn_0043f010(void)
                            LD32(R(ESP)), (int32_t)LD32(BG_CAMERA_X),
                            geom_draw_camera((int32_t)LD32(BG_CAMERA_X), bg_view_width()));
         glyph_hint_set((int32_t)LD32(R(ESP) + 12));
-        lf2_jit_call_original(0x0043f010);
+        lf2_jit_call_original(LF2_Sprite_DrawClip);
         glyph_hint_clear();
         return;
     }
@@ -169,7 +169,7 @@ void fn_0043f010(void)
                                ra, ax, ay, (int32_t)LD32(R(ESP) + 12), R(ECX), mx, my);
                 /* The handle is a heap pointer with no stable identity across runs; the
                  * .data slot that HOLDS it does have one. Find it. */
-                for (uint32_t a = 0x0044d000; a < 0x00459724; a += 4)
+                for (uint32_t a = LF2_g_DataStart; a < LF2_g_DataStart + LF2_g_DataStart_size; a += 4)
                     if (LD32(a) == R(ECX))
                         lf2_log_writef(LF2_LOG_INFO, "text", "    sheet handle also lives at .data %08x\n", a);
             }
@@ -180,11 +180,11 @@ void fn_0043f010(void)
      * with no stable identity, but the draw has exactly one call site, inside the loading
      * screen's presenter (fn_004242e0) -- so the call site IS the identity. Its click
      * already goes nowhere: ShellExecuteA is a stub. */
-    if (LD32(R(ESP)) == 0x0042459a) {
+    if (LD32(R(ESP)) == LF2_Loading_Draw_AfterAdLink) {
         R(ESP) += 4 + 24;
         return;
     }
-    lf2_jit_call_original(0x0043f010);
+    lf2_jit_call_original(LF2_Sprite_DrawClip);
 }
 
 /* ---------------------------------------------------------------------------
@@ -222,7 +222,7 @@ void fn_00423940(void)
                        (int32_t)LD32(R(ESP) + 8), (int32_t)LD32(R(ESP) + 12), (int32_t)LD32(R(ESP) + 16),
                        (int32_t)LD32(R(ESP) + 20), (int32_t)LD32(R(ESP) + 24), buf);
     }
-    lf2_jit_call_original(0x00423940);
+    lf2_jit_call_original(LF2_Text_DrawString);
 }
 
 /* ---------------------------------------------------------------------------
@@ -251,7 +251,7 @@ void fn_00423940(void)
 void fn_0043c4a0(void)
 {
     if (lf2_environment_get(LF2_ENV_ADS_ON)) {
-        lf2_jit_call_original(0x0043c4a0);
+        lf2_jit_call_original(LF2_Ad_LoadSet);
         return;
     }
     R(EAX) = 0;
@@ -279,7 +279,7 @@ void fn_0043c4a0(void)
  * here after all: own the function, and make its 794 the view.
  *
  * WHAT THIS FUNCTION DOES, in full: it assembles the caption into the guest buffer at
- * CAPTION from the game mode (its first argument) and the difficulty word, then draws it. The
+ * LF2_g_Caption from the game mode (its first argument) and the difficulty word, then draws it. The
  * strings are copied FROM THEIR GUEST ADDRESSES rather than transcribed into this file --
  * they are the shipped binary's text and do not belong in the repo, and reading them at
  * runtime is also what makes this port exact rather than a re-typing of it.
@@ -296,7 +296,6 @@ void fn_0043c4a0(void)
  * ABI: __cdecl-in-guest, two stack arguments, RET 8.
  * ------------------------------------------------------------------------ */
 
-enum { CAPTION = 0x00450c38, DIFFICULTY = 0x00450c30, STAGE_KIND = 0x00450b94 };
 /* The right margin the game lays the caption out against: 794 - 790. */
 enum { CAPTION_MARGIN = GEOM_SCREEN_W - 0x316, CAPTION_Y = 0x213, CAPTION_Y_RAISED = 0x1fe };
 
@@ -304,22 +303,22 @@ enum { CAPTION_MARGIN = GEOM_SCREEN_W - 0x316, CAPTION_Y = 0x213, CAPTION_Y_RAIS
 static uint32_t caption_mode_str(int32_t mode)
 {
     switch (mode) {
-    case 0: return 0x004490cc;
-    case 1: return ((int32_t)LD32(STAGE_KIND) / 10 == 5) ? 0x004490b0 : 0x004490c0;
-    case 2: return 0x0044909c;
-    case 3: return 0x00449094;
-    case 4: return 0x00449084;
+    case 0: return LF2_s_CaptionVs;
+    case 1: return ((int32_t)LD32(LF2_g_StageKind) / 10 == 5) ? LF2_s_CaptionSurvival : LF2_s_CaptionStage;
+    case 2: return LF2_s_Caption1on1;
+    case 3: return LF2_s_Caption2on2;
+    case 4: return LF2_s_CaptionBattle;
     default: return 0; /* the game leaves the buffer alone; so does this */
     }
 }
 
 static uint32_t caption_difficulty_str(void)
 {
-    switch ((int32_t)LD32(DIFFICULTY)) {
-    case 0: return 0x004490a4;
-    case 1: return 0x00449078;
-    case 2: return 0x00449070;
-    case -1: return 0x00449064;
+    switch ((int32_t)LD32(LF2_g_Difficulty)) {
+    case 0: return LF2_s_Difficult;
+    case 1: return LF2_s_Normal;
+    case 2: return LF2_s_Easy;
+    case -1: return LF2_s_Crazy;
     default: return 0; /* no suffix, exactly as the game's fall-through */
     }
 }
@@ -343,11 +342,11 @@ void fn_0041b130(void)
 
     const uint32_t base = caption_mode_str(mode);
     if (base) {
-        ST8(CAPTION, 0);
-        guest_append(CAPTION, base);
+        ST8(LF2_g_Caption, 0);
+        guest_append(LF2_g_Caption, base);
     }
-    const uint32_t end = guest_append(CAPTION, caption_difficulty_str());
-    const int len = (int)(end - CAPTION);
+    const uint32_t end = guest_append(LF2_g_Caption, caption_difficulty_str());
+    const int len = (int)(end - LF2_g_Caption);
 
     /* THE ONE CHANGED NUMBER. The game anchors to its own screen's right edge; the port
      * anchors to the VIEW's, which is the same thing at 794 and is what widescreen means
@@ -366,9 +365,9 @@ void fn_0041b130(void)
     PUSH32(0x40u);
     PUSH32((uint32_t)y);
     PUSH32((uint32_t)x);
-    PUSH32(CAPTION);
-    PUSH32(0x0041b349u);
-    lf2_jit_call(0x00423a70);
+    PUSH32(LF2_g_Caption);
+    PUSH32(LF2_Hud_DrawModeCaption_AfterText);
+    lf2_jit_call(LF2_Text_DrawOutlined);
     R(ESP) += 28;
 
     R(ESP) += 4 + 8; /* RET 8 */

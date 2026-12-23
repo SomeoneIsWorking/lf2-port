@@ -5,6 +5,7 @@
  */
 
 #include "environment.h"
+#include "lf2_symbols.h"
 #include "overrides.h"
 #include "world.h"
 
@@ -231,11 +232,11 @@ void coop_refs_scan(uint32_t self)
  * departure from it is an object that something has touched. */
 int coop_entry_live(uint32_t p)
 {
-    return (int32_t)LD32(p + 0x364) != 0      /* chosen character */
-           || (int32_t)LD32(p + 0x2fc) != 500 /* HP */
-           || (int32_t)LD32(p + 0x10) != 0    /* x */
-           || (int32_t)LD32(p + 0x18) != 0    /* y */
-           || (int32_t)LD32(p + 0x354) != 99;
+    return (int32_t)LD32(p + LF2_Object_selection) != 0 /* chosen character */
+           || (int32_t)LD32(p + LF2_Object_hp) != 500   /* HP */
+           || (int32_t)LD32(p + LF2_Object_x) != 0      /* x */
+           || (int32_t)LD32(p + LF2_Object_z) != 0      /* y */
+           || (int32_t)LD32(p + LF2_Object_field_354) != 99;
 }
 
 /* LF2_COOP_PAIR=<i>,<j> -- the dwords where table entry i differs from entry j. The existing
@@ -261,14 +262,15 @@ void coop_pair_diff(uint32_t self, int i, int j)
                        "below is between two untouched records and says nothing about "
                        "being in the world\n");
     int n = 0;
-    for (uint32_t o = 0; o < 0x420u; o += 4) {
+    for (uint32_t o = 0; o < LF2_Object_size; o += 4) {
         const uint32_t va = LD32(a + o), vb = LD32(b + o);
         if (va == vb) continue;
         n++;
         lf2_log_writef(LF2_LOG_INFO, "coop-debug", "  +%03x  [%d]=%-11d [%d]=%-11d (%08x / %08x)\n", o, i, (int32_t)va,
                        j, (int32_t)vb, va, vb);
     }
-    lf2_log_writef(LF2_LOG_INFO, "coop-debug", "coop pair: %d differing dwords of %d compared\n", n, 0x420 / 4);
+    lf2_log_writef(LF2_LOG_INFO, "coop-debug", "coop pair: %d differing dwords of %d compared\n", n,
+                   LF2_Object_size / 4);
 }
 
 /* Called every gather once a spawn has been attempted. Reports on a schedule AND on any
@@ -305,10 +307,11 @@ void coop_spawn_watch(uint32_t self)
         lf2_log_writef(LF2_LOG_INFO, "coop-debug",
                        "coop spawn: +%3ld frames  entry %d %s  +000=%d char=%d hp=%d "
                        "x=%d y=%d +354=%d +418=%d\n",
-                       age, spawn_dst_idx, live ? "LIVE" : "idle", (int32_t)LD32(spawn_dst_obj + 0x000),
-                       (int32_t)LD32(spawn_dst_obj + 0x364), (int32_t)LD32(spawn_dst_obj + 0x2fc),
-                       (int32_t)LD32(spawn_dst_obj + 0x10), (int32_t)LD32(spawn_dst_obj + 0x18),
-                       (int32_t)LD32(spawn_dst_obj + 0x354), (int32_t)LD32(spawn_dst_obj + 0x418));
+                       age, spawn_dst_idx, live ? "LIVE" : "idle", (int32_t)LD32(spawn_dst_obj + LF2_Object_field_0),
+                       (int32_t)LD32(spawn_dst_obj + LF2_Object_selection),
+                       (int32_t)LD32(spawn_dst_obj + LF2_Object_hp), (int32_t)LD32(spawn_dst_obj + LF2_Object_x),
+                       (int32_t)LD32(spawn_dst_obj + LF2_Object_z), (int32_t)LD32(spawn_dst_obj + LF2_Object_field_354),
+                       (int32_t)LD32(spawn_dst_obj + LF2_Object_field_418));
     if (age == 1 || age == 5 || age == 30 || age == 120 || age == 300)
         lf2_log_writef(LF2_LOG_INFO, "coop-debug",
                        "coop spawn: +%3ld frames  entry %d buttons seen: "
@@ -407,7 +410,7 @@ void coop_registry_dump(uint32_t self)
         if (!LD8(EXISTS + (uint32_t)k)) continue;
         const uint32_t o = LD32(self + PLAYER_PTRS + 4u * (uint32_t)k);
         if (!o) continue;
-        const uint32_t data = LD32(o + 872);
+        const uint32_t data = LD32(o + LF2_Object_data);
         int which = -1;
         for (int i = 0; i < count; i++)
             if (LD32(reg + 4u * (uint32_t)i) == data) {
@@ -415,7 +418,7 @@ void coop_registry_dump(uint32_t self)
                 break;
             }
         lf2_log_writef(LF2_LOG_INFO, "coop-debug", "  object [%3d] char(+0x364)=%-4d data(+872)=%08x = registry[%d]\n",
-                       k, (int32_t)LD32(o + 0x364), data, which);
+                       k, (int32_t)LD32(o + LF2_Object_selection), data, which);
     }
 
     /* LF2_COOP_REGDUMP=<file> -- the head of every data block, for finding a field whose
@@ -472,7 +475,8 @@ void coop_registry_dump(uint32_t self)
         }
         printable[64] = '\0';
         lf2_log_writef(LF2_LOG_INFO, "coop-debug", "  id=%-6d type=%-3d +144=%-6d  \"%s\"\n",
-                       (int32_t)LD32(d + DATA_ID), (int32_t)LD32(d + DATA_TYPE), (int32_t)LD32(d + 144), printable);
+                       (int32_t)LD32(d + LF2_ObjectData_id), (int32_t)LD32(d + LF2_ObjectData_type),
+                       (int32_t)LD32(d + LF2_ObjectData_field_90), printable);
     }
 }
 
@@ -506,11 +510,11 @@ void coop_table_dump(uint32_t self)
         nullrun = 0;
         nonnull++;
         const int32_t delta = (int32_t)(p - base);
-        const int grid = (delta % 0x420) == 0;
+        const int grid = (delta % OBJ_STRIDE) == 0;
         if (grid) ongrid++;
         else offgrid++;
 
-        const int inheap = p >= GUEST_HEAP_BASE && p + 0x420 <= GUEST_HEAP_END;
+        const int inheap = p >= GUEST_HEAP_BASE && p + LF2_Object_size <= GUEST_HEAP_END;
         const int is_live = inheap && coop_entry_live(p);
         if (is_live) live++;
 
@@ -521,7 +525,7 @@ void coop_table_dump(uint32_t self)
 
         lf2_log_writef(LF2_LOG_INFO, "coop-debug", "  [%3d] %08x gate=%-3d %s%s", i, p, LD8(EXISTS + (uint32_t)i),
                        grid ? "" : "OFF-GRID ", is_live ? "LIVE " : "     ");
-        if (grid) lf2_log_writef(LF2_LOG_INFO, "coop-debug", "idx %-4d ", delta / 0x420);
+        if (grid) lf2_log_writef(LF2_LOG_INFO, "coop-debug", "idx %-4d ", delta / OBJ_STRIDE);
         if (inheap)
             /* +0x338 is printed because the read profile says it is the ONLY dword the
              * per-frame sweep reads on an idle object -- 300 reads in 300 frames and
@@ -530,9 +534,11 @@ void coop_table_dump(uint32_t self)
             lf2_log_writef(LF2_LOG_INFO, "coop-debug",
                            "+338=%-10d +000=%-4d char=%-4d hp=%-5d x=%-6d y=%-6d "
                            "+354=%-4d +418=%-4d +368=%08x",
-                           (int32_t)LD32(p + 0x338), (int32_t)LD32(p + 0x000), (int32_t)LD32(p + 0x364),
-                           (int32_t)LD32(p + 0x2fc), (int32_t)LD32(p + 0x10), (int32_t)LD32(p + 0x18),
-                           (int32_t)LD32(p + 0x354), (int32_t)LD32(p + 0x418), LD32(p + 0x368));
+                           (int32_t)LD32(p + LF2_Object_countdown), (int32_t)LD32(p + LF2_Object_field_0),
+                           (int32_t)LD32(p + LF2_Object_selection), (int32_t)LD32(p + LF2_Object_hp),
+                           (int32_t)LD32(p + LF2_Object_x), (int32_t)LD32(p + LF2_Object_z),
+                           (int32_t)LD32(p + LF2_Object_field_354), (int32_t)LD32(p + LF2_Object_field_418),
+                           LD32(p + LF2_Object_data));
         else lf2_log_writef(LF2_LOG_INFO, "coop-debug", "NOT IN THE HEAP -- not an object of this kind");
         lf2_log_writef(LF2_LOG_INFO, "coop-debug", "\n");
     }
@@ -549,9 +555,10 @@ void coop_table_dump(uint32_t self)
      * reading gets fixed in place. */
     lf2_log_writef(LF2_LOG_INFO, "coop-debug", "coop table: the 64 dwords after the table (this+0x7d4 onwards):\n");
     for (int k = 0; k < 64; k += 8) {
-        lf2_log_writef(LF2_LOG_INFO, "coop-debug", "  +%03x:", 0x7d4 + k * 4);
+        lf2_log_writef(LF2_LOG_INFO, "coop-debug", "  +%03x:", LF2_World_registry + k * 4);
         for (int j = 0; j < 8; j++)
-            lf2_log_writef(LF2_LOG_INFO, "coop-debug", " %11d", (int32_t)LD32(self + 0x7d4u + 4u * (uint32_t)(k + j)));
+            lf2_log_writef(LF2_LOG_INFO, "coop-debug", " %11d",
+                           (int32_t)LD32(self + LF2_World_registry + 4u * (uint32_t)(k + j)));
         lf2_log_writef(LF2_LOG_INFO, "coop-debug", "\n");
     }
 
@@ -719,8 +726,8 @@ void coop_debug_tick(uint32_t self)
                      * word, and a renderer told it was `y` would sort on the jump height. */
                     lf2_log_writef(LF2_LOG_INFO, "coop-debug",
                                    "coop track: frame %ld entry %d x=%d y=%d z=%d +000=%d\n", f, k,
-                                   (int32_t)LD32(o + 0x10), (int32_t)LD32(o + 0x14), (int32_t)LD32(o + 0x18),
-                                   (int32_t)LD32(o + 0x000));
+                                   (int32_t)LD32(o + LF2_Object_x), (int32_t)LD32(o + LF2_Object_y),
+                                   (int32_t)LD32(o + LF2_Object_z), (int32_t)LD32(o + LF2_Object_field_0));
                 else
                     lf2_log_writef(LF2_LOG_INFO, "coop-debug", "coop track: frame %ld entry %d is NOT in the world\n",
                                    f, k);
@@ -822,11 +829,12 @@ void coop_debug_tick(uint32_t self)
                     const uint32_t src = LD32(self + PLAYER_PTRS);
                     const uint32_t dst = LD32(self + PLAYER_PTRS + 4u * (uint32_t)bit);
                     if (src && dst) {
-                        const uint32_t keep368 = LD32(dst + 0x368);
-                        for (uint32_t o = 0; o < 0x420u; o += 4) ST32(dst + o, LD32(src + o));
-                        ST32(dst + 0x368, keep368);
-                        ST32(dst + 0x10, LD32(src + 0x10) + 120u);   /* x, in ints   */
-                        ST32(dst + 0x5c, LD32(src + 0x5c) + 0x400u); /* x, the float */
+                        const uint32_t keep368 = LD32(dst + LF2_Object_data);
+                        for (uint32_t o = 0; o < LF2_Object_size; o += 4) ST32(dst + o, LD32(src + o));
+                        ST32(dst + LF2_Object_data, keep368);
+                        ST32(dst + LF2_Object_x, LD32(src + LF2_Object_x) + 120u); /* x, in ints   */
+                        ST32(dst + LF2_Object_x_double + 4,
+                             LD32(src + LF2_Object_x_double + 4) + 0x400u); /* x, the float */
                     }
                     ST32(JOINED_MASK, m | (1u << bit));
                     lf2_log_writef(LF2_LOG_INFO, "coop-debug",
@@ -847,14 +855,15 @@ void coop_debug_tick(uint32_t self)
             lf2_log_writef(LF2_LOG_INFO, "coop-debug", "coop diff: playing=%08x idle=%08x\n", a, b);
             if (a && b) {
                 int n = 0;
-                for (uint32_t o = 0; o < 0x420u; o += 4) {
+                for (uint32_t o = 0; o < LF2_Object_size; o += 4) {
                     const uint32_t va = LD32(a + o), vb = LD32(b + o);
                     if (va == vb) continue;
                     if (++n <= 60)
                         lf2_log_writef(LF2_LOG_INFO, "coop-debug", "  +%03x  playing=%-11d idle=%-11d (%08x / %08x)\n",
                                        o, (int32_t)va, (int32_t)vb, va, vb);
                 }
-                lf2_log_writef(LF2_LOG_INFO, "coop-debug", "coop diff: %d differing dwords of %d\n", n, 0x420 / 4);
+                lf2_log_writef(LF2_LOG_INFO, "coop-debug", "coop diff: %d differing dwords of %d\n", n,
+                               LF2_Object_size / 4);
             }
         }
     }

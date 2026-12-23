@@ -1,4 +1,5 @@
 #include "frame_capture.h"
+#include "lf2_symbols.h"
 #include "ddraw_diag.h"
 #include "environment.h"
 #include "framespec.h"
@@ -115,7 +116,6 @@ static int frame_wanted(long frame)
  *
  * The range is the section's own bounds from the PE header, not a guess: dumping too
  * little would drop the answer and look like "nothing changed". */
-enum { DATA_BASE = 0x0044d000, DATA_SIZE = 0xc724 };
 
 /* LF2_HEAP_DUMP=<frame>[,...] snapshots the guest heap in use, for the same
  * before/after diffing as LF2_MEM_DUMP but over the region .data cannot reach.
@@ -151,9 +151,10 @@ static void dump_data(long frame)
         lf2_log_writef(LF2_LOG_INFO, "ddraw", "data dump: cannot write %s\n", path);
         return;
     }
-    fwrite(guest_pointer(DATA_BASE, DATA_SIZE), 1, DATA_SIZE, f);
+    fwrite(guest_pointer(LF2_g_DataStart, LF2_g_DataStart_size), 1, LF2_g_DataStart_size, f);
     fclose(f);
-    lf2_log_writef(LF2_LOG_INFO, "ddraw", "data dump: wrote %s (%d bytes from %08x)\n", path, DATA_SIZE, DATA_BASE);
+    lf2_log_writef(LF2_LOG_INFO, "ddraw", "data dump: wrote %s (%d bytes from %08x)\n", path, LF2_g_DataStart_size,
+                   LF2_g_DataStart);
 }
 
 static void dump_frame(CaptureFrame capture)
