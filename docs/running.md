@@ -157,7 +157,7 @@ uv run --frozen python tools/release.py check MAJOR.MINOR.PATCH
 `cut` makes a draft and pushes the tag. The workflow the tag starts builds the asset-free Linux AppImage, Windows ZIP,
 Apple Silicon `.app` ZIP and signed Android APK, checks the exact package set, attests that it built them, and adds
 them to the draft; it fails when there is no draft. `check` waits for it, checks the sums, the version and the updater's
-keys inside the packages, signs the list the port's updater asks for (`self-update.json`, with the key in
+keys inside the packages, plays a match with the Linux and the Windows package, signs the list the port's updater asks for (`self-update.json`, with the key in
 `~/.config/port-signing`), publishes, and updates the packages of the release before it from the public page, on Linux
 and under Wine. The AppImage catalog (appimage.github.io) tests only the latest full release, never a prerelease.
 

@@ -5,7 +5,7 @@
     uv run --frozen python tools/release.py check 0.7.0
 
 `cut` makes the draft with its notes and pushes the tag; the workflow the tag starts adds the packages. `check`
-waits for it, checks the packages, signs the list the updater asks for, publishes, and updates the packages of the
+waits for it, plays a match with the Linux and the Windows package, signs the list the updater asks for, publishes, and updates the packages of the
 release before it from the public page, on Linux and under Wine.
 
 The release is made and published from here, by the user: GitHub mails every watcher about one its workflow account
@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -25,13 +26,16 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools" / "build"))
+sys.path[:0] = [str(ROOT / "tools" / folder) for folder in ("build", "routes", "")]
 from product_version import verify_product, version_argument  # noqa: E402
 from release_manifest import expected_names  # noqa: E402
+from smoke_test import KEY_SCRIPT  # noqa: E402
+from update_check import environment, install  # noqa: E402
 from windows import PROGRAM  # noqa: E402
 
 REPOSITORY = "SomeoneIsWorking/lf2-port"
 WORKFLOW = "release.yml"
+GAME = ROOT / "game"
 SIGNING = ROOT / "third_party" / "self-update" / "tools" / "release_signing.py"
 SUMS = "SHA256SUMS.txt"
 SIGNED_LIST = ("self-update.json", "self-update.json.minisig")
@@ -109,12 +113,32 @@ def check_programs(folder: Path, packages: Path, version: str) -> None:
     wanted = argparse.Namespace(version=version, release=True, test_key="")
     appimage = packages / UPDATED_BY_THE_PORT["linux-x86_64"]
     appimage.chmod(0o755)
-    subprocess.run([str(appimage), "--appimage-extract", "usr/bin/lf2"], cwd=folder, check=True,
+    subprocess.run([str(appimage), "--appimage-extract"], cwd=folder, check=True,
                    stdout=subprocess.DEVNULL)
     verify_product(folder / "squashfs-root/usr/bin/lf2", wanted)
     for system, inside in (("windows-x86_64", PROGRAM), ("macos-arm64", "LF2-Port.app/Contents/MacOS/lf2")):
         with zipfile.ZipFile(packages / UPDATED_BY_THE_PORT[system]) as archive:
             verify_product(Path(archive.extract(inside, folder / system)), wanted)
+
+
+def play(folder: Path, packages: Path) -> None:
+    """A match with exactly the files players get; the Windows ones under Wine."""
+    variables = {**os.environ, "BUILD": str(folder / "squashfs-root/usr/bin"), "GAME": str(GAME), "LF2_CONFIG": ""}
+    subprocess.run([sys.executable, str(ROOT / "tools/routes/smoke_test.py")], cwd=ROOT, env=variables, check=True)
+    wine = folder / "wine-match"
+    wine.mkdir()
+    program = install("windows", packages / UPDATED_BY_THE_PORT["windows-x86_64"], wine / "Spiele ż")
+    variables = environment("windows", wine, "")
+    for name in ("LF2_VIRTUAL_PAD", "LF2_FRAME_DUMP"):
+        del variables[name]
+    variables |= {"LF2_KEY_SCRIPT": KEY_SCRIPT, "LF2_QUIT_AFTER": "2160"}
+    with (wine / "output.log").open("w") as output_log:
+        ended = subprocess.run(["wine", str(program), f"Z:{GAME / 'lf2.exe'}"], cwd=GAME, env=variables,
+                               stdout=output_log, stderr=output_log, timeout=400, check=False).returncode
+    log = (wine / "game.log").read_text(encoding="utf-8", errors="replace")
+    if ended or "screen match first up" not in log or "17 of 17 items fired" not in log:
+        refuse(f"the Windows package ended with {ended} and did not play its match; see {wine}")
+    print("release: the Windows package played a match under Wine")
 
 
 def sign(version: str, packages: Path) -> None:
@@ -155,6 +179,7 @@ def check(version: str) -> None:
     run("gh", "release", "download", tag, "--repo", REPOSITORY, "--dir", str(packages))
     check_sums(packages, version)
     check_programs(folder, packages, version)
+    play(folder, packages)
     sign(version, packages)
     if releases()[tag]:
         run("gh", "release", "edit", tag, "--repo", REPOSITORY, "--draft=false", "--latest")

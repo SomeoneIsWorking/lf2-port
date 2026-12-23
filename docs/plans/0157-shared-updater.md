@@ -32,12 +32,14 @@ first time.
 
 | Copy | How it gets the new release |
 | --- | --- |
-| AppImage up to 0.6.1 | its bundled AppImageUpdate, which needs the `.zsync` file and the package's name to stay |
+| AppImage 0.1.5 to 0.6.1 | its bundled AppImageUpdate, which needs the `.zsync` file and the package's name to stay |
 | Android | its own updater, which needs the APK's name to stay |
-| Windows 0.6.0 and 0.6.1, macOS | they have no updater: once by hand, from the release page |
+| Windows 0.6.0 and 0.6.1, macOS up to 0.6.1, anything up to 0.1.4 | they have no updater: once by hand, from the release page |
 
 ## Progress
 
 - 2026-12-24: a 1.0.0 trial package replaced itself with 1.1.0 from the port's menu on Linux and under Wine, from a
   release on this computer signed with a test key (`tools/update_check.py`).
-- Left: the first signed release, an update from its public page, an old AppImage updating to it, and a Mac.
+- 2026-12-24: v0.7.0 is the first signed release. A 0.6.9 package with the release keys replaced itself with 0.7.0 from
+  the public page, on Linux and under Wine. The published 0.6.1 AppImage's own updater replaced it with 0.7.0 too.
+- Left: an update on a Mac and on a real Windows computer, and an installed Android copy updating to 0.7.0.
