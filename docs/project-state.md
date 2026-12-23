@@ -121,6 +121,9 @@ wrong choice on the screen so the player can simply choose again. Captured at
 shipping config and validator, including the accept path against the fixture
 executable identity.
 
+On 2026-12-23 the hosted AppImage (run `51201831232`), unpacked and started by its `AppRun` with `APPIMAGE` unset, an
+empty home and nothing on `PATH`, set itself up from the original installer and played into a match with music.
+
 Gap: the package still needs a clean-machine install-and-play gate containing
 the JIT-default product and reporting bounded fallback coverage.
 
