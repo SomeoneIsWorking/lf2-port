@@ -2,12 +2,12 @@
 """Make a release: a draft and its tag, then its packages checked, signed and published.
 
     LF2_ANDROID_VERSION_NAME=0.7.0 uv run --frozen python tools/build/android.py --release
-    uv run --frozen python tools/release.py apk 0.7.0 --keystore FILE
+    uv run --frozen python tools/release.py apk 0.7.0 --signing FOLDER
     uv run --frozen python tools/release.py cut 0.7.0 --notes-file NOTES.md
     uv run --frozen python tools/release.py check 0.7.0
 
-The Android package is built here, and `apk` signs it: apksigner asks for the key's password, so a person has to be at
-the terminal. `cut` makes the draft with its notes and pushes the tag; the workflow the tag starts adds the other
+The Android package is built here, and `apk` signs it with the key in FOLDER, which only the maintainer has:
+release.keystore, alias, store-password and key-password. `cut` makes the draft with its notes and pushes the tag; the workflow the tag starts adds the other
 packages. `check` waits for it, adds the Android package, plays a match with the Linux and the Windows package, signs
 the list the updater asks for, publishes, and updates the packages of the release before it from the public page, on
 Linux and under Wine.
@@ -83,8 +83,11 @@ def check_apk(apk: Path) -> None:
         refuse(f"{apk.name} has the certificate {sorted(found)}, and players' copies have {ANDROID_CERTIFICATE}")
 
 
-def sign_apk(version: str, keystore: Path) -> None:
-    """apksigner asks for the password itself; it is not read, passed on or kept here."""
+def sign_apk(version: str, signing: Path) -> None:
+    """apksigner reads the passwords from their files, so no command line or log holds them."""
+    parts = {name: signing / name for name in ("release.keystore", "alias", "store-password", "key-password")}
+    if missing := [name for name, file in parts.items() if not file.is_file()]:
+        refuse(f"{signing} has no " + ", ".join(missing))
     commit = output("git", "rev-parse", "HEAD")
     unsigned = unsigned_apk(commit, version)
     if not unsigned.is_file():
@@ -93,8 +96,10 @@ def sign_apk(version: str, keystore: Path) -> None:
     signed.parent.mkdir(parents=True, exist_ok=True)
     trial = signed.with_suffix(".unchecked")
     schemes = [word for scheme in ("v1", "v2", "v3") for word in (f"--{scheme}-signing-enabled", "true")]
-    subprocess.run([str(apksigner(android_sdk())), "sign", "--ks", str(keystore), *schemes, "--out", str(trial),
-                    str(unsigned)], check=True)
+    subprocess.run([str(apksigner(android_sdk())), "sign", "--ks", str(parts["release.keystore"]),
+                    "--ks-key-alias", parts["alias"].read_text(encoding="utf-8").strip(),
+                    "--ks-pass", f"file:{parts['store-password']}", "--key-pass", f"file:{parts['key-password']}",
+                    *schemes, "--out", str(trial), str(unsigned)], check=True)
     check_apk(trial)
     trial.replace(signed)
     print(f"release: {signed} has the certificate of the published versions")
@@ -246,14 +251,14 @@ def main() -> int:
     parser.add_argument("step", choices=("apk", "cut", "check"))
     parser.add_argument("version", type=version_argument)
     parser.add_argument("--notes-file", type=Path, help="what players read; cut needs it")
-    parser.add_argument("--keystore", type=Path, help="the Android release key; apk needs it")
+    parser.add_argument("--signing", type=Path, metavar="FOLDER", help="holds the Android release key; apk needs it")
     options = parser.parse_args()
     if options.step == "check":
         check(options.version)
     elif options.step == "apk":
-        if options.keystore is None or not options.keystore.is_file():
-            parser.error("apk needs --keystore FILE")
-        sign_apk(options.version, options.keystore.resolve())
+        if options.signing is None:
+            parser.error("apk needs --signing FOLDER")
+        sign_apk(options.version, options.signing.resolve())
     elif options.notes_file is None:
         parser.error("cut needs --notes-file")
     else:

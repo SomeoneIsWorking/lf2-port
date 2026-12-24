@@ -151,13 +151,14 @@ Then make the release, with its notes for players in a file:
 
 ```sh
 LF2_ANDROID_VERSION_NAME=MAJOR.MINOR.PATCH uv run --frozen python tools/build/android.py --release
-uv run --frozen python tools/release.py apk MAJOR.MINOR.PATCH --keystore FILE
+uv run --frozen python tools/release.py apk MAJOR.MINOR.PATCH --signing FOLDER
 uv run --frozen python tools/release.py cut MAJOR.MINOR.PATCH --notes-file NOTES.md
 uv run --frozen python tools/release.py check MAJOR.MINOR.PATCH
 ```
 
-The Android package is built and signed here, never on GitHub, from the clean commit the tag will name. `apk` runs in a
-terminal: `apksigner` asks for the key's password, and a package without the published versions' certificate is refused.
+The Android package is built and signed here, never on GitHub, from the clean commit the tag will name. `apk` signs
+it with the key in FOLDER (`release.keystore`, `alias`, `store-password`, `key-password`) and refuses a package without
+the published versions' certificate.
 
 `cut` makes a draft and pushes the tag. The workflow the tag starts builds the asset-free Linux AppImage, Windows ZIP
 and Apple Silicon `.app` ZIP, checks the exact package set, attests that it built them, and adds
