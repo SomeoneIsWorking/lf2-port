@@ -150,13 +150,18 @@ changed since the last tag. `release.yml` runs no clang-tidy of its own.
 Then make the release, with its notes for players in a file:
 
 ```sh
+LF2_ANDROID_VERSION_NAME=MAJOR.MINOR.PATCH uv run --frozen python tools/build/android.py --release
+uv run --frozen python tools/release.py apk MAJOR.MINOR.PATCH --keystore FILE
 uv run --frozen python tools/release.py cut MAJOR.MINOR.PATCH --notes-file NOTES.md
 uv run --frozen python tools/release.py check MAJOR.MINOR.PATCH
 ```
 
-`cut` makes a draft and pushes the tag. The workflow the tag starts builds the asset-free Linux AppImage, Windows ZIP,
-Apple Silicon `.app` ZIP and signed Android APK, checks the exact package set, attests that it built them, and adds
-them to the draft; it fails when there is no draft. `check` waits for it, checks the sums, the version and the updater's
+The Android package is built and signed here, never on GitHub, from the clean commit the tag will name. `apk` runs in a
+terminal: `apksigner` asks for the key's password, and a package without the published versions' certificate is refused.
+
+`cut` makes a draft and pushes the tag. The workflow the tag starts builds the asset-free Linux AppImage, Windows ZIP
+and Apple Silicon `.app` ZIP, checks the exact package set, attests that it built them, and adds
+them to the draft; it fails when there is no draft. `check` waits for it, adds the Android package, checks the sums, the version and the updater's
 keys inside the packages, plays a match with the Linux and the Windows package, signs the list the port's updater asks for (`self-update.json`, with the key in
 `~/.config/port-signing`), publishes, and updates the packages of the release before it from the public page, on Linux
 and under Wine. The AppImage catalog (appimage.github.io) tests only the latest full release, never a prerelease.
@@ -199,7 +204,7 @@ existing API 24 floor, and `build/deps/android/android-24/arm64-v8a`; `--work-di
 relocates title build outputs without creating another dependency prefix. The
 Android tool resolves the pinned `android-port` source through the same immutable
 dependency resolver as runtime sources. `--native-only` stops after ELF inspection;
-`--release` requires the existing maintainer signing variables. No game executable
+`--release` builds the unsigned package that `tools/release.py apk` signs. No game executable
 is a build input or APK payload. `--install` names the profile's ADB serial and
 uses the shared emulator lock for device commands.
 

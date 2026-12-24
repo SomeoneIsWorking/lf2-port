@@ -126,10 +126,10 @@ def main() -> int:
     try:
         test_product(build)
         test_macos_code_folders(build)
-        expected = MANIFEST.expected_names("0.1.10")
+        expected = MANIFEST.expected_names()
         for name in expected:
             (dist / name).write_bytes(name.encode("ascii"))
-        MANIFEST.collect(dist, output, "0.1.10")
+        MANIFEST.collect(dist, output)
         lines = (output / "SHA256SUMS.txt").read_text(encoding="utf-8").splitlines()
         assert len(lines) == len(expected)
         for name in expected:
@@ -137,10 +137,10 @@ def main() -> int:
             digest = hashlib.sha256(name.encode("ascii")).hexdigest()
             assert f"{digest}  {name}" in lines
         (dist / "LF2-Port-macos-arm64.zip").unlink()
-        refused(lambda: MANIFEST.collect(dist, output, "0.1.10"), "macos-arm64.zip")
+        refused(lambda: MANIFEST.collect(dist, output), "macos-arm64.zip")
         (dist / "LF2-Port-macos-arm64.zip").write_bytes(b"zip")
         (dist / "LF2-Port-0.1.10-android-arm64-debug.apk").write_bytes(b"debug")
-        refused(lambda: MANIFEST.collect(dist, output, "0.1.10"), "debug.apk")
+        refused(lambda: MANIFEST.collect(dist, output), "debug.apk")
     finally:
         shutil.rmtree(build)
     print("release packages: ref, artifact set, and checksum discriminators passed")

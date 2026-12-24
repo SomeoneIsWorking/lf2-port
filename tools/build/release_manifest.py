@@ -9,18 +9,23 @@ import shutil
 from pathlib import Path
 
 
-def expected_names(version: str) -> set[str]:
+def apk_name(version: str) -> str:
+    """Built and signed on the maintainer's computer (tools/release.py apk), not by the workflow."""
+    return f"LF2-Port-{version}-android-arm64-release.apk"
+
+
+def expected_names() -> set[str]:
+    """What the workflow builds."""
     return {
         "LF2-Port-x86_64.AppImage",
         "LF2-Port-x86_64.AppImage.zsync",
         "LF2-Port-windows-x86_64.zip",
         "LF2-Port-macos-arm64.zip",
-        f"LF2-Port-{version}-android-arm64-release.apk",
     }
 
 
-def collect(dist: Path, destination: Path, version: str) -> None:
-    expected = expected_names(version)
+def collect(dist: Path, destination: Path) -> None:
+    expected = expected_names()
     found = [path for path in dist.rglob("*") if path.is_file()]
     names = [path.name for path in found]
     if len(names) != len(set(names)):
@@ -47,10 +52,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dist", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--version", required=True)
     arguments = parser.parse_args()
     try:
-        collect(arguments.dist, arguments.output, arguments.version)
+        collect(arguments.dist, arguments.output)
     except ValueError as error:
         parser.error(str(error))
     return 0

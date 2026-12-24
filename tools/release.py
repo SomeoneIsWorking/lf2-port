@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Make a release: a draft and its tag, then its packages checked, signed and published.
 
+    LF2_ANDROID_VERSION_NAME=0.7.0 uv run --frozen python tools/build/android.py --release
+    uv run --frozen python tools/release.py apk 0.7.0 --keystore FILE
     uv run --frozen python tools/release.py cut 0.7.0 --notes-file NOTES.md
     uv run --frozen python tools/release.py check 0.7.0
 
-`cut` makes the draft with its notes and pushes the tag; the workflow the tag starts adds the packages. `check`
-waits for it, plays a match with the Linux and the Windows package, signs the list the updater asks for, publishes, and updates the packages of the
-release before it from the public page, on Linux and under Wine.
+The Android package is built here, and `apk` signs it: apksigner asks for the key's password, so a person has to be at
+the terminal. `cut` makes the draft with its notes and pushes the tag; the workflow the tag starts adds the other
+packages. `check` waits for it, adds the Android package, plays a match with the Linux and the Windows package, signs
+the list the updater asks for, publishes, and updates the packages of the release before it from the public page, on
+Linux and under Wine.
 
 The release is made and published from here, by the user: GitHub mails every watcher about one its workflow account
 makes, and the signing key is on no other computer.
@@ -27,8 +31,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools" / folder) for folder in ("build", "routes", "")]
+from android import android_sdk, apksigner, certificates, unsigned_apk  # noqa: E402
 from product_version import verify_product, version_argument  # noqa: E402
-from release_manifest import expected_names  # noqa: E402
+from release_manifest import apk_name, expected_names  # noqa: E402
 from smoke_test import KEY_SCRIPT  # noqa: E402
 from update_check import environment, install  # noqa: E402
 from windows import PROGRAM  # noqa: E402
@@ -37,6 +42,8 @@ REPOSITORY = "SomeoneIsWorking/lf2-port"
 WORKFLOW = "release.yml"
 GAME = ROOT / "game"
 SIGNING = ROOT / "third_party" / "self-update" / "tools" / "release_signing.py"
+# Android installs an update only when it has the certificate of the installed version.
+ANDROID_CERTIFICATE = "34db88707c35dba45cb073772cfbd5ffe08e0d44c13bebc36e589d01f9a38768"
 SUMS = "SHA256SUMS.txt"
 SIGNED_LIST = ("self-update.json", "self-update.json.minisig")
 UPDATED_BY_THE_PORT = {
@@ -65,6 +72,50 @@ def releases() -> dict[str, bool]:
     return {release["tagName"]: release["isDraft"] for release in listed}
 
 
+def signed_apk(commit: str, version: str) -> Path:
+    return ROOT / "build" / "release" / "signed" / commit / apk_name(version)
+
+
+def check_apk(apk: Path) -> None:
+    if not apk.is_file():
+        refuse(f"{apk} is missing; build it with tools/build/android.py --release and sign it with the apk step")
+    if (found := certificates(android_sdk(), apk)) != {ANDROID_CERTIFICATE}:
+        refuse(f"{apk.name} has the certificate {sorted(found)}, and players' copies have {ANDROID_CERTIFICATE}")
+
+
+def sign_apk(version: str, keystore: Path) -> None:
+    """apksigner asks for the password itself; it is not read, passed on or kept here."""
+    commit = output("git", "rev-parse", "HEAD")
+    unsigned = unsigned_apk(commit, version)
+    if not unsigned.is_file():
+        refuse(f"{unsigned} is missing; build it with tools/build/android.py --release")
+    signed = signed_apk(commit, version)
+    signed.parent.mkdir(parents=True, exist_ok=True)
+    trial = signed.with_suffix(".unchecked")
+    schemes = [word for scheme in ("v1", "v2", "v3") for word in (f"--{scheme}-signing-enabled", "true")]
+    subprocess.run([str(apksigner(android_sdk())), "sign", "--ks", str(keystore), *schemes, "--out", str(trial),
+                    str(unsigned)], check=True)
+    check_apk(trial)
+    trial.replace(signed)
+    print(f"release: {signed} has the certificate of the published versions")
+
+
+def add_apk(version: str, packages: Path) -> None:
+    """The workflow's files get the Android package of the same commit."""
+    name = apk_name(version)
+    if (packages / name).is_file():
+        return
+    apk = signed_apk(output("git", "rev-list", "-n1", f"v{version}"), version)
+    check_apk(apk)
+    shutil.copyfile(apk, packages / name)
+    with apk.open("rb") as content:
+        digest = hashlib.file_digest(content, "sha256").hexdigest()
+    with (packages / SUMS).open("a", encoding="utf-8") as sums:
+        sums.write(f"{digest}  {name}\n")
+    run("gh", "release", "upload", f"v{version}", str(packages / name), str(packages / SUMS), "--repo", REPOSITORY,
+        "--clobber")
+
+
 def cut(version: str, notes: Path) -> None:
     tag = f"v{version}"
     if not notes.is_file() or not notes.read_text(encoding="utf-8").strip():
@@ -76,6 +127,7 @@ def cut(version: str, notes: Path) -> None:
         refuse("releases are cut from a clean main")
     if output("git", "rev-parse", "HEAD") != output("git", "rev-parse", "origin/main"):
         refuse("push main first")
+    check_apk(signed_apk(output("git", "rev-parse", "HEAD"), version))
     # The workflow the tag starts fails without the draft.
     run("gh", "release", "create", tag, "--repo", REPOSITORY, "--draft", "--title", f"Little Fighter 2 {tag}",
         "--notes-file", str(notes.resolve()))
@@ -100,7 +152,7 @@ def check_sums(folder: Path, version: str) -> None:
         digest, name = line.split("  ", 1)
         listed[name] = digest
     present = {path.name for path in folder.iterdir()} - {SUMS, *SIGNED_LIST}
-    if set(listed) != present or present != expected_names(version):
+    if set(listed) != present or present != expected_names() | {apk_name(version)}:
         refuse(f"{SUMS} lists {sorted(listed)}, and the release has {sorted(present)}")
     for name, digest in listed.items():
         with (folder / name).open("rb") as content:
@@ -177,7 +229,9 @@ def check(version: str) -> None:
     packages = folder / "packages"
     packages.mkdir(parents=True)
     run("gh", "release", "download", tag, "--repo", REPOSITORY, "--dir", str(packages))
+    add_apk(version, packages)
     check_sums(packages, version)
+    check_apk(packages / apk_name(version))
     check_programs(folder, packages, version)
     play(folder, packages)
     sign(version, packages)
@@ -189,12 +243,17 @@ def check(version: str) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("step", choices=("cut", "check"))
+    parser.add_argument("step", choices=("apk", "cut", "check"))
     parser.add_argument("version", type=version_argument)
     parser.add_argument("--notes-file", type=Path, help="what players read; cut needs it")
+    parser.add_argument("--keystore", type=Path, help="the Android release key; apk needs it")
     options = parser.parse_args()
     if options.step == "check":
         check(options.version)
+    elif options.step == "apk":
+        if options.keystore is None or not options.keystore.is_file():
+            parser.error("apk needs --keystore FILE")
+        sign_apk(options.version, options.keystore.resolve())
     elif options.notes_file is None:
         parser.error("cut needs --notes-file")
     else:

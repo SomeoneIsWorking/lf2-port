@@ -64,7 +64,7 @@ def main() -> int:
         in (ROOT / "platforms" / "android" / "build.gradle").read_text()
     )
     app_gradle = (ROOT / "platforms" / "android" / "app" / "build.gradle").read_text()
-    assert "enableV3Signing = true" in app_gradle
+    assert "signingConfig" not in app_gradle
     assert "applicationIdSuffix = '.debug'" in app_gradle
     assert "v3SigningEnabled" not in app_gradle
 
@@ -151,19 +151,6 @@ def main() -> int:
         shutil.rmtree(build)
     build.mkdir(parents=True)
 
-    expect_refused(lambda: ANDROID.release_signing({}), "Refusing an unsigned APK")
-    keystore = build / "release.jks"
-    keystore.write_bytes(b"not-a-real-keystore")
-    signing = ANDROID.release_signing(
-        {
-            "LF2_ANDROID_KEYSTORE": str(keystore),
-            "LF2_ANDROID_KEY_ALIAS": "release",
-            "LF2_ANDROID_STORE_PASSWORD": "store-secret",
-            "LF2_ANDROID_KEY_PASSWORD": "key-secret",
-        }
-    )
-    assert signing["LF2_ANDROID_KEYSTORE"] == str(keystore.resolve())
-
     required = [
         "lib/arm64-v8a/libmain.so",
         "lib/arm64-v8a/libSDL3.so",
@@ -186,7 +173,7 @@ def main() -> int:
 
     shutil.rmtree(build)
     print(
-        "android tool: signing and APK content gates passed positive and negative cases"
+        "android tool: APK content gates passed positive and negative cases"
     )
     return 0
 

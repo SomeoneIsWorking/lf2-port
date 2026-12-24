@@ -180,80 +180,10 @@ jobs:
           name: lf2-macos-app
           path: build/release/LF2-Port-macos-arm64.zip
 
-  android-apk:
-    name: Android (arm64-v8a)
-    # Never in a trial run.
-    if: needs.release-context.outputs.release == 'true'
-    needs: release-context
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    env:
-      PORT_ASSETS_DIR: ${{ github.workspace }}/build/deps/port-assets
-      LF2_ANDROID_KEYSTORE_B64: ${{ secrets.LF2_ANDROID_KEYSTORE_B64 }}
-      LF2_ANDROID_KEY_ALIAS: ${{ secrets.LF2_ANDROID_KEY_ALIAS }}
-      LF2_ANDROID_STORE_PASSWORD: ${{ secrets.LF2_ANDROID_STORE_PASSWORD }}
-      LF2_ANDROID_KEY_PASSWORD: ${{ secrets.LF2_ANDROID_KEY_PASSWORD }}
-      LF2_ANDROID_VERSION_NAME: ${{ needs.release-context.outputs.version }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-          submodules: true
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: SomeoneIsWorking/port-assets
-          ref: c477e3eaa4514135fc34ee372bd3c771789ab848
-          path: build/deps/port-assets
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
-        with:
-          version: ${{ env.UV_VERSION }}
-      - uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699 # v4
-        with:
-          packages: >-
-            platforms;android-35
-            build-tools;36.0.0
-            cmake;3.31.6
-            ndk;28.2.13676358
-      - name: Select the pinned Android CMake and JDK
-        run: |
-          echo "$ANDROID_SDK_ROOT/cmake/3.31.6/bin" >> "$GITHUB_PATH"
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y openjdk-21-jdk
-          echo "JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64" >> "$GITHUB_ENV"
-      - name: Prepare release signing key
-        if: needs.release-context.outputs.release == 'true'
-        run: |
-          test -n "$LF2_ANDROID_KEYSTORE_B64"
-          test -n "$LF2_ANDROID_KEY_ALIAS"
-          test -n "$LF2_ANDROID_STORE_PASSWORD"
-          test -n "$LF2_ANDROID_KEY_PASSWORD"
-          mkdir -p build/signing
-          printf '%s' "$LF2_ANDROID_KEYSTORE_B64" | base64 --decode > build/signing/release.keystore
-          echo "LF2_ANDROID_KEYSTORE=$GITHUB_WORKSPACE/build/signing/release.keystore" >> "$GITHUB_ENV"
-      - name: Build signed release APK for tags or debug APK for manual runs
-        env:
-          RELEASE_BUILD: ${{ needs.release-context.outputs.release }}
-        run: |
-          if [[ "$RELEASE_BUILD" == true ]]; then
-            uv run --frozen python tools/build/android.py --release
-          else
-            uv run --frozen python tools/build/android.py
-          fi
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: lf2-android-apk
-          path: build/release/*.apk
-
   publish:
     name: Add the packages to the draft release
     if: needs.release-context.outputs.release == 'true'
-    needs: [release-context, linux-appimage, windows-package, macos-app, android-apk]
+    needs: [release-context, linux-appimage, windows-package, macos-app]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -277,7 +207,6 @@ jobs:
         run: >-
           uv run --frozen python tools/build/release_manifest.py
           --dist dist --output release_assets
-          --version "${{ needs.release-context.outputs.version }}"
       # tools/release.py signs only what GitHub says was built here, from the tag.
       - name: Attest that this run built the packages
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -285,7 +214,6 @@ jobs:
           subject-path: |
             release_assets/*.AppImage
             release_assets/*.zip
-            release_assets/*.apk
       # The draft is made, checked, signed and published on the maintainer's computer.
       - name: Upload to the existing draft
         env:

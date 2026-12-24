@@ -25,6 +25,7 @@ first time.
 - `tools/build/product_version.py` holds a package's version, kind and keys, unsets what a kept build folder remembers,
   and refuses a finished package that holds anything else.
 - The Windows package is built by the release workflow, because only what the workflow attests can be signed.
+- Android is built and signed on the maintainer's computer, not on GitHub (decided 2026-12-24): `tools/release.py apk`.
 - `tools/release.py` makes the draft and the tag, then checks, signs and publishes. `tools/update_check.py` updates a
   package to another from the port's own menu.
 

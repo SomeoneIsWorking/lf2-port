@@ -16,6 +16,7 @@ from dataclasses import replace
 from pathlib import Path
 from types import ModuleType
 
+from release_manifest import apk_name
 from source_dependencies import (
     ANDROID_PORT,
     DependencyError,
@@ -100,26 +101,26 @@ def java_home() -> Path:
     return shared_android().select_java_home()
 
 
-def release_signing(environment: Mapping[str, str] = os.environ) -> dict[str, str]:
-    names = (
-        "LF2_ANDROID_KEYSTORE",
-        "LF2_ANDROID_KEY_ALIAS",
-        "LF2_ANDROID_STORE_PASSWORD",
-        "LF2_ANDROID_KEY_PASSWORD",
-    )
-    values = {name: environment.get(name, "") for name in names}
-    missing = [name for name, value in values.items() if not value]
-    if missing:
-        refuse(
-            "release signing is incomplete; set "
-            + ", ".join(missing)
-            + ". Refusing an unsigned APK"
-        )
-    keystore = Path(values["LF2_ANDROID_KEYSTORE"]).expanduser()
-    if not keystore.is_file():
-        refuse(f"release keystore is missing: {keystore}")
-    values["LF2_ANDROID_KEYSTORE"] = str(keystore.resolve())
-    return values
+def head_commit() -> str:
+    """What a release APK is built from; the tag has to be this commit."""
+    def git(*arguments: str) -> str:
+        return subprocess.run(["git", *arguments], cwd=ROOT, check=True, capture_output=True, text=True).stdout.strip()
+
+    if git("status", "--porcelain"):
+        refuse("a release APK is built from a clean checkout")
+    return git("rev-parse", "HEAD")
+
+
+def unsigned_apk(commit: str, version: str) -> Path:
+    return ROOT / "build" / "release" / "unsigned" / commit / apk_name(version)
+
+
+def certificates(sdk: Path, apk: Path) -> set[str]:
+    """The SHA-256 of each certificate that signed the APK; refused when a signature is not valid."""
+    checked = subprocess.run([str(apksigner(sdk)), "verify", "--print-certs", str(apk)], capture_output=True, text=True)
+    if checked.returncode:
+        refuse(f"{apk.name} is not signed correctly: {checked.stdout.strip() or checked.stderr.strip()}")
+    return set(re.findall(r"certificate SHA-256 digest: ([0-9a-f]{64})", checked.stdout))
 
 
 def android_version_name(environment: Mapping[str, str] = os.environ) -> str:
@@ -264,19 +265,16 @@ def inspect_apk(apk: Path) -> None:
 
 def build_apk(
     project: Path,
-    sdk: Path,
     java: Path,
-    signing: Mapping[str, str] | None,
-    release: bool,
+    commit: str,
 ) -> Path:
+    release = bool(commit)
     task = ":app:assembleRelease" if release else ":app:assembleDebug"
     environment = dict(os.environ)
     native_access = "--enable-native-access=ALL-UNNAMED"
     environment["JAVA_OPTS"] = " ".join(
         option for option in (environment.get("JAVA_OPTS", ""), native_access) if option
     )
-    if signing:
-        environment.update(signing)
     version = android_version_name(environment)
     environment["LF2_ANDROID_VERSION_CODE"] = str(
         android_version_code(version, release=release)
@@ -302,11 +300,10 @@ def build_apk(
     if len(candidates) != 1:
         refuse(f"expected one {kind} APK, found {len(candidates)}")
     inspect_apk(candidates[0])
-    output = ROOT / "build" / "release" / f"LF2-Port-{version}-android-arm64-{kind}.apk"
+    output = (unsigned_apk(commit, version) if release
+              else ROOT / "build" / "release" / f"LF2-Port-{version}-android-arm64-debug.apk")
     output.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(candidates[0], output)
-    if release:
-        run([str(apksigner(sdk)), "verify", "--verbose", "--print-certs", str(output)])
     digest = hashlib.sha256(output.read_bytes()).hexdigest()
     print(f"android build: {output}\nandroid build: sha256 {digest}")
     return output
@@ -317,7 +314,7 @@ def main() -> int:
     parser.add_argument("--work-dir", type=Path, default=DEFAULT_WORK)
     parser.add_argument("--clean", action="store_true")
     parser.add_argument(
-        "--release", action="store_true", help="produce a signed release APK"
+        "--release", action="store_true", help="build the release APK without its signature; tools/release.py apk signs it"
     )
     parser.add_argument(
         "--native-only",
@@ -340,7 +337,9 @@ def main() -> int:
         require_program(name, hint)
     sdk = android_sdk()
     java = None if args.native_only else java_home()
-    signing = release_signing() if args.release and not args.native_only else None
+    commit = head_commit() if args.release and not args.native_only else ""
+    if commit and args.install:
+        refuse("a release APK has to be signed before it can be installed")
     work = args.work_dir.resolve()
     if args.clean:
         scoped_clean(work)
@@ -353,7 +352,7 @@ def main() -> int:
         return 0
     assert java is not None
     project = assemble_project(work, prefix, native)
-    apk = build_apk(project, sdk, java, signing, args.release)
+    apk = build_apk(project, java, commit)
     if args.install:
         adb = sdk / "platform-tools" / "adb"
         profile = package_profile(work)
@@ -368,7 +367,7 @@ def main() -> int:
                 "am",
                 "start",
                 "-n",
-                f"{APPLICATION_ID}{'' if args.release else '.debug'}/{APPLICATION_ID}.Lf2Activity",
+                f"{APPLICATION_ID}.debug/{APPLICATION_ID}.Lf2Activity",
             ],
         ):
             result = shared.with_profile_emulator_lock(profile, command)
