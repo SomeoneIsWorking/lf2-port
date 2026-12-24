@@ -15,18 +15,17 @@ scratch/update-check.
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import shutil
 import subprocess
 import sys
 import time
-import urllib.request
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "tools" / "build"))
+sys.path[:0] = [str(ROOT / "tools" / "build"), str(ROOT / "third_party" / "self-update" / "tools")]
+from github_limit import wait_for_github  # noqa: E402
 from product_version import version_argument  # noqa: E402
 from windows import PROGRAM, wine_environment  # noqa: E402
 
@@ -51,18 +50,6 @@ SECONDS = 420
 
 def refuse(message: str) -> None:
     raise SystemExit(f"update_check: {message}")
-
-
-def wait_for_github() -> None:
-    """GitHub answers 60 requests an hour from one network; the port says so and stops, which is no fault of it."""
-    while True:
-        with urllib.request.urlopen("https://api.github.com/rate_limit", timeout=30) as answer:
-            limit = json.load(answer)["resources"]["core"]
-        if limit["remaining"] >= 10:
-            return
-        seconds = max(5, int(limit["reset"] - time.time()) + 5)
-        print(f"update_check: GitHub answers this network again in {seconds} s", flush=True)
-        time.sleep(seconds)
 
 
 def named_package(text: str) -> tuple[str, Path]:

@@ -22,6 +22,7 @@ NOT_FORMATTED = {
 }
 NOT_IN_THIS_BUILD = {
     "runtime/audio/music_decode_libav.c": "the Android and browser decoder; desktop builds use music_decode_process.c",
+    "runtime/app/update_elsewhere.c": "for Android and the browser; desktop builds use update.cpp",
     "runtime/platform/android_bridge.c": "needs the Android NDK's jni.h",
     "src/web/web_main.cpp": "needs the Emscripten SDK",
 }
