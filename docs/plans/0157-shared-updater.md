@@ -48,3 +48,5 @@ first time.
 - 2026-12-24: v0.7.1 has the Mac fix. The published 0.7.0 packages replaced themselves with it from the public page, on
   Linux and under Wine. On a Mac a 0.6.9 package with the release keys did the same.
 - Left: an update on a real Windows computer, and an installed Android copy updating itself.
+- With the next release: move `third_party/self-update` to 9bb7015 or later, where a check that finds nothing newer uses
+  none of GitHub's 60 requests an hour. It had not run on macOS yet, so the update is tried there again.
