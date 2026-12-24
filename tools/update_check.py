@@ -15,11 +15,13 @@ scratch/update-check.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import shutil
 import subprocess
 import sys
 import time
+import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -49,6 +51,18 @@ SECONDS = 420
 
 def refuse(message: str) -> None:
     raise SystemExit(f"update_check: {message}")
+
+
+def wait_for_github() -> None:
+    """GitHub answers 60 requests an hour from one network; the port says so and stops, which is no fault of it."""
+    while True:
+        with urllib.request.urlopen("https://api.github.com/rate_limit", timeout=30) as answer:
+            limit = json.load(answer)["resources"]["core"]
+        if limit["remaining"] >= 10:
+            return
+        seconds = max(5, int(limit["reset"] - time.time()) + 5)
+        print(f"update_check: GitHub answers this network again in {seconds} s", flush=True)
+        time.sleep(seconds)
 
 
 def named_package(text: str) -> tuple[str, Path]:
@@ -188,6 +202,7 @@ def main() -> int:
     if not (game / "lf2.exe").is_file():
         parser.error(f"no game files at {game}")
     if options.live:
+        wait_for_github()
         check(options.system, options.old, options.live, None, "", game)
         return 0
     if options.new is None or options.keys is None:
