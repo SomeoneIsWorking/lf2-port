@@ -25,5 +25,5 @@ plain `unzip`.
 
 **Shown.** On 2026-12-24 on a Mac, a 1.0.0 trial package made this way replaced itself with 1.1.0 from a release on that
 computer, and the updated app passed `codesign --verify --deep --strict`. The run was hidden and started from the command
-line. v0.7.0 has the fault for good: no Mac can update to it. v0.7.1 is the first release with the fix; the
-update to it from the public page is still to be tried on a Mac (plan 0157).
+line. v0.7.0 has the fault for good: no Mac can update to it. v0.7.1 is the first release with the fix, and a
+0.6.9 package on a Mac replaced itself with it from the public page the same day.

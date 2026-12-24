@@ -46,6 +46,5 @@ first time.
 - 2026-12-24: on a Mac the update to 0.7.0 was refused for how the app was packed (issue 0158).
   With the packing fixed, a 1.0.0 trial package there replaced itself with 1.1.0.
 - 2026-12-24: v0.7.1 has the Mac fix. The published 0.7.0 packages replaced themselves with it from the public page, on
-  Linux and under Wine.
-- Left: an update to v0.7.1 from the public page on a Mac, one on a real Windows computer, and an installed Android copy
-  updating itself.
+  Linux and under Wine. On a Mac a 0.6.9 package with the release keys did the same.
+- Left: an update on a real Windows computer, and an installed Android copy updating itself.
