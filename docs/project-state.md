@@ -257,10 +257,11 @@ A previous clean local rebuild pinned `shared/android-port` at
 `44fdd6c9dd35b66b81d3afa960c8e20d1e6e15f3` and produced
 `build/release/LF2-Port-0.1.0-android-arm64-debug.apk`; its recorded FFmpeg
 contract keeps AArch64 NEON enabled with hidden internal symbols.
-The current source pin is `a1461d9b9014251ebe67b3f439e506488776942c`,
+The current source pin is `a4ed10a33daf9979f26cdbfa9f44ba781d7e46b7`,
 which moves the Activity, SAF importer, foreground progress, and service to
 the shared Android framework and verifies a staged file's source prefix before
-resuming an interrupted SAF copy. Hosted CI run `34691013242` built and inspected
+resuming an interrupted SAF copy. A debug APK built with it opens the setup screen on an Android 12 tablet
+(2026-12-25). Hosted CI run `34691013242` built and inspected
 an asset-free arm64-v8a APK with the earlier framework pin; its Linux and macOS jobs also passed.
 The Lucent submodule now pins `885e9579f43ac9dcceb2fc64a0de7552f6cbb2cd`,
 which removes its old Android Java; the LF2 logging and game-selection targets

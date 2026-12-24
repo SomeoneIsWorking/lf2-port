@@ -172,8 +172,8 @@ def build_dependencies(work: Path, sdk: Path) -> Path:
 def build_native(work: Path, prefix: Path, sdk: Path) -> Path:
     profile = package_profile(work)
     build = work / "native"
-    toolchain = (
-        sdk / "ndk" / NDK_VERSION / "build" / "cmake" / "android.toolchain.cmake"
+    toolchain = shared_android().toolchain_arguments(
+        sdk / "ndk" / NDK_VERSION, profile.abi, profile.api
     )
     try:
         runtime_dependencies = resolve_runtime_dependencies(ROOT)
@@ -188,13 +188,12 @@ def build_native(work: Path, prefix: Path, sdk: Path) -> Path:
             str(build),
             "-G",
             "Ninja",
-            f"-DCMAKE_TOOLCHAIN_FILE={toolchain}",
-            f"-DANDROID_ABI={profile.abi}",
-            f"-DANDROID_PLATFORM=android-{profile.api}",
-            "-DANDROID_STL=c++_shared",
+            *toolchain,
             "-DCMAKE_BUILD_TYPE=Release",
             f"-DPython3_EXECUTABLE={sys.executable}",
             f"-DCMAKE_PREFIX_PATH={prefix}",
+            # The NDK looks for packages in its sysroot alone; SDL3_image's own need this prefix too.
+            f"-DCMAKE_FIND_ROOT_PATH={prefix}",
             f"-DSDL3_DIR={prefix / 'lib' / 'cmake' / 'SDL3'}",
             f"-DSDL3_image_DIR={prefix / 'lib' / 'cmake' / 'SDL3_image'}",
             f"-DSDL3_ttf_DIR={prefix / 'lib' / 'cmake' / 'SDL3_ttf'}",

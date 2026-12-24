@@ -43,7 +43,7 @@ RUNTIME_DEPENDENCIES = (JIT_COMMON, X86PORT)
 ANDROID_PORT = SourceDependency(
     name="android-port",
     repository="https://github.com/SomeoneIsWorking/android-port.git",
-    revision="a1461d9b9014251ebe67b3f439e506488776942c",
+    revision="a4ed10a33daf9979f26cdbfa9f44ba781d7e46b7",
     marker="tools/android_port.py",
 )
 

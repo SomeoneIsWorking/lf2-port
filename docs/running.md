@@ -201,7 +201,7 @@ sibling `pages` repository from the published release and current feature state.
 
 `uv run --frozen python tools/build/android.py` assembles the native/JIT APK using
 `platforms/android/android-port-profile.json`. The profile owns arm64-v8a, the
-existing API 24 floor, and `build/deps/android/android-24/arm64-v8a`; `--work-dir`
+existing API 24 floor, and the NDK, which selects the prefix android-port shares between projects; `--work-dir`
 relocates title build outputs without creating another dependency prefix. The
 Android tool resolves the pinned `android-port` source through the same immutable
 dependency resolver as runtime sources. `--native-only` stops after ELF inspection;
